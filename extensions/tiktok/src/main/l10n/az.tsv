@@ -4835,5 +4835,9 @@ Right of the video	Videonun sağında
 Left of the video	Videonun solunda
 # context: A choice of Move video buttons: in a row under the caption
 Below the video	Videonun altında
+# context: Settings, a choice of size for the video buttons
+Video buttons size	Video düymələrinin ölçüsü
+# context: Help under Video buttons size
+The size of the video buttons on the main feed.	Video düymələrinin əsas lentdəki ölçüsü.
 # context: Help under Move video buttons
 Where the video buttons sit on the main feed.	Video düymələrinin əsas lentdəki yeri.

@@ -4838,5 +4838,9 @@ Right of the video	ด้านขวาของวิดีโอ
 Left of the video	ด้านซ้ายของวิดีโอ
 # context: A choice of Move video buttons: in a row under the caption
 Below the video	ใต้วิดีโอ
+# context: Settings, a choice of size for the video buttons
+Video buttons size	ขนาดปุ่มวิดีโอ
+# context: Help under Video buttons size
+The size of the video buttons on the main feed.	ขนาดของปุ่มวิดีโอในฟีดหลัก
 # context: Help under Move video buttons
 Where the video buttons sit on the main feed.	ตำแหน่งของปุ่มวิดีโอในฟีดหลัก

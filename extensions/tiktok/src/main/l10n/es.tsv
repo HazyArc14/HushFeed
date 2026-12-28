@@ -4835,5 +4835,9 @@ Right of the video	A la derecha del vídeo
 Left of the video	A la izquierda del vídeo
 # context: A choice of Move video buttons: in a row under the caption
 Below the video	Debajo del vídeo
+# context: Settings, a choice of size for the video buttons
+Video buttons size	Tamaño de los botones del vídeo
+# context: Help under Video buttons size
+The size of the video buttons on the main feed.	El tamaño de los botones del vídeo en el inicio.
 # context: Help under Move video buttons
 Where the video buttons sit on the main feed.	Dónde se colocan los botones del vídeo en el inicio.

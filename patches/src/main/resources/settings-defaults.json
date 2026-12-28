@@ -736,6 +736,7 @@
       "hide_share_guide",
       "hide_rail_follow",
       "video_buttons_place",
+      "bottom_video_actions_size",
       "hide_rail_like",
       "hide_rail_comments",
       "hide_rail_favourite",
@@ -1875,6 +1876,12 @@
       "key": "bottom_tab_name_shop",
       "type": "string",
       "default": ""
+    },
+    "bottom_video_actions_size": {
+      "field": "BOTTOM_VIDEO_ACTIONS_SIZE",
+      "key": "bottom_video_actions_size",
+      "type": "string",
+      "default": "1"
     },
     "bundle_activity_likes": {
       "field": "BUNDLE_ACTIVITY_LIKES",

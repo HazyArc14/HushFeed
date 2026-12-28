@@ -5122,5 +5122,9 @@ Right of the video	يمين الفيديو
 Left of the video	يسار الفيديو
 # context: A choice of Move video buttons: in a row under the caption
 Below the video	أسفل الفيديو
+# context: Settings, a choice of size for the video buttons
+Video buttons size	حجم أزرار الفيديو
+# context: Help under Video buttons size
+The size of the video buttons on the main feed.	حجم أزرار الفيديو في الخلاصة الرئيسية.
 # context: Help under Move video buttons
 Where the video buttons sit on the main feed.	مكان أزرار الفيديو في الخلاصة الرئيسية.

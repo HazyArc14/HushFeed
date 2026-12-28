@@ -15,6 +15,8 @@ import android.widget.LinearLayout;
 
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.tiktok.settings.Settings;
+
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +40,7 @@ final class BottomVideoActions extends LinearLayout {
     private static final int GAP_DP = 14;
     private final List<Slot> slots = new ArrayList<>();
     private final FrameLayout cell;
+    private final float scale;
     private WeakReference<View> bar = new WeakReference<>(null);
     private int rise;
     private int time;
@@ -58,17 +61,32 @@ final class BottomVideoActions extends LinearLayout {
         }
     }
 
-    private BottomVideoActions(FrameLayout cell) {
+    private BottomVideoActions(FrameLayout cell, float scale) {
         super(cell.getContext());
         this.cell = cell;
+        this.scale = scale;
         setGravity(Gravity.CENTER);
         setOrientation(HORIZONTAL);
         setClipChildren(false);
     }
 
+    /** Video buttons size as it applies. A value from a backup that isn't one of the choices is Normal. */
+    static float chosenScale() {
+        float scale = 1f;
+        try {
+            scale = Float.parseFloat(Settings.BOTTOM_VIDEO_ACTIONS_SIZE.get());
+        } catch (NumberFormatException ignored) {
+        }
+        return Math.min(VideoOverlayHider.MAX_TOUCH_SCALE, Math.max(VideoOverlayHider.MIN_TOUCH_SCALE, scale));
+    }
+
     private static int buttonHeight(View view) {
         float font = Math.max(1f, view.getResources().getConfiguration().fontScale);
         return px(view, Math.round(ICON_DP + LINE_DP * font));
+    }
+
+    private static int tall(View view, float scale) {
+        return Math.round(buttonHeight(view) * scale);
     }
 
     /**
@@ -78,14 +96,14 @@ final class BottomVideoActions extends LinearLayout {
      * the others first. TikTok also keeps the icon at one end of its slot, the heart's at the
      * other end than the rest, so Like and Save stood close together with Share far off (#781).
      *
-     * <p>A slot is measured at its own height, since TikTok's counts have 16dp of padding under
-     * them and clip their text when held to the row's height.
+     * <p>A slot is measured at its own height and drawn smaller, since TikTok's counts have 16dp of
+     * padding under them and clip their text when held to the row's height.
      */
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         int width = MeasureSpec.getSize(widthSpec);
         setMeasuredDimension(width, MeasureSpec.getSize(heightSpec));
-        int part = width / Math.max(1, shownSlots());
+        int part = Math.round(width / Math.max(1, shownSlots()) / scale);
         for (int i = 0; i < getChildCount(); i++) {
             View slot = getChildAt(i);
             if (slot.getVisibility() == GONE) continue;
@@ -121,9 +139,16 @@ final class BottomVideoActions extends LinearLayout {
             View slot = showing.get(i);
             int middle = Math.round(width * (2 * i + 1) / (2f * shown));
             if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) middle = width - middle;
-            slot.offsetLeftAndRight(middle - middles.get(i)[0]);
+            float across = slot.getWidth() / 2f, down = slot.getHeight() / 2f;
+            slot.offsetLeftAndRight(Math.round(middle - across - (middles.get(i)[0] - across) * scale));
             // Share's icon is smaller, so its middle is higher up than the others'.
-            slot.offsetTopAndBottom(line - middles.get(i)[1]);
+            slot.offsetTopAndBottom(Math.round((line - middles.get(i)[1]) * scale - down * (1f - scale)));
+            if (scale != 1f) {
+                slot.setPivotX(across);
+                slot.setPivotY(down);
+                slot.setScaleX(scale);
+                slot.setScaleY(scale);
+            }
         }
         // The page can change height with no pass after it.
         lift();
@@ -198,7 +223,7 @@ final class BottomVideoActions extends LinearLayout {
     static int space(View cell) {
         WeakReference<BottomVideoActions> ref = ROWS.get(cell);
         BottomVideoActions row = ref == null ? null : ref.get();
-        return row == null ? 0 : buttonHeight(row) + px(row, GAP_DP);
+        return row == null ? 0 : tall(row, row.scale) + px(row, GAP_DP);
     }
 
     private static int px(View view, int dp) {
@@ -235,19 +260,19 @@ final class BottomVideoActions extends LinearLayout {
     }
 
     /** Gives every page in {@code targets} its row, and takes back the ones that changed or went. */
-    static void attach(View root, Map<FrameLayout, List<View>> targets) {
+    static void attach(View root, Map<FrameLayout, List<View>> targets, float scale) {
         for (View cell : new ArrayList<>(ROWS.keySet())) {
             if (cell == null || cell.getRootView() != root.getRootView()) continue;
             BottomVideoActions row = ROWS.get(cell).get();
             if (row == null) ROWS.remove(cell);
-            else if (row.getParent() != cell || !row.matches(targets.get(cell))) {
+            else if (row.getParent() != cell || row.scale != scale || !row.matches(targets.get(cell))) {
                 row.restore(cell, targets.get(cell));
             }
         }
         for (Map.Entry<FrameLayout, List<View>> entry : targets.entrySet()) {
             FrameLayout cell = entry.getKey();
             if (ROWS.containsKey(cell)) continue;
-            BottomVideoActions row = new BottomVideoActions(cell);
+            BottomVideoActions row = new BottomVideoActions(cell, scale);
             for (View slot : entry.getValue()) {
                 if (!(slot.getParent() instanceof ViewGroup parent) || parent instanceof BottomVideoActions
                         || slot.getRootView() != cell.getRootView()) continue;
@@ -256,7 +281,7 @@ final class BottomVideoActions extends LinearLayout {
                 row.addView(slot, new LayoutParams(0, buttonHeight(cell), 1f));
             }
             if (row.slots.isEmpty()) continue;
-            cell.addView(row, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, buttonHeight(cell), Gravity.BOTTOM));
+            cell.addView(row, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, tall(cell, scale), Gravity.BOTTOM));
             ROWS.put(cell, new WeakReference<>(row));
         }
     }
@@ -397,6 +422,10 @@ final class BottomVideoActions extends LinearLayout {
             Slot slot = slots.get(i);
             if (slot.view.getParent() != this) continue;
             removeView(slot.view);
+            if (scale != 1f) {
+                slot.view.setScaleX(1f);
+                slot.view.setScaleY(1f);
+            }
             Integer action = ACTIONS.remove(slot.view);
             // After a partial rebuild, recover only known actions in the surviving column.
             if (detached && (action == null || action == View.NO_ID

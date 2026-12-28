@@ -13,12 +13,12 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Moves TikTok's whole button column to the left of the video by offset, with no layout.
+ * Moves or shrinks TikTok's whole button column by offset and scale, with no layout.
  * Its view is as wide as the screen, so its place comes from the buttons in it.
  */
 final class VideoButtonSide {
-    /** Every view moved, with the offset written to it. */
-    private static final Map<View, Float> MOVED = new WeakHashMap<>();
+    /** Every view moved, with the offset and the scale written to it. */
+    private static final Map<View, float[]> MOVED = new WeakHashMap<>();
 
     private VideoButtonSide() {
     }
@@ -27,10 +27,10 @@ final class VideoButtonSide {
         return !MOVED.isEmpty();
     }
 
-    /** Moves every column in {@code rails}, and puts back what no longer is. */
-    static void apply(View root, List<View> rails, List<View> discs, List<View> music, boolean across) {
-        Map<View, Float> wanted = new WeakHashMap<>();
-        if (across) {
+    /** Moves and scales every column in {@code rails}, and puts back what no longer is. */
+    static void apply(View root, List<View> rails, List<View> discs, List<View> music, boolean across, float scale) {
+        Map<View, float[]> wanted = new WeakHashMap<>();
+        if (across || scale != 1f) {
             for (View rail : rails) {
                 if (!(rail.getParent() instanceof ViewGroup box) || rail.getVisibility() == View.GONE
                         || rail.getWidth() == 0 || box.getWidth() == 0) continue;
@@ -38,30 +38,31 @@ final class VideoButtonSide {
                 buttonEnds(rail, rail.getLeft(), box.getWidth() / 3, music, ends);
                 if (ends[0] >= ends[1]) continue;
                 boolean onRight = ends[0] + ends[1] > box.getWidth();
-                wanted.put(rail, (float) (box.getWidth() - ends[0] - ends[1]));
-                int room = onRight ? box.getWidth() - ends[0] : ends[1];
+                wanted.put(rail, place(rail, box, ends[0], ends[1], across, onRight, scale));
+                int room = Math.round(scale * (onRight ? box.getWidth() - ends[0] : ends[1]));
                 int top = rail.getTop();
                 for (int i = 0; i < box.getChildCount(); i++) {
                     View view = box.getChildAt(i);
                     if (view == rail || view.getVisibility() == View.GONE) continue;
                     if (discs.contains(view)) {
-                        wanted.put(view, (float) (box.getWidth() - view.getLeft() - view.getRight()));
-                    } else if (view.getBottom() > top
+                        wanted.put(view, place(view, box, view.getLeft(), view.getRight(), across, onRight, scale));
+                    } else if (across && view.getBottom() > top
                             && (view.getWidth() < box.getWidth() || view.getHeight() < box.getHeight())) {
-                        wanted.put(view, aside(view, box, onRight, room));
+                        wanted.put(view, new float[] {aside(view, box, onRight, room), 1f});
                     }
                 }
             }
         }
         for (View view : new ArrayList<>(MOVED.keySet())) {
             if (view != null && !wanted.containsKey(view) && view.getRootView() == root.getRootView()) {
-                write(view, 0f);
+                write(view, 0f, 1f);
                 MOVED.remove(view);
             }
         }
-        for (Map.Entry<View, Float> entry : wanted.entrySet()) {
-            write(entry.getKey(), entry.getValue());
-            MOVED.put(entry.getKey(), entry.getValue());
+        for (Map.Entry<View, float[]> entry : wanted.entrySet()) {
+            float[] to = entry.getValue();
+            write(entry.getKey(), to[0], to[1]);
+            MOVED.put(entry.getKey(), to);
         }
     }
 
@@ -90,10 +91,30 @@ final class VideoButtonSide {
         return toRight ? Math.max(0, Math.min(room, box.getWidth() - ends[1])) : -Math.max(0, Math.min(room, ends[0]));
     }
 
-    /** Leaves a view alone where TikTok wrote an offset of its own since. */
-    private static void write(View view, float offset) {
-        Float ours = MOVED.get(view);
+    /**
+     * The offset and scale for {@code view}, shrunk toward its edge and its foot.
+     * Other passes go by its laid-out place, so it must never end up lower than that.
+     */
+    private static float[] place(View view, View box, int left, int right, boolean across, boolean onRight, float scale) {
+        float offset = across ? box.getWidth() - right - left : 0f;
+        if (scale != 1f) {
+            float pivotX = (onRight != across ? box.getWidth() : 0) - view.getLeft() - offset;
+            float pivotY = view.getHeight();
+            if (view.getPivotX() != pivotX) view.setPivotX(pivotX);
+            if (view.getPivotY() != pivotY) view.setPivotY(pivotY);
+        }
+        return new float[] {offset, scale};
+    }
+
+    /** Leaves a view alone where TikTok wrote an offset or a scale of its own since. */
+    private static void write(View view, float offset, float scale) {
+        float[] ours = MOVED.get(view);
         float at = view.getTranslationX();
-        if (at != offset && (at == 0f || ours != null && at == ours)) view.setTranslationX(offset);
+        if (at != offset && (at == 0f || ours != null && at == ours[0])) view.setTranslationX(offset);
+        float size = view.getScaleX();
+        if (size != scale && (size == 1f || ours != null && size == ours[1])) {
+            view.setScaleX(scale);
+            view.setScaleY(scale);
+        }
     }
 }

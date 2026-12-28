@@ -9151,6 +9151,15 @@
           "values": null
         },
         {
+          "key": "bottom_video_actions_size",
+          "title": "Default: bottom video actions size",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "1",
+          "values": null
+        },
+        {
           "key": "hide_rail_like",
           "title": "Default: hide rail like",
           "description": null,

@@ -405,6 +405,8 @@ public final class RailHold {
         final RectF box;
         float right;
         float down;
+        /** Whether something around the view draws it at another size, as Video buttons size does. */
+        boolean resized;
 
         private Drawn(View view) {
             box = new RectF(0, 0, view.getWidth(), view.getHeight());
@@ -418,6 +420,7 @@ public final class RailHold {
                 if (!(at.getParent() instanceof View)) return null;
                 View parent = (View) at.getParent();
                 drawn.scale(at);
+                drawn.resized |= at != view && at.getScaleX() != 1f;
                 drawn.right += at.getTranslationX();
                 drawn.down += at.getTranslationY();
                 drawn.box.offset(at.getX() - parent.getScrollX(), at.getY() - parent.getScrollY());
@@ -437,7 +440,7 @@ public final class RailHold {
         }
 
         boolean moved() {
-            return Math.abs(right) >= 1f || Math.abs(down) >= 1f;
+            return resized || Math.abs(right) >= 1f || Math.abs(down) >= 1f;
         }
     }
 

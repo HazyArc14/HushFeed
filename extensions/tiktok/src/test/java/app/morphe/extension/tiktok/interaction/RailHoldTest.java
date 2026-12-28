@@ -251,6 +251,18 @@ public class RailHoldTest {
         assertFalse("Favorites isn't picked", video.holdsAt(1100));
     }
 
+    /** Video buttons size draws the whole column smaller, so Share isn't where it was laid out. */
+    @Test public void aSmallerColumnKeepsItsHoldOffShareWhereItsDrawn() {
+        Cell video = new Cell(Robolectric.setupActivity(Activity.class));
+        RailHold.setShareLongClick(video.top, menu(true));
+        video.column.setPivotX(180);
+        video.column.setPivotY(400);
+        video.column.setScaleX(0.75f);
+        video.column.setScaleY(0.75f);
+        assertFalse("a press on the smaller Share was held", video.holdsAt(1190));
+        assertTrue("the spot Share left is still Share's", video.holdsAt(1050));
+    }
+
     @Test public void aPausedHushfeedLeavesTikToksHoldOnLike() {
         Cell video = new Cell(Robolectric.setupActivity(Activity.class));
         Object owner = new Object();

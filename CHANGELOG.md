@@ -18,6 +18,7 @@ Every Hushfeed release, newest first.
 * New `Hide your own videos in For You` switch in Hushfeed settings > Feed filter. TikTok sometimes slips your own posts into For You, and this keeps them out. They still show on your profile and in Following, and a post you open from a link or a notification still plays. Starts off (#784).
 * `Feed button size` on the Feed screen page goes below normal now, with `Smaller (0.75x)` and `Small (0.85x)` (#818).
 * `Move video buttons` replaces the `Move video buttons to the bottom` switch, with three choices: right of the video, where TikTok has them, left of the video or below it. On the left, TikTok's whole button column goes across and the caption takes its place on the right. If you had the switch on, the buttons stay below the video.
+* `Video buttons size` is a slider with four stops, Smaller (0.75x), Small (0.85x), Normal and Larger (1.25x). It sizes the video buttons wherever they are.
 
 ### Bug Fixes
 

@@ -12,18 +12,25 @@ import android.content.res.ColorStateList;
 import android.widget.ListView;
 import android.widget.SeekBar;
 import android.preference.ListPreference;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import app.morphe.extension.shared.settings.StringSetting;
 
 @SuppressWarnings("deprecation")
 public final class ChoicePreference extends ListPreference {
     private final boolean needsRestart;
+    private final String defaultValue;
     /** A line under the value saying what the choice covers, already translated. */
     private CharSequence note;
 
     public ChoicePreference(Context context, String title, StringSetting setting, String[] labels, String[] values) {
         super(context);
         needsRestart = setting.rebootApp;
+        defaultValue = setting.defaultValue;
         setTitle(title);
         setDialogTitle(title);
         setKey(setting.key);
@@ -68,7 +75,69 @@ public final class ChoicePreference extends ListPreference {
         return this;
     }
 
+    private boolean notched;
+    private NotchedSlider stops;
+
+    /** Shows the choices as stops on a line instead of a list. Save keeps the one it's on. */
+    public ChoicePreference withNotches() {
+        notched = true;
+        setPositiveButtonText(L10n.t(getContext(), "Save"));
+        return this;
+    }
+
+    @Override protected View onCreateDialogView() {
+        if (!notched) return super.onCreateDialogView();
+        Context context = getContext();
+        TextView name = SettingsUi.text(context, "", SettingsUi.TEXT_HEADLINE_SMALL, SettingsUi.textPrimary(),
+                android.graphics.Typeface.NORMAL);
+        name.setGravity(Gravity.CENTER);
+        int usual = findIndexOfValue(defaultValue);
+        int saved = findIndexOfValue(getValue());
+        stops = new NotchedSlider(context, getEntryValues().length, usual);
+        stops.setContentDescription(getTitle());
+        stops.setProgress(saved >= 0 ? saved : usual);
+        nameStop(name);
+        stops.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int index, boolean fromUser) {
+                nameStop(name);
+                if (fromUser) bar.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        });
+        LinearLayout content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int side = SettingsUi.dp(context, 16);
+        content.setPadding(side, SettingsUi.dp(context, 12), side, SettingsUi.dp(context, 8));
+        content.addView(name, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.addView(stops, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, SettingsUi.dp(context, 48)));
+        return content;
+    }
+
+    private void nameStop(TextView name) {
+        CharSequence label = getEntries()[stops.getProgress()];
+        name.setText(label);
+        if (android.os.Build.VERSION.SDK_INT >= 30) stops.setStateDescription(label);
+    }
+
+    @Override protected void onDialogClosed(boolean save) {
+        if (!notched) {
+            super.onDialogClosed(save);
+            return;
+        }
+        if (save && stops != null) {
+            String value = getEntryValues()[stops.getProgress()].toString();
+            if (callChangeListener(value)) setValue(value);
+        }
+        stops = null;
+    }
+
     @Override protected void onPrepareDialogBuilder(android.app.AlertDialog.Builder builder) {
+        // ListPreference puts its list in here.
+        if (notched) return;
         super.onPrepareDialogBuilder(builder);
         if (!slider) return;
         SeekBar bar = new SeekBar(getContext());

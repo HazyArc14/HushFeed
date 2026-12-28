@@ -2114,6 +2114,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting BOTTOM_VIDEO_ACTIONS = new BooleanSetting("bottom_video_actions", FALSE);
     /** Where the video's buttons go: "right" as TikTok has them, "left" or "below" the caption. */
     public static final StringSetting VIDEO_BUTTONS_PLACE = new StringSetting("video_buttons_place", "right");
+    /** How large the video's buttons are, from 0.75 to 1.25 times TikTok's size. */
+    public static final StringSetting BOTTOM_VIDEO_ACTIONS_SIZE = new StringSetting("bottom_video_actions_size", "1");
     public static final BooleanSetting HIDE_RAIL_LIKE = new BooleanSetting("hide_rail_like", FALSE);
     public static final BooleanSetting HIDE_RAIL_COMMENTS = new BooleanSetting("hide_rail_comments", FALSE);
     public static final BooleanSetting HIDE_RAIL_FAVOURITE = new BooleanSetting("hide_rail_favourite", FALSE);

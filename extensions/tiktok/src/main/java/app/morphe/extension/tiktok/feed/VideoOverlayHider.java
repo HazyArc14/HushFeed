@@ -849,6 +849,8 @@ public final class VideoOverlayHider {
             updateRailButtonsWanted(rail);
             boolean bottomActions = !detailPager && !actionBar && !carry && !HushfeedPause.isPaused()
                     && !VIDEO_BUTTONS_RIGHT.equals(videoButtons());
+            boolean sizedButtons = !detailPager && !actionBar && !HushfeedPause.isPaused()
+                    && BottomVideoActions.chosenScale() != 1f;
             String colors = overlaysOn ? Settings.FEED_BUTTON_COLOR.get() : "default";
             boolean blackCounts = "black_counts".equals(colors);
             boolean blackIcons = blackCounts || "black".equals(colors);
@@ -857,7 +859,7 @@ public final class VideoOverlayHider {
                 FeedButtonColors.icon(view(activity, activity.getPackageName(), LIVE_ENTRANCE_IDS), false, true, 0);
             }
             if (blackIcons) AutoScrollLabel.blacken(activity);
-            boolean anyRail = counts || bottomActions || BottomVideoActions.active() || VideoButtonSide.holdsAny()
+            boolean anyRail = counts || bottomActions || BottomVideoActions.active() || sizedButtons || VideoButtonSide.holdsAny()
                     || blackIcons || outlines || FeedButtonColors.active();
             for (boolean one : rail) {
                 anyRail |= one;
@@ -1065,7 +1067,7 @@ public final class VideoOverlayHider {
                     VideoUnderGestureBar.FEED.apply(activity, bottomTabs,
                             seeThroughBar && (FeedVisibility.isOnFeed(activity) || pageUnder));
                     VideoUnderGestureBar.OPENED.apply(activity, openedBar, openedBar != null);
-                    if (bottomActions || BottomVideoActions.active() || VideoButtonSide.holdsAny()) {
+                    if (bottomActions || BottomVideoActions.active() || sizedButtons || VideoButtonSide.holdsAny()) {
                         String place = bottomActions ? videoButtons() : VIDEO_BUTTONS_RIGHT;
                         boolean below = VIDEO_BUTTONS_BELOW.equals(place);
                         Map<android.widget.FrameLayout, List<View>> actions = new HashMap<>();
@@ -1081,11 +1083,12 @@ public final class VideoOverlayHider {
                                 }
                             }
                         }
-                        BottomVideoActions.attach(root, actions);
+                        float size = BottomVideoActions.chosenScale();
+                        BottomVideoActions.attach(root, actions, size);
                         VideoButtonSide.apply(root, selectedViews(found, TRAVERSAL.selected, ACTION_BAR_TARGET),
                                 selectedViews(found, TRAVERSAL.selected, MUSIC_COVER_TARGET),
                                 selectedViews(found, TRAVERSAL.selected, RAIL_TARGET_START + RAIL_MUSIC_INDEX),
-                                VIDEO_BUTTONS_LEFT.equals(place));
+                                VIDEO_BUTTONS_LEFT.equals(place), sizedButtons && !below ? size : 1f);
                     }
                     List<View> bottoms = new ArrayList<>();
                     if (barAway) {

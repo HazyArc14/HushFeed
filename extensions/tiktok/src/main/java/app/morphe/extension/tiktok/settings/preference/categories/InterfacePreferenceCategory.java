@@ -163,6 +163,10 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     new String[]{VideoOverlayHider.VIDEO_BUTTONS_RIGHT, VideoOverlayHider.VIDEO_BUTTONS_LEFT,
                             VideoOverlayHider.VIDEO_BUTTONS_BELOW})
                     .withNote("Where the video buttons sit on the main feed."));
+            addPreference(new ChoicePreference(context, "Video buttons size", Settings.BOTTOM_VIDEO_ACTIONS_SIZE,
+                    new String[]{"Smaller (0.75x)", "Small (0.85x)", "Normal", "Larger (1.25x)"},
+                    new String[]{"0.75", "0.85", "1", "1.25"}).withNotches()
+                    .withNote("The size of the video buttons on the main feed."));
             // Nothing past 1.25x. The right column has no room between its slots, so a glyph
             // grown by more than a quarter lands on the count under it or the button above it
             // (S22, 2026-09-17); 1.5x and 2x were offered before that was measured. Smaller ones

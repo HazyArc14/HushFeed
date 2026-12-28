@@ -5048,5 +5048,9 @@ Right of the video	Справа на видео
 Left of the video	Слева на видео
 # context: A choice of Move video buttons: in a row under the caption
 Below the video	Под видео
+# context: Settings, a choice of size for the video buttons
+Video buttons size	Размер кнопок видео
+# context: Help under Video buttons size
+The size of the video buttons on the main feed.	Размер кнопок видео в основной ленте.
 # context: Help under Move video buttons
 Where the video buttons sit on the main feed.	Где находятся кнопки видео в основной ленте.

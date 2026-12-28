@@ -212,6 +212,7 @@ public class BottomVideoActionsTest {
     @After
     public void tearDown() {
         Settings.VIDEO_BUTTONS_PLACE.resetToDefault();
+        Settings.BOTTOM_VIDEO_ACTIONS_SIZE.resetToDefault();
         Settings.HIDE_RAIL_FOLLOW.resetToDefault();
         Settings.HIDE_RAIL_COMMENTS.resetToDefault();
         Settings.SEE_THROUGH_BOTTOM_BAR.resetToDefault();
@@ -441,6 +442,49 @@ public class BottomVideoActionsTest {
         assertSpread("with Share's button gone from its content", now.like, now.save);
     }
 
+    /** The smallest takes a quarter off the row, icon and count alike, and the buttons still spread evenly. */
+    @Test
+    public void aSmallerSizeMakesTheRowShorter() {
+        settle();
+        assertEquals(136, now.row().getHeight());
+        float searchEnd = topInPage(now.search, now) + now.search.getHeight();
+        Settings.BOTTOM_VIDEO_ACTIONS_SIZE.save("0.75");
+        settle();
+        assertEquals(102, now.row().getHeight());
+        View slot = (View) now.like.getParent().getParent().getParent();
+        assertEquals(0.75f, slot.getScaleX(), 0f);
+        assertEquals("the slot is laid out at its normal height", 132, slot.getHeight());
+        assertEquals("the caption didn't come down with the row", searchEnd + 34,
+                topInPage(now.search, now) + now.search.getHeight(), 0f);
+        for (int i = 0; i < 3; i++) {
+            View icon = new View[] {now.like, now.save, now.share}[i];
+            assertEquals("button " + (i + 1), WIDTH * (2 * i + 1) / 6f, drawnCenter(icon, now.row()), 1.5f);
+        }
+        Settings.VIDEO_BUTTONS_PLACE.save("right");
+        settle();
+        assertEquals("the slot went back small", 1f, slot.getScaleX(), 0f);
+    }
+
+    /** The same limits as Feed button size, and Normal for what isn't a size. */
+    @Test
+    public void aSizeOffTheSliderStaysWithinItsEnds() {
+        String[][] sizes = {{"0.5", "0.75"}, {"0.85", "0.85"}, {"2", "1.25"}, {"huge", "1"}};
+        for (String[] size : sizes) {
+            Settings.BOTTOM_VIDEO_ACTIONS_SIZE.save(size[0]);
+            assertEquals(size[0], Float.parseFloat(size[1]), BottomVideoActions.chosenScale(), 0f);
+        }
+    }
+
+    /** Where the middle of {@code view} is drawn in {@code row}, its slot's own scale included. */
+    private static float drawnCenter(View view, View row) {
+        float[] at = {view.getWidth() / 2f, 0f};
+        for (View v = view; v != row; v = (View) v.getParent()) {
+            v.getMatrix().mapPoints(at);
+            at[0] += v.getLeft();
+        }
+        return at[0];
+    }
+
     private View slotOf(View icon) {
         return (View) icon.getParent().getParent().getParent();
     }
@@ -481,17 +525,33 @@ public class BottomVideoActionsTest {
         assertEquals("the column isn't the width it has on a phone", WIDTH, now.rail.getWidth());
         float[] own = across(now.save);
         View caption = now.layer.findViewById(id("48.3.3:dis"));
+        for (String size : new String[] {"1.25", "1", "0.85", "0.75"}) {
+            float scale = Float.parseFloat(size);
+            float room = Math.max(1f, scale);
+            Settings.BOTTOM_VIDEO_ACTIONS_SIZE.save(size);
+            Settings.VIDEO_BUTTONS_PLACE.save("right");
+            settle();
+            assertTrue(size + ": the buttons left the right edge", across(now.save)[0] >= WIDTH - (WIDTH - own[0]) * room - 1);
+            assertEquals(size, ICON * scale, across(now.save)[1] - across(now.save)[0], 0.5f);
+            assertEquals(size, 0f, caption.getTranslationX(), 0f);
+            Settings.VIDEO_BUTTONS_PLACE.save("left");
+            settle();
+            float[] at = across(now.save);
+            assertTrue(size + ": the buttons are at " + at[0], at[0] >= 0 && at[1] <= 160 * room);
+            assertTrue(size + ": the caption is under the buttons", caption.getTranslationX() >= at[1] - 1);
+            assertTrue(size + ": the caption went " + caption.getTranslationX(), caption.getTranslationX() <= 180 * room);
+        }
+    }
+
+    /** The passes over the time and the arrow go by the layout, so a smaller column ends where TikTok's does. */
+    @Test
+    public void aSmallerColumnNeverComesDown() {
         Settings.VIDEO_BUTTONS_PLACE.save("right");
+        Settings.BOTTOM_VIDEO_ACTIONS_SIZE.save("0.75");
         settle();
-        assertTrue("the buttons left the right edge", across(now.save)[0] >= WIDTH - (WIDTH - own[0]) - 1);
-        assertEquals(ICON, across(now.save)[1] - across(now.save)[0], 0.5f);
-        assertEquals(0f, caption.getTranslationX(), 0f);
-        Settings.VIDEO_BUTTONS_PLACE.save("left");
-        settle();
-        float[] at = across(now.save);
-        assertTrue("the buttons are at " + at[0], at[0] >= 0 && at[1] <= 160);
-        assertTrue("the caption is under the buttons", caption.getTranslationX() >= at[1] - 1);
-        assertTrue("the caption went " + caption.getTranslationX(), caption.getTranslationX() <= 180);
+        float[] foot = {0, now.rail.getHeight()};
+        now.rail.getMatrix().mapPoints(foot);
+        assertEquals(now.rail.getHeight(), foot[1], 0.5f);
     }
 
     /** A strip as wide as the video, an ad's or a long music line, isn't pushed off the screen. */
@@ -596,20 +656,23 @@ public class BottomVideoActionsTest {
     @Test
     public void everyCountIsWholeInTheRow() {
         TextView[] counts = {count(now.like, 50, -6.4f), count(now.save, 50, -3.4f), count(now.share, 40, -1.4f)};
-        settle();
-        for (int i = 0; i < counts.length; i++) {
-            TextView text = counts[i];
-            String which = "count " + (i + 1);
-            int room = text.getHeight() - text.getPaddingBottom();
-            assertTrue(which + " has " + room + " px for " + text.getLayout().getHeight(),
-                    room >= text.getLayout().getHeight());
-            float foot = drawnDown(text, room);
-            assertTrue(which + " ends at " + foot + " in a row of " + now.row().getHeight(),
-                    foot <= now.row().getHeight() + 0.5f);
+        for (String size : new String[] {"1.25", "1", "0.85", "0.75"}) {
+            Settings.BOTTOM_VIDEO_ACTIONS_SIZE.save(size);
+            settle();
+            for (int i = 0; i < counts.length; i++) {
+                TextView text = counts[i];
+                String which = size + ", count " + (i + 1);
+                int room = text.getHeight() - text.getPaddingBottom();
+                assertTrue(which + " has " + room + " px for " + text.getLayout().getHeight(),
+                        room >= text.getLayout().getHeight());
+                float foot = drawnDown(text, room);
+                assertTrue(which + " ends at " + foot + " in a row of " + now.row().getHeight(),
+                        foot <= now.row().getHeight() + 0.5f);
+            }
+            float line = drawnDown(now.like, now.like.getHeight() / 2f);
+            assertEquals(size, line, drawnDown(now.save, now.save.getHeight() / 2f), 1.5f);
+            assertEquals(size + ": Share stands higher", line, drawnDown(now.share, now.share.getHeight() / 2f), 1.5f);
         }
-        float line = drawnDown(now.like, now.like.getHeight() / 2f);
-        assertEquals(line, drawnDown(now.save, now.save.getHeight() / 2f), 1.5f);
-        assertEquals("Share stands higher", line, drawnDown(now.share, now.share.getHeight() / 2f), 1.5f);
     }
 
     /** Like and Favorites laid out at a larger screen scale than the one in use still line up with the other two. */
@@ -621,15 +684,18 @@ public class BottomVideoActionsTest {
         count(now.save, 53, -3.4f);
         count(now.share, 42, -1.4f);
         View[] icons = {now.like, now.comments, now.save, now.share};
-        settle();
-        float line = drawnDown(now.like, now.like.getHeight() / 2f);
-        for (int i = 0; i < icons.length; i++) {
-            assertEquals("button " + (i + 1), line,
-                    drawnDown(icons[i], icons[i].getHeight() / 2f), 1.5f);
+        for (String size : new String[] {"1.25", "1", "0.85", "0.75"}) {
+            Settings.BOTTOM_VIDEO_ACTIONS_SIZE.save(size);
+            settle();
+            float line = drawnDown(now.like, now.like.getHeight() / 2f);
+            for (int i = 0; i < icons.length; i++) {
+                assertEquals(size + ", button " + (i + 1), line,
+                        drawnDown(icons[i], icons[i].getHeight() / 2f), 1.5f);
+            }
         }
     }
 
-    /** Where {@code y} in {@code view} is drawn in the row. */
+    /** Where {@code y} in {@code view} is drawn in the row, its slot's own scale included. */
     private float drawnDown(View view, float y) {
         float[] at = {0f, y};
         for (View v = view; v != now.row(); v = (View) v.getParent()) {
@@ -656,29 +722,35 @@ public class BottomVideoActionsTest {
         }
     }
 
-    /** The whole column goes across, and the caption into the room it had. */
+    /** The whole column goes across, and the caption into the room it had, at any size. */
     @Test
     public void theLeftOfTheVideoSwapsTheColumnAndTheCaption() {
         settle();
         Settings.VIDEO_BUTTONS_PLACE.save("left");
         View caption = now.layer.findViewById(id("48.3.3:dis"));
-        settle();
-        assertEquals("the buttons left TikTok's column", now.rail, slotOf(now.like).getParent());
-        float[] box = {0, 0, now.rail.getWidth(), now.rail.getHeight()};
-        now.rail.getMatrix().mapPoints(box);
-        // The buttons keep the 6dp TikTok leaves between them and the edge, on this side now.
-        assertEquals("not at the left edge", 12, box[0] + now.rail.getLeft(), 0.5f);
-        assertEquals(160, across(now.like)[1], 0.5f);
-        assertEquals("the caption is under the buttons", 160, caption.getTranslationX(), 0.5f);
-        assertTrue("the caption runs off the screen", caption.getRight() + caption.getTranslationX() <= WIDTH);
-        pass();
-        assertFalse("a settled pass asked for a layout", mask.isLayoutRequested());
+        for (String size : new String[] {"1.25", "1", "0.75"}) {
+            Settings.BOTTOM_VIDEO_ACTIONS_SIZE.save(size);
+            settle();
+            float scale = Float.parseFloat(size);
+            assertEquals("the buttons left TikTok's column", now.rail, slotOf(now.like).getParent());
+            float[] box = {0, 0, now.rail.getWidth(), now.rail.getHeight()};
+            now.rail.getMatrix().mapPoints(box);
+            // The buttons keep the 6dp TikTok leaves between them and the edge, on this side now.
+            assertEquals(size + ": not at the left edge", 12 * scale, box[0] + now.rail.getLeft(), 0.5f);
+            assertEquals(size, 160 * scale, across(now.like)[1], 0.5f);
+            assertEquals(size + ": the caption is under the buttons", 160 * scale, caption.getTranslationX(), 0.5f);
+            assertTrue("the caption runs off the screen", caption.getRight() + caption.getTranslationX() <= WIDTH);
+            pass();
+            assertFalse("a settled pass asked for a layout", mask.isLayoutRequested());
+        }
         Settings.VIDEO_BUTTONS_PLACE.save("right");
         settle();
-        box = new float[] {0, 0, now.rail.getWidth(), now.rail.getHeight()};
+        float[] box = {0, 0, now.rail.getWidth(), now.rail.getHeight()};
         now.rail.getMatrix().mapPoints(box);
-        assertEquals("the column left the right edge", WIDTH, box[2] + now.rail.getLeft(), 0.5f);
+        assertEquals("a smaller column left the right edge", WIDTH, box[2] + now.rail.getLeft(), 0.5f);
         assertEquals(0f, caption.getTranslationX(), 0f);
+        Settings.BOTTOM_VIDEO_ACTIONS_SIZE.save("1");
+        settle();
         assertTrue("the column isn't as TikTok drew it", now.rail.getMatrix().isIdentity());
         assertFalse(VideoButtonSide.holdsAny());
     }

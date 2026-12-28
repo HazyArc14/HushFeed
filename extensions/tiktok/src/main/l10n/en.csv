@@ -3620,6 +3620,7 @@ The screen recording did not finish. Its files can be exported but may not play.
 The server asked us to wait. Try again later.,The server asked us to wait. Try again later.
 The setting couldn't finish updating. Its saved value is shown.,The setting couldn't finish updating. Its saved value is shown.
 The settings backup was rejected. Nothing was altered.,The settings backup was rejected. Nothing was altered.
+The size of the video buttons on the main feed.,The size of the video buttons on the main feed.
 The small window's button opens,The small window's button opens
 The smallest value is above the largest,The smallest value is above the largest
 The song couldn't be looked up. Try again.,The song couldn't be looked up. Try again.
@@ -3984,6 +3985,7 @@ Video ID,Video ID
 Video ID copied,Video ID copied
 Video and details saved to %1$s,Video and details saved to %1$s
 Video bitrate limit,Video bitrate limit
+Video buttons size,Video buttons size
 Video destination,Video destination
 Video download codec,Video download codec
 Video download quality,Video download quality
