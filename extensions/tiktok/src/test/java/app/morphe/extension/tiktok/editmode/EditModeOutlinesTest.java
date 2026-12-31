@@ -22,6 +22,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.editmode.EditScreens.Section;
 import app.morphe.extension.tiktok.settings.L10n;
@@ -47,6 +48,7 @@ import org.robolectric.shadows.ShadowAlertDialog;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -58,6 +60,7 @@ import java.util.Set;
 public class EditModeOutlinesTest {
     private static final Set<Section> FEED = EnumSet.of(Section.VIDEO_ACTIONS, Section.VIDEO_INFO, Section.TOP_BAR,
             Section.BOTTOM_BAR, Section.VIDEO);
+    private static final String HINT = "Tap a section, or use the finger to pick anything";
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
     private FakeTikTok tikTok;
 
@@ -263,15 +266,82 @@ public class EditModeOutlinesTest {
         show(MainActivity.class);
         tikTok.feed(360, 780);
         open();
-        assertFalse(EditModeWindowTest.withText(window(), nothing).isShown());
+        assertFalse(isSaid(nothing));
         EditModeWindow.shown().close();
         tikTok.close();
 
         show(FollowRelationTabActivity.class);
         FakeTikTok.add(tikTok.window, tikTok.text("A shop"), View.NO_ID, 100, 30, 160, 30);
         open();
-        assertTrue(EditModeWindowTest.withText(window(), nothing).isShown());
+        assertTrue(isSaid(nothing));
         assertEquals(EnumSet.of(Section.OTHER_CONTENT), outlines().keySet());
+
+        EditModeWindow.shown().close();
+        assertTrue(openTheFirstTime());
+        assertTrue("There's no section to tap", isSaid(nothing));
+    }
+
+    private static boolean isSaid(String text) {
+        TextView line = EditModeWindowTest.withText(window(), text);
+        return line != null && line.isShown();
+    }
+
+    private boolean openTheFirstTime() {
+        Setting.preferences.preferences.edit().remove(EditModeWindow.HINT_SEEN).commit();
+        boolean opened = EditModeTestScreen.openAsItIs(tikTok.activity);
+        EditModeTestScreen.idle(200);
+        return opened;
+    }
+
+    @Test public void theFirstTapTakesTheHintAwayForGood() {
+        new Instrumentation().setInTouchMode(true);
+        Map<String, Runnable> taps = new LinkedHashMap<>();
+        taps.put("a section", () -> ((SectionOutlines) bar().getParent()).views.get(Section.VIDEO_ACTIONS).performClick());
+        taps.put("the finger", () -> ((EditModeBar) bar()).finger.performClick());
+        taps.put("More settings", () -> EditModeWindowTest.withText(window(), "More settings").performClick());
+        taps.put("Done", EditModeTestScreen::done);
+        taps.put("between the outlines", () -> new EditModeTestScreen.Fingers().tap(2, 77));
+        taps.put("the hint", () -> {
+            Rect hint = at(EditModeWindowTest.withText(window(), HINT));
+            new EditModeTestScreen.Fingers().tap(hint.centerX(), hint.centerY());
+        });
+        for (Map.Entry<String, Runnable> tap : taps.entrySet()) {
+            show(MainActivity.class);
+            tikTok.feed(360, 780);
+            EditModeTestScreen.idle(50);
+            assertTrue(openTheFirstTime());
+            assertTrue(tap.getKey(), isSaid(HINT));
+            assertNull("nothing to see or tap under it", under(at(bar())));
+
+            tap.getValue().run();
+            EditModeTestScreen.idle(200);
+            assertFalse(tap.getKey(), EditMode.isOpen() && isSaid(HINT));
+            if (EditMode.isOpen()) EditModeWindow.shown().close();
+            assertTrue(EditModeTestScreen.openAsItIs(tikTok.activity));
+            EditModeTestScreen.idle(200);
+            assertFalse("Back again after a tap on " + tap.getKey(), isSaid(HINT));
+            EditModeWindow.shown().close();
+            tikTok.close();
+        }
+    }
+
+    /** An outline with some of {@code bar} on it, or null. */
+    private Section under(Rect bar) {
+        for (Map.Entry<Section, Rect> outline : outlines().entrySet()) if (Rect.intersects(outline.getValue(), bar)) return outline.getKey();
+        return null;
+    }
+
+    @Test public void theHintStaysForSomeoneWhoOnlyLooked() {
+        show(MainActivity.class);
+        tikTok.feed(360, 780);
+        EditModeTestScreen.idle(50);
+        assertTrue(openTheFirstTime());
+        EditModeWindow.shown().getDialog().onBackPressed();
+        EditModeTestScreen.idle(50);
+        assertFalse(EditMode.isOpen());
+        assertTrue(EditModeTestScreen.openAsItIs(tikTok.activity));
+        EditModeTestScreen.idle(200);
+        assertTrue(isSaid(HINT));
     }
 
     @Test public void everyRowHasASectionOrAPageInMoreSettings() {

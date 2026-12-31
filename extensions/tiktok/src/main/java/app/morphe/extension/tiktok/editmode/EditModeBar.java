@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.tiktok.editmode;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -17,6 +18,8 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.blockauthor.OverlayGlyphDrawable;
@@ -33,21 +36,24 @@ final class EditModeBar extends LinearLayout {
     /** Where the keyboard goes when the picker is turned off. */
     final View finger;
     private final TitleRow row;
+    /** A line under the buttons, when there's something to say. */
     private final TextView notice;
+    private final Runnable onTap;
 
-    EditModeBar(Context context, Runnable onPick, Runnable onMore, Runnable onDone) {
+    /** {@code onTap} comes first, whatever on the bar was tapped. */
+    EditModeBar(Context context, Runnable onTap, Runnable onPick, Runnable onMore, Runnable onDone) {
         super(context);
+        this.onTap = onTap;
         setOrientation(VERTICAL);
         setBackground(SettingsUi.overlayBanner(context));
         setPaddingRelative(SettingsUi.dp(context, 16), 0, SettingsUi.dp(context, 4), 0);
-        finger = finger(context, false, onPick);
+        finger = finger(context, false, first(onPick));
         row = new TitleRow(context, SettingsUi.text(context, L10n.t(context, "Edit mode"),
                 SettingsUi.TEXT_TITLE, SettingsUi.OVERLAY_TEXT, Typeface.BOLD), finger,
-                action(context, L10n.t(context, "More settings"), onMore),
-                action(context, L10n.t(context, "Done"), onDone));
+                action(context, L10n.t(context, "More settings"), first(onMore)),
+                action(context, L10n.t(context, "Done"), first(onDone)));
         addView(row);
-        notice = SettingsUi.text(context, L10n.t(context, "Nothing here has a Hushfeed setting yet"),
-                SettingsUi.TEXT_BODY_SMALL, SettingsUi.OVERLAY_TEXT, Typeface.NORMAL);
+        notice = SettingsUi.text(context, "", SettingsUi.TEXT_BODY_SMALL, SettingsUi.OVERLAY_TEXT, Typeface.NORMAL);
         notice.setPaddingRelative(0, 0, SettingsUi.dp(context, 12), SettingsUi.dp(context, 12));
         notice.setVisibility(GONE);
         // It comes up once the settings are read, when a screen reader is past here.
@@ -55,13 +61,23 @@ final class EditModeBar extends LinearLayout {
         addView(notice);
     }
 
-    void showNotice(boolean show) {
-        notice.setVisibility(show ? VISIBLE : GONE);
+    private Runnable first(Runnable then) {
+        return () -> {
+            onTap.run();
+            then.run();
+        };
+    }
+
+    void showNotice(@Nullable String text) {
+        if (text != null) SettingsUi.setTextIfChanged(notice, text);
+        notice.setVisibility(text == null ? GONE : VISIBLE);
     }
 
     /** A tap beside its buttons isn't one on what's under it. */
+    @SuppressLint("ClickableViewAccessibility") // There's nothing to do here but on the buttons.
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_UP) EditMode.guard(onTap);
         return true;
     }
 

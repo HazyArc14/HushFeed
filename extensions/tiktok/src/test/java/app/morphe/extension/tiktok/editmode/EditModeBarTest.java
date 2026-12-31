@@ -19,6 +19,7 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.settings.Settings;
 
@@ -62,8 +63,14 @@ public class EditModeBarTest {
     }
 
     private void open() {
+        open(false);
+    }
+
+    /** With its hint under the buttons the first time. */
+    private void open(boolean first) {
         EditModeTestScreen.idle(50);
-        assertTrue(EditModeTestScreen.open(tikTok.activity));
+        Setting.preferences.preferences.edit().putBoolean(EditModeWindow.HINT_SEEN, !first).commit();
+        assertTrue(EditModeTestScreen.openAsItIs(tikTok.activity));
         EditModeTestScreen.idle(200);
     }
 
@@ -84,15 +91,16 @@ public class EditModeBarTest {
     }
 
     @Test public void itStaysOffAutoScrollAndWhatsAcrossFromIt() {
-        for (boolean left : new boolean[] {false, true}) {
+        for (int i = 0; i < 4; i++) {
+            boolean left = i % 2 == 1, first = i > 1;
             FrameLayout cell = feed(411, 944);
             View arrow = tikTok.autoScroll(365, 86), sticker = tikTok.tag(cell, "Recap", 6, 92);
             tikTok.tako(cell, 356, 460);
             if (left) tikTok.moveActionsToTheLeft(cell);
-            open();
-            String when = "Buttons on the " + (left ? "left" : "right") + ", the bar at " + at(bar());
+            open(first);
+            String when = "Buttons on the " + (left ? "left" : "right") + (first ? ", the first time" : "") + ", the bar at " + at(bar());
             assertFalse(when, Rect.intersects(at(bar()), at(arrow)) || Rect.intersects(at(bar()), at(sticker)));
-            assertTrue(when + " is near the top", at(bar()).bottom < 200);
+            assertTrue(when + " is near the top", at(bar()).bottom < 250);
             assertCoversNoMoreThanItHasTo(when);
             for (TextView name : ((SectionOutlines) bar().getParent()).names.values()) {
                 assertFalse(when + ", " + name.getText(), SectionBoundsTest.touches(at(name), EditModeWindow.shown().found.elements.drawn()));
@@ -112,26 +120,30 @@ public class EditModeBarTest {
         assertTrue(when + " loses a line", lines.getHeight() <= text.getHeight() - text.getPaddingTop() - text.getPaddingBottom());
         for (int i = 0; i < lines.getLineCount(); i++) {
             assertEquals(when + " ends early", 0, lines.getEllipsisCount(i));
-            assertTrue(when + " is cut", lines.getLineWidth(i) <= text.getWidth() - text.getPaddingLeft() - text.getPaddingRight() + 1);
+            assertTrue(when + " is cut", lines.getLineMax(i) <= text.getWidth() - text.getPaddingLeft() - text.getPaddingRight() + 1);
             boolean breaksWord = i > 0 && Character.isLetter(text.getText().charAt(lines.getLineStart(i) - 1));
             assertFalse(when + " breaks a word", breaksWord);
         }
     }
 
     @Test @Config(qualifiers = "w320dp-h640dp-mdpi") public void allOfItFitsANarrowPhone() {
-        for (String language : new String[] {"en", "de", "ru", "ar", "bg", "tr"}) {
+        for (int i = 0; i < 12; i++) {
+            String language = List.of("en", "de", "ru", "ar", "bg", "tr").get(i % 6);
+            boolean first = i > 5;
             for (float size : new float[] {1, 1.3f, 2}) {
                 Settings.HUSHFEED_LANGUAGE.save(language);
                 RuntimeEnvironment.setFontScale(size);
                 FrameLayout cell = feed(320, 640);
                 tikTok.autoScroll(276, 86);
                 tikTok.tag(cell, "Recap", 6, 92);
-                open();
-                String when = language + " at " + size;
+                open(first);
+                String when = language + " at " + size + (first ? " the first time" : "");
                 assertCoversNoMoreThanItHasTo(when);
                 for (View each : all(bar(), TextView.class)) {
                     if (each.isShown()) assertWhole(when + ": " + ((TextView) each).getText(), (TextView) each);
                 }
+                assertEquals(when, first ? 1 : 0, all(bar(), TextView.class).stream().filter(each -> each.isShown()
+                        && each.getAccessibilityLiveRegion() == View.ACCESSIBILITY_LIVE_REGION_POLITE).count());
                 int buttons = 0;
                 for (View each : all(bar(), View.class)) {
                     if (!each.isShown() || !each.isClickable()) continue;

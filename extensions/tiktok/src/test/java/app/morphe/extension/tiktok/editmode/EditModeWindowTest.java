@@ -331,7 +331,7 @@ public class EditModeWindowTest {
         };
         assertTrue(new ElementTile(screen, "Like", fails).performClick());
         assertTrue(TitleRow.action(screen, "Save", true, fails).performClick());
-        EditModeBar bar = new EditModeBar(screen, fails, fails, fails);
+        EditModeBar bar = new EditModeBar(screen, () -> { }, fails, fails, fails);
         assertTrue(bar.finger.performClick());
         assertTrue(withText(bar, "More settings").performClick());
         assertTrue(withText(bar, "Done").performClick());

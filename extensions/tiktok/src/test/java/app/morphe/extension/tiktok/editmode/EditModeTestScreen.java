@@ -17,6 +17,7 @@ import android.view.View;
 import android.view.Window;
 
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 
@@ -55,7 +56,13 @@ public final class EditModeTestScreen {
         return Robolectric.buildActivity(type).setup().visible().windowFocusChanged(true);
     }
 
+    /** The way it opens after the first time, without its hint. */
     public static boolean open(Activity activity) {
+        Setting.preferences.preferences.edit().putBoolean(EditModeWindow.HINT_SEEN, true).commit();
+        return openAsItIs(activity);
+    }
+
+    static boolean openAsItIs(Activity activity) {
         SettingsStatus.editModeEnabled = true;
         boolean opened = EditMode.open(activity);
         idle(0);

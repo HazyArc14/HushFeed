@@ -5006,6 +5006,8 @@ Closes the settings and edits the TikTok screen behind them.	Parametrləri bağl
 Turn on Edit mode first	Əvvəlcə Düzəliş rejimi seçimini yandırın
 More settings	Daha çox ayar
 Nothing here has a Hushfeed setting yet	Burada hələ heç nəyin Hushfeed ayarı yoxdur
+# context: Edit mode: shown once, until the first tap. The finger is a button with a pointing hand on it
+Tap a section, or use the finger to pick anything	Bir bölməyə toxunun və ya istənilən şeyi seçmək üçün barmaq düyməsindən istifadə edin
 # context: Edit mode: a notice when it can't be used on the TikTok screen it was opened on
 Edit mode couldn't open here. Use Hushfeed settings.	Düzəliş rejimi burada açılmadı. Hushfeed ayarlarını açın.
 # context: Edit mode: a notice when it closed by itself, because of the app lock or another TikTok screen, and the old settings are back

@@ -31,6 +31,7 @@ import androidx.annotation.RequiresApi;
 
 import app.morphe.extension.shared.GlobalLayoutHook;
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.TikTokActivityHook;
 import app.morphe.extension.tiktok.settings.preference.EditModeRows;
@@ -58,6 +59,7 @@ public final class EditModeWindow extends DialogFragment {
     /** By then TalkBack has read what changed, and doesn't look for a place of its own any more. */
     private static final int READER_MS = 500;
     private static final String ROWS = "rows";
+    static final String HINT_SEEN = "hushfeed_edit_mode_hint_seen";
 
     private static volatile WeakReference<EditModeWindow> shown = new WeakReference<>(null);
 
@@ -202,9 +204,15 @@ public final class EditModeWindow extends DialogFragment {
         cover(getDialog().getWindow(), getActivity().getWindow());
         Context context = getDialog().getContext();
         picker = new Picker(this, context, labels);
-        layer = new TapLayer(context, picker::tap);
-        bar = new EditModeBar(context, picker::turnOn, this::showMore, this::close);
-        outlines = new SectionOutlines(context, bar, section -> open(section, null));
+        layer = new TapLayer(context, (x, y) -> {
+            tapped();
+            picker.tap(x, y);
+        });
+        bar = new EditModeBar(context, this::tapped, picker::turnOn, this::showMore, this::close);
+        outlines = new SectionOutlines(context, bar, section -> {
+            tapped();
+            open(section, null);
+        });
         layer.addView(outlines);
         marks = new ElementMarks(context);
         layer.addView(marks);
@@ -268,7 +276,9 @@ public final class EditModeWindow extends DialogFragment {
             if (read) found = new ElementFinder(activity);
             boolean nothing = counts != null;
             for (SectionBounds.Part part : found.all()) nothing = nothing && !counts.sections.containsKey(part.section);
-            bar.showNotice(nothing);
+            Context context = layer.getContext();
+            bar.showNotice(nothing ? L10n.t(context, "Nothing here has a Hushfeed setting yet")
+                    : isHintSeen() ? null : L10n.t(context, "Tap a section, or use the finger to pick anything"));
             SectionBounds bounds = new SectionBounds(found.edges, found.rest, found.elements.drawn(), outlines,
                     activity.getResources().getDisplayMetrics().density,
                     layer.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL);
@@ -314,6 +324,17 @@ public final class EditModeWindow extends DialogFragment {
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not read the settings for edit mode", ex);
         }
+    }
+
+    private static boolean isHintSeen() {
+        return Setting.preferences.preferences.getBoolean(HINT_SEEN, false);
+    }
+
+    /** The first tap of all shows that the hint isn't needed any more. */
+    private void tapped() {
+        if (isHintSeen()) return;
+        Setting.preferences.preferences.edit().putBoolean(HINT_SEEN, true).apply();
+        placeSoon();
     }
 
     SettingCounts counts() {

@@ -5009,6 +5009,8 @@ Closes the settings and edits the TikTok screen behind them.	ปิดการ�
 Turn on Edit mode first	เปิดโหมดแก้ไขก่อน
 More settings	การตั้งค่าเพิ่มเติม
 Nothing here has a Hushfeed setting yet	ยังไม่มีสิ่งใดในหน้านี้ที่มีการตั้งค่าของ Hushfeed
+# context: Edit mode: shown once, until the first tap. The finger is a button with a pointing hand on it
+Tap a section, or use the finger to pick anything	แตะส่วนใดส่วนหนึ่ง หรือใช้ปุ่มรูปนิ้วเพื่อเลือกอะไรก็ได้
 # context: Edit mode: a notice when it can't be used on the TikTok screen it was opened on
 Edit mode couldn't open here. Use Hushfeed settings.	เปิดโหมดแก้ไขที่นี่ไม่ได้ ใช้การตั้งค่า Hushfeed แทน
 # context: Edit mode: a notice when it closed by itself, because of the app lock or another TikTok screen, and the old settings are back
