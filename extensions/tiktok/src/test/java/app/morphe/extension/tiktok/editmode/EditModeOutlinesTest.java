@@ -242,6 +242,20 @@ public class EditModeOutlinesTest {
         assertTrue("The settings open over it", EditMode.isOpen());
     }
 
+    @Test public void cancellingMoreSettingsLeavesTheOutlines() {
+        show(MainActivity.class);
+        tikTok.feed(360, 780);
+        open();
+        EditModeWindowTest.withText(window(), "More settings").performClick();
+        EditModeTestScreen.idle(0);
+        AlertDialog pages = ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("Cancel", pages.getButton(AlertDialog.BUTTON_NEGATIVE).getText().toString());
+        pages.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        EditModeTestScreen.idle(0);
+        assertFalse(pages.isShowing());
+        assertEquals(FEED, outlines().keySet());
+    }
+
     @Test public void onlyAScreenWithNothingToChangeSaysSo() {
         String nothing = "Nothing here has a Hushfeed setting yet";
         show(MainActivity.class);

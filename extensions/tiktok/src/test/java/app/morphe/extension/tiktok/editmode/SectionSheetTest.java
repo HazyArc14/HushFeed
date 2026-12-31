@@ -557,6 +557,7 @@ public class SectionSheetTest {
         EditModeTestScreen.idle(300);
         assertTrue(tiles().toString(), tiles().contains("Like"));
         assertTrue("nothing to show a picture of", tile("Everything").isSelected());
+        for (ElementTile tile : all(sheet(), ElementTile.class)) assertTrue(tile.getHeight() + "dp to tap", tile.getHeight() >= 48);
     }
 
     @Test public void theButtonsOfAnotherScreenHaveTheirSettingsToo() {

@@ -33,6 +33,7 @@ final class ElementTile extends LinearLayout {
         setGravity(Gravity.CENTER);
         int side = SettingsUi.dp(context, 4), edge = 2 * side;
         setPadding(side, edge, side, edge);
+        setMinimumHeight(SettingsUi.dp(context, 48));
         picture = picture(context);
         LayoutParams above = new LayoutParams(LayoutParams.MATCH_PARENT, SettingsUi.dp(context, PICTURE_DP));
         above.setMargins(side, 0, side, SettingsUi.dp(context, 6));
