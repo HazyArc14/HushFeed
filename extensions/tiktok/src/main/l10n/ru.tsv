@@ -5302,6 +5302,8 @@ Elements without a setting	Элементы без настройки
 Hushfeed may already have this	Возможно, это уже есть в Hushfeed
 This is exactly what the file will hold. Nothing is sent.	Именно это будет в файле. Ничего не отправляется.
 Copy details	Копировать сведения
+# context: A row that opens and closes the text of a report about something on the TikTok screen
+Report details	Сведения в отчёте
 Report saved	Отчёт сохранён
 Button	Кнопка
 Picture	Картинка

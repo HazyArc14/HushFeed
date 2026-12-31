@@ -5392,6 +5392,8 @@ Elements without a setting	عناصر بلا إعداد
 Hushfeed may already have this	قد يكون هذا موجودًا في Hushfeed بالفعل
 This is exactly what the file will hold. Nothing is sent.	هذا بالضبط ما سيحتويه الملف. لا يُرسَل أي شيء.
 Copy details	نسخ التفاصيل
+# context: A row that opens and closes the text of a report about something on the TikTok screen
+Report details	تفاصيل التقرير
 Report saved	تم حفظ التقرير
 Button	زر
 Picture	صورة

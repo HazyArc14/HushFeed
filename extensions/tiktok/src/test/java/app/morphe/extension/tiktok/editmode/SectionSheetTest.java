@@ -39,11 +39,13 @@ import android.widget.TextView;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
+import app.morphe.extension.tiktok.DocumentExportProvider;
 import app.morphe.extension.tiktok.PreferenceCommitFailure;
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.editmode.EditScreens.Section;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsReturn;
+import app.morphe.extension.tiktok.settings.preference.DocumentOperation;
 import app.morphe.extension.tiktok.settings.preference.EditModeRows;
 import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
 import app.morphe.extension.tiktok.settings.preference.RestartPendingPreference;
@@ -66,6 +68,8 @@ import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowToast;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -587,11 +591,18 @@ public class SectionSheetTest {
         pick(name);
     }
 
-    private static TextView report() {
-        for (TextView text : all(sheet(), TextView.class)) {
-            if (text.isShown() && text.getText().toString().startsWith("### Requested behavior")) return text;
+    /** The text of the report that's open, whether its details are or not. */
+    static TextView report() {
+        for (ReportPage page : all(sheet(), ReportPage.class)) {
+            for (TextView text : all(page, TextView.class)) {
+                if (text.getText().toString().startsWith("### Requested behavior")) return text;
+            }
         }
         return null;
+    }
+
+    private static FoldRow details() {
+        return all(sheet(), FoldRow.class).get(0);
     }
 
     @Test public void whatHasNoSettingIsUnderTheSettingsWithItsPicture() throws Exception {
@@ -634,6 +645,72 @@ public class SectionSheetTest {
         assertEquals(Intent.ACTION_CREATE_DOCUMENT, asked.getAction());
         assertEquals("hushfeed-element-live-event.txt", asked.getStringExtra(Intent.EXTRA_TITLE));
         assertNull("nothing else is opened", Shadows.shadowOf(tikTok.activity).getNextStartedActivity());
+    }
+
+    @Test public void aReportsDetailsAreClosedUntilTheyreAskedFor() throws Exception {
+        openWithTag("LIVE event");
+        pickLoose("LIVE event");
+        assertFalse(report().isShown());
+        assertTrue("said before it's opened", EditModeWindowTest.withText(details(),
+                "This is exactly what the file will hold. Nothing is sent.").isShown());
+        assertTrue(details().getHeight() + "dp to tap", details().getHeight() >= 48);
+        String text = report().getText().toString();
+        button("Copy details").performClick();
+        EditModeTestScreen.idle(50);
+        ClipboardManager clipboard = (ClipboardManager) tikTok.activity.getSystemService(Context.CLIPBOARD_SERVICE);
+        assertEquals("all of it", text, clipboard.getPrimaryClip().getItemAt(0).getText().toString());
+        assertEquals("all of it", text, savedReport());
+
+        details().performClick();
+        EditModeTestScreen.idle(50);
+        assertTrue(report().isShown());
+        assertTrue(button("Save report").isShown() && button("Copy details").isShown());
+        savedReport();
+        assertTrue("still open after the file picker", report().isShown());
+        details().performClick();
+        EditModeTestScreen.idle(50);
+        assertFalse(report().isShown());
+
+        details().performClick();
+        button("Back").performClick();
+        EditModeTestScreen.idle(50);
+        pickLoose("LIVE event");
+        assertFalse("each report starts closed", report().isShown());
+    }
+
+    /** What the phone's file picker gets of the report that's open. */
+    private String savedReport() throws Exception {
+        DocumentExportProvider files = DocumentExportProvider.register(tikTok.activity);
+        button("Save report").performClick();
+        EditModeTestScreen.idle(50);
+        Fragment request = tikTok.activity.getFragmentManager().findFragmentByTag("hushfeed_element_report");
+        request.onActivityResult(Shadows.shadowOf(tikTok.activity).getNextStartedActivityForResult().requestCode,
+                Activity.RESULT_OK, new Intent().setData(files.uri));
+        EditModeTestScreen.idle(50);
+        for (int i = 0; i < 2000 && DocumentOperation.busy(DocumentOperation.Kind.ELEMENT_REPORT); i++) Thread.sleep(5);
+        settle();
+        return new String(Files.readAllBytes(files.file.toPath()), StandardCharsets.UTF_8);
+    }
+
+    @Test public void aScreenReaderHearsWhetherTheDetailsAreOpen() throws Exception {
+        openWithTag("LIVE event");
+        pickLoose("LIVE event");
+        for (boolean open : new boolean[] {false, true}) {
+            AccessibilityNodeInfo row = details().createAccessibilityNodeInfo();
+            String state = open ? "Expanded" : "Collapsed";
+            boolean apart = Build.VERSION.SDK_INT >= 30;
+            assertEquals("Report details. " + (apart ? "" : state + ". ")
+                    + "This is exactly what the file will hold. Nothing is sent.", row.getContentDescription().toString());
+            if (apart) assertEquals(state, row.getStateDescription().toString());
+            assertEquals("android.widget.Button", row.getClassName().toString());
+            assertEquals(open, report().isShown());
+            assertEquals(!open, details().performAccessibilityAction(AccessibilityNodeInfo.ACTION_EXPAND, null));
+            EditModeTestScreen.idle(50);
+            assertTrue(report().isShown());
+        }
+        assertTrue(details().performAccessibilityAction(AccessibilityNodeInfo.ACTION_COLLAPSE, null));
+        EditModeTestScreen.idle(50);
+        assertFalse(report().isShown());
     }
 
     @Test public void aReportKeepsTheChangesThatArentSavedYet() throws Exception {
@@ -777,10 +854,11 @@ public class SectionSheetTest {
         for (View each : sheet().getFocusables(View.FOCUS_DOWN)) {
             if (!each.hasOnClickListeners()) continue;
             EditModeTestScreen.assertShowsFocus(each);
-            buttons.add(((TextView) each).getText().toString());
+            buttons.add(String.valueOf(each instanceof TextView ? ((TextView) each).getText() : each.getContentDescription()));
         }
         assertEquals(buttons.toString(), List.of("Back", "Save report", "Copy details"), buttons.subList(0, 3));
-        assertTrue("no setting to open", buttons.size() > 3);
+        assertTrue("no setting to open", buttons.size() > 4);
+        assertTrue(buttons.toString(), buttons.get(buttons.size() - 1).startsWith("Report details"));
     }
 
     @Test @Config(sdk = 35) public void theButtonWithTheFocusStandsOut() throws Exception {

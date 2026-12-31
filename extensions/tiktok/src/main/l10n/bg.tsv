@@ -5044,6 +5044,8 @@ Elements without a setting	Елементи без настройка
 Hushfeed may already have this	Hushfeed може вече да има това
 This is exactly what the file will hold. Nothing is sent.	Точно това ще съдържа файлът. Нищо не се изпраща.
 Copy details	Копирай подробностите
+# context: A row that opens and closes the text of a report about something on the TikTok screen
+Report details	Подробности в отчета
 Report saved	Отчетът е запазен
 Button	Бутон
 Picture	Картинка

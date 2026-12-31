@@ -5041,6 +5041,8 @@ Elements without a setting	Ayarı olmayan elementlər
 Hushfeed may already have this	Hushfeed-də bu artıq ola bilər
 This is exactly what the file will hold. Nothing is sent.	Faylda məhz bu olacaq. Heç nə göndərilmir.
 Copy details	Təfərrüatları kopyala
+# context: A row that opens and closes the text of a report about something on the TikTok screen
+Report details	Hesabatın təfərrüatları
 Report saved	Hesabat saxlanıldı
 Button	Düymə
 Picture	Şəkil

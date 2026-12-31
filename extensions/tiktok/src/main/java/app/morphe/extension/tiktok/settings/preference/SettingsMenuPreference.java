@@ -464,7 +464,8 @@ public final class SettingsMenuPreference extends PreferenceGroup {
             this(context, 0);
         }
 
-        private ChevronDrawable(Context context, int verticalDirection) {
+        /** {@code verticalDirection} points it down with 1, up with -1, and with 0 the way the text runs. */
+        public ChevronDrawable(Context context, int verticalDirection) {
             this.verticalDirection = verticalDirection;
             setLayoutDirection(context.getResources().getConfiguration().getLayoutDirection());
             enabledColor = SettingsUi.textSecondary();

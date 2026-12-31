@@ -54,7 +54,7 @@ final class PinnedPreview extends FrameLayout {
     }
 
     /** {@code frame} of the screen, which is null until it's read, with {@code hidden} marked in it. */
-    void show(String what, boolean goes, @Nullable ElementPictures screen, Rect frame, List<Rect> hidden) {
+    void showPart(String what, boolean goes, @Nullable ElementPictures screen, Rect frame, List<Rect> hidden) {
         picture.setContentDescription(goes ? hidden(what) : what);
         picture.show(screen, frame, hidden);
         show(true);

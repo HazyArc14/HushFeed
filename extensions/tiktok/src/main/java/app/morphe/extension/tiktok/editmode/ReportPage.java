@@ -69,8 +69,6 @@ final class ReportPage extends LinearLayout {
             add(picture, SettingsUi.dp(context, PinnedPreview.HEIGHT_DP), side);
         }
         addMatches(element.meaning(context), rows);
-        add(SettingsUi.text(context, L10n.t(context, "This is exactly what the file will hold. Nothing is sent."),
-                SettingsUi.TEXT_BODY_SMALL, SettingsUi.textSecondary(), Typeface.NORMAL), LayoutParams.WRAP_CONTENT, side);
         TextView text = SettingsUi.text(context, report, SettingsUi.TEXT_LABEL, SettingsUi.textPrimary(), Typeface.NORMAL);
         text.setTypeface(Typeface.MONOSPACE);
         text.setTextIsSelectable(true);
@@ -78,6 +76,8 @@ final class ReportPage extends LinearLayout {
         text.setTextDirection(TEXT_DIRECTION_LTR);
         text.setPadding(gap, gap, gap, gap);
         text.setBackground(SettingsUi.borderedSurface(context, SettingsUi.RADIUS_CARD, false));
+        add(new FoldRow(context, L10n.t(context, "Report details"),
+                L10n.t(context, "This is exactly what the file will hold. Nothing is sent."), text), LayoutParams.WRAP_CONTENT, 0);
         add(text, LayoutParams.WRAP_CONTENT, side);
     }
 

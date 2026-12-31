@@ -188,7 +188,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         boolean goes = isGoing(picked);
         // The section's own name is the sheet's title already.
         if (frame == null) preview.showName(picked == null ? "" : SettingMatch.title(getContext(), picked), goes);
-        else preview.show(picked == null ? EditScreens.title(getContext(), section)
+        else preview.showPart(picked == null ? EditScreens.title(getContext(), section)
                 : SettingMatch.title(getContext(), picked), goes, screen, frame, going(at));
     }
 

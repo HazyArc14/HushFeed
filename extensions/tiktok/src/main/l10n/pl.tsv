@@ -5198,6 +5198,8 @@ Elements without a setting	Elementy bez ustawienia
 Hushfeed may already have this	Hushfeed może już to mieć
 This is exactly what the file will hold. Nothing is sent.	Dokładnie to znajdzie się w pliku. Nic nie jest wysyłane.
 Copy details	Kopiuj szczegóły
+# context: A row that opens and closes the text of a report about something on the TikTok screen
+Report details	Szczegóły raportu
 Report saved	Raport zapisany
 Button	Przycisk
 Picture	Obraz

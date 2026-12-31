@@ -5044,6 +5044,8 @@ Elements without a setting	องค์ประกอบที่ไม่ม�
 Hushfeed may already have this	Hushfeed อาจมีสิ่งนี้อยู่แล้ว
 This is exactly what the file will hold. Nothing is sent.	ไฟล์จะมีข้อมูลตามนี้ทุกประการ ไม่มีการส่งอะไรออกไป
 Copy details	คัดลอกรายละเอียด
+# context: A row that opens and closes the text of a report about something on the TikTok screen
+Report details	รายละเอียดรายงาน
 Report saved	บันทึกรายงานแล้ว
 Button	ปุ่ม
 Picture	ภาพ
