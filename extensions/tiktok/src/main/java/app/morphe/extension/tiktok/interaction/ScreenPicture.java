@@ -26,11 +26,11 @@ import android.widget.ImageView;
 import app.morphe.extension.shared.Logger;
 
 /** Reads the picture an ImageView shows, all of it or the part inside a frame on screen (#765). */
-final class ScreenPicture {
+public final class ScreenPicture {
     /** A frame with a side under this many pixels holds nothing to read, so the whole picture goes. */
     private static final int SMALLEST_SIDE = 8;
 
-    interface Reader {
+    public interface Reader {
         /** @param picture null when it couldn't be read. On the main thread. */
         void read(Bitmap picture);
     }
@@ -169,6 +169,11 @@ final class ScreenPicture {
             if (v.getScaleY() > 0f) scale[1] *= v.getScaleY();
         }
         return scale;
+    }
+
+    /** Hands over {@code part} of {@code window} as the phone drew it, dialogs over it left out. */
+    public static void copy(Window window, Rect part, Reader reader) {
+        windowReader.read(window, part, reader);
     }
 
     private static void copyWindow(Window window, Rect part, Reader reader) {

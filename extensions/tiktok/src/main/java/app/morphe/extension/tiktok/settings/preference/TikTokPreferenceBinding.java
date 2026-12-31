@@ -102,71 +102,76 @@ abstract class TikTokPreferenceBinding extends AbstractPreferenceFragment {
             // A page refresh must not replace an open dialog's draft.
             super.syncSettingWithPreference(pref, setting, applySettingToPreference);
         }
-        if (!applySettingToPreference
-                && (setting == Settings.BLOCK_AUTHOR_BUTTON
+        if (applySettingToPreference) return;
+        refreshScreen(setting);
+        if (setting == BaseSettings.PAUSED) {
+            refreshStatusCard();
+        }
+    }
+
+    /** Has a saved change to {@code setting} show on the TikTok screen already open. */
+    static void refreshScreen(Setting<?> setting) {
+        if (setting == Settings.BLOCK_AUTHOR_BUTTON
                 || setting == Settings.LOCAL_HIDE_BUTTON
                 || setting == Settings.BLOCK_SOUND_BUTTON
                 || setting == Settings.NOT_INTERESTED_BUTTON
                 || setting == Settings.FEED_MUTE_BUTTON
                 || setting == Settings.DOWNLOAD_BUTTON
                 || setting == Settings.VIDEO_BUTTON_SIZE
-                || setting == Settings.VIDEO_BUTTONS_OVER_RAIL)) {
+                || setting == Settings.VIDEO_BUTTONS_OVER_RAIL) {
             BlockAuthorOverlay.refresh();
         }
-        if (!applySettingToPreference && setting == Settings.FEED_MUTED) {
+        if (setting == Settings.FEED_MUTED) {
             FeedMute.refresh();
             BlockAuthorOverlay.refresh();
         }
-        if (!applySettingToPreference && (setting == Settings.COMMENT_SEARCH || setting == Settings.COMMENT_EXPORT
-                || setting == Settings.COMMENT_SEARCH_FOLDED || setting == Settings.FIND_COMMENTER)) {
+        if (setting == Settings.COMMENT_SEARCH || setting == Settings.COMMENT_EXPORT
+                || setting == Settings.COMMENT_SEARCH_FOLDED || setting == Settings.FIND_COMMENTER) {
             CommentSearch.onSettingChanged();
         }
-        if (!applySettingToPreference && setting == Settings.HIGHLIGHTED_COMMENTERS) {
+        if (setting == Settings.HIGHLIGHTED_COMMENTERS) {
             app.morphe.extension.tiktok.comment.CommentHighlight.refresh();
         }
-        if (!applySettingToPreference && (setting == Settings.HIDE_FOLLOWING_STORY_COUNT
+        if (setting == Settings.HIDE_FOLLOWING_STORY_COUNT
                 || setting == Settings.HIDE_VIDEO_PROGRESS_BAR || setting == Settings.HIDE_LOADING_LINE
                 || setting == Settings.SEE_THROUGH_SEARCH_BAR || setting == Settings.HIDE_BOTTOM_BAR_LINE
-                || setting == Settings.HIDE_STATUS_BAR_IN_CLEAR_DISPLAY)) {
+                || setting == Settings.HIDE_STATUS_BAR_IN_CLEAR_DISPLAY) {
             app.morphe.extension.tiktok.feed.VideoOverlayHider.refresh();
         }
-        if (!applySettingToPreference && setting == Settings.HIDE_MY_PROFILE_PHOTO) {
+        if (setting == Settings.HIDE_MY_PROFILE_PHOTO) {
             app.morphe.extension.tiktok.profile.LocalOtherProfiles.refreshMyPhoto();
         }
-        if (!applySettingToPreference && setting == Settings.HIDE_PROFILE_PHOTO_PLUS) {
+        if (setting == Settings.HIDE_PROFILE_PHOTO_PLUS) {
             app.morphe.extension.tiktok.profile.ProfilePhotoPlus.refresh();
         }
-        if (!applySettingToPreference && (setting == Settings.KEEP_CAPTIONS_CLEAR_DISPLAY
+        if (setting == Settings.KEEP_CAPTIONS_CLEAR_DISPLAY
                 || setting == Settings.AUTO_CAPTIONS_SILENT || setting == Settings.AUTO_CAPTIONS_LOW_VOLUME
                 || setting == Settings.AUTO_CAPTIONS_VOLUME_PERCENT
-                || setting == Settings.CAPTION_CLEAR_DISPLAY_SPOT || setting == Settings.CAPTION_CLEAR_DISPLAY_OFFSET)) {
+                || setting == Settings.CAPTION_CLEAR_DISPLAY_SPOT || setting == Settings.CAPTION_CLEAR_DISPLAY_OFFSET) {
             CaptionTools.onSettingChanged();
         }
-        if (!applySettingToPreference && setting == Settings.COMMENT_BATCH_TRANSLATION) {
+        if (setting == Settings.COMMENT_BATCH_TRANSLATION) {
             app.morphe.extension.tiktok.translation.CommentTranslateButton.onAutoTranslateChanged();
         }
-        if (!applySettingToPreference && (setting == Settings.SHOW_COMMENTER_HANDLE
+        if (setting == Settings.SHOW_COMMENTER_HANDLE
                 || setting == Settings.SHOW_COMMENTER_REGION || setting == Settings.COLOR_COMMENTER_NAMES
                 || setting == Settings.REGION_AS_FLAG || setting == Settings.REGION_FLAG_WITH_CODE
                 || setting == Settings.REGION_CODE_LETTERS || setting == Settings.REGION_CODE_KEEP_TWO
                 || setting == BaseSettings.PAUSED
                 || setting == Settings.PUBLISH_DATE_EVERYWHERE || setting == Settings.PUBLISH_DATE_DAY_FIRST
-                || setting == Settings.PUBLISH_DATE_MONTH_NAME || setting == Settings.PUBLISH_DATE_INSTEAD_OF_AGE)) {
+                || setting == Settings.PUBLISH_DATE_MONTH_NAME || setting == Settings.PUBLISH_DATE_INSTEAD_OF_AGE) {
             app.morphe.extension.tiktok.comment.CommenterDetails.onSettingChanged();
         }
-        if (!applySettingToPreference && (setting == Settings.FEED_DESCRIPTION_TEXT_SIZE
+        if (setting == Settings.FEED_DESCRIPTION_TEXT_SIZE
                 || setting == Settings.FEED_AUTHOR_TEXT_SIZE || setting == Settings.HIDE_FEED_AUTHOR
                 || setting == Settings.FEED_TEXT_COLOR
                 || setting == Settings.HIDE_CAPTION_SEARCH_WORDS || setting == Settings.HIDE_CAPTION_HASHTAGS
                 || setting == Settings.HIDE_CAPTION_TRANSLATE_LINK
-                || setting == Settings.FEED_TEXT_BACKDROP || setting == BaseSettings.PAUSED)) {
+                || setting == Settings.FEED_TEXT_BACKDROP || setting == BaseSettings.PAUSED) {
             app.morphe.extension.tiktok.feed.FeedTextSize.onSettingChanged();
         }
-        if (!applySettingToPreference && (setting == Settings.GRID_SEARCH || setting == BaseSettings.PAUSED)) {
+        if (setting == Settings.GRID_SEARCH || setting == BaseSettings.PAUSED) {
             app.morphe.extension.tiktok.feed.GridSearch.onSettingChanged();
-        }
-        if (!applySettingToPreference && setting == BaseSettings.PAUSED) {
-            refreshStatusCard();
         }
     }
 
@@ -291,7 +296,10 @@ abstract class TikTokPreferenceBinding extends AbstractPreferenceFragment {
                 pref.setSummary(current.toString().substring(0, current.length() - appended.length()));
             }
         }
-        if (setting.isAvailable()) return;
+        if (canChange(setting)) {
+            pref.setEnabled(true);
+            return;
+        }
         String note = waitingNote(context, setting, key -> {
             Preference row = findPreference(key);
             return row == null ? null : row.getTitle();
@@ -310,6 +318,11 @@ abstract class TikTokPreferenceBinding extends AbstractPreferenceFragment {
         if (body.endsWith(reason)) return;
         pref.setSummary(body + reason);
         reasonSummaries.put(pref, reason);
+    }
+
+    /** Whether the switches {@code setting} depends on let it be changed on this page. */
+    protected boolean canChange(Setting<?> setting) {
+        return setting.isAvailable();
     }
 
     /**

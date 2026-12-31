@@ -34,15 +34,23 @@ public final class SettingsPageRows {
         public final String checklist;
         /** The key of the setting behind a box, or null for a whole row. */
         public final String box;
+        /** Whether turning it on takes something off the screen. */
+        public final boolean hides;
 
         public Row(TikTokPreferenceFragment.Section page, String heading, String title, String key,
-                String checklist, String box) {
+                String checklist, String box, boolean hides) {
             this.page = page;
             this.heading = heading;
             this.title = title;
             this.key = key;
             this.checklist = checklist;
             this.box = box;
+            this.hides = hides;
+        }
+
+        /** The setting behind the row, or null when the row saves under keys of its own. */
+        public Setting<?> setting() {
+            return Setting.getSettingFromPath(box == null ? key : box);
         }
     }
 
@@ -97,13 +105,16 @@ public final class SettingsPageRows {
             if (row instanceof SectionHeadingPreference) {
                 heading = String.valueOf(row.getTitle());
             } else if (row instanceof SwitchListPreference) {
-                for (SwitchListPreference.Item box : ((SwitchListPreference) row).items()) {
+                SwitchListPreference list = (SwitchListPreference) row;
+                for (SwitchListPreference.Item box : list.items()) {
                     rows.add(new Row(section, heading, box.label, row.getKey(),
-                            String.valueOf(row.getTitle()), box.setting.key));
+                            String.valueOf(row.getTitle()), box.setting.key, list.hides()));
                 }
             } else if (Setting.getSettingFromPath(row.getKey()) != null || row instanceof DialogPreference) {
                 // The other checklists save under keys of their own. What's left only acts or links.
-                rows.add(new Row(section, heading, String.valueOf(row.getTitle()), row.getKey(), null, null));
+                String title = String.valueOf(row.getTitle());
+                rows.add(new Row(section, heading, title, row.getKey(), null, null,
+                        row instanceof TogglePreference && title.startsWith("Hide ")));
             }
         }
     }

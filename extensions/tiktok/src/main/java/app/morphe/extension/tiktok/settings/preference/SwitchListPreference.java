@@ -45,6 +45,15 @@ public final class SwitchListPreference extends Preference {
         }
     }
 
+    /** Where a screen with a Save of its own reads the boxes from and hands their changes. */
+    interface Boxes {
+        boolean isOn(BooleanSetting setting);
+
+        /** Whether every change was taken. */
+        boolean change(Map<Setting<?>, Object> changes);
+    }
+
+    private Boxes boxes;
     private final List<Item> items;
     private final String description;
     /** The second line's wording, English keys: with some boxes on, and with none. */
@@ -95,7 +104,7 @@ public final class SwitchListPreference extends Preference {
     @Override
     public CharSequence getSummary() {
         List<String> on = new ArrayList<>();
-        for (Item item : items) if (item.setting.savedValue()) on.add(item.label);
+        for (Item item : items) if (isOn(item)) on.add(item.label);
         String joined = String.join(", ", on);
         String state = on.isEmpty()
                 ? L10n.t(getContext(), noneOn)
@@ -106,6 +115,19 @@ public final class SwitchListPreference extends Preference {
     /** The check boxes, in dialog order, for the search index. */
     List<Item> items() {
         return items;
+    }
+
+    void setBoxes(Boxes boxes) {
+        this.boxes = boxes;
+    }
+
+    /** Whether a box that's on takes something off the screen. */
+    boolean hides() {
+        return someOn.startsWith("Hidden:");
+    }
+
+    private boolean isOn(Item item) {
+        return boxes == null ? item.setting.savedValue() : boxes.isOn(item.setting);
     }
 
     @Override
@@ -134,7 +156,7 @@ public final class SwitchListPreference extends Preference {
         for (int i = 0; i < items.size(); i++) {
             labels[i] = items.get(i).label;
             checked[i] = pending != null && pending.length == items.size()
-                    ? pending[i] : items.get(i).setting.savedValue();
+                    ? pending[i] : isOn(items.get(i));
         }
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(getTitle())
@@ -177,9 +199,15 @@ public final class SwitchListPreference extends Preference {
             Map<Setting<?>, Object> changes = new LinkedHashMap<>();
             for (int i = 0; i < items.size(); i++) {
                 BooleanSetting setting = items.get(i).setting;
-                if (setting.savedValue() != checked[i]) changes.put(setting, checked[i]);
+                if (isOn(items.get(i)) != checked[i]) changes.put(setting, checked[i]);
             }
             if (changes.isEmpty()) {
+                dialog.dismiss();
+                return;
+            }
+            if (boxes != null) {
+                if (!boxes.change(changes)) reportSaveFailure();
+                notifyChanged();
                 dialog.dismiss();
                 return;
             }

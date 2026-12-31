@@ -4915,6 +4915,7 @@
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditModeGesture.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditModeWindow.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditScreens.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditSession.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/ElementFinder.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/SectionBounds.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/SectionOutlines.java",

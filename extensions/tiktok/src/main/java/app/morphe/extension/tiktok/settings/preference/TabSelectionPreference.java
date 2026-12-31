@@ -243,7 +243,8 @@ public class TabSelectionPreference extends Preference {
         View saveButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
         if (saveButton != null) {
             saveButton.setOnClickListener(view -> {
-                setValue(serializeEnabledKeys(selected));
+                String picked = serializeEnabledKeys(selected);
+                if (!picked.equals(value) && callChangeListener(picked)) setValue(picked);
                 dialog.dismiss();
             });
         }

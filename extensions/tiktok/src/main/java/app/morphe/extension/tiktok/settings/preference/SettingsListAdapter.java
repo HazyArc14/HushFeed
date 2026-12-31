@@ -61,8 +61,14 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
         boolean startsCard(Object item);
     }
 
+    /** A line that isn't the row's own, like what a change on it still waits for. */
+    interface Notes {
+        CharSequence noteFor(Preference row);
+    }
+
     private Shown shown;
     private CardBreaks breaks;
+    private Notes notes;
     /** The platform position of each row shown, or null while every row is. */
     private int[] positions;
     /**
@@ -168,6 +174,10 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
 
     void setCardBreaks(CardBreaks rule) {
         breaks = rule;
+    }
+
+    void setNotes(Notes rule) {
+        notes = rule;
     }
 
     private int[] remap() {
@@ -385,6 +395,7 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
         colors.paintRow(row, preference, !section, first, last);
         NewSettingDots.paint(row, preference, SettingsUi.accent());
         RowMarks.paint(row, preference, colors, section, !first && sameReasonAsAbove(position));
+        if (notes != null) addNote(row, notes.noteFor(preference));
         if (preference instanceof SwitchPreference) SettingsUi.reflowSwitchRow(row, rowWidth(parent));
         // The categories beside a page (#856) never break a name inside a word.
         if (preference instanceof SettingsMenuPreference && !((SettingsMenuPreference) preference).isHero()
@@ -428,6 +439,18 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
             summary.setTextColor(preference.isEnabled() ? SettingsUi.accent() : SettingsUi.textDisabled());
         }
         return row;
+    }
+
+    /** Puts [note] on a line of its own under what the row says. */
+    private static void addNote(View row, CharSequence note) {
+        TextView summary = row.findViewById(android.R.id.summary);
+        if (summary == null || note == null) return;
+        android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder();
+        if (summary.getVisibility() == View.VISIBLE && summary.length() > 0) text.append(summary.getText()).append('\n');
+        text.append(note, new android.text.style.ForegroundColorSpan(SettingsUi.accent()),
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        summary.setText(text);
+        summary.setVisibility(View.VISIBLE);
     }
 
     /** [text] with its first line, a choice's value, in [accent], and the rest as it was. */
