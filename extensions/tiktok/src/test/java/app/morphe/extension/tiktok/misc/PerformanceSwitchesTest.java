@@ -47,10 +47,13 @@ import org.robolectric.annotation.Config;
 public class PerformanceSwitchesTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
-    private static final BooleanSetting[] SWITCHES = {
-            Settings.SKIP_SPLASH_AD, Settings.SKIP_UPDATE_CHECKS,
-            Settings.LIMIT_BACKGROUND_TRAFFIC, Settings.DROP_ANIMATED_IMAGE_CACHE,
-    };
+    /** Not a field, since the class loads before the rule sets a context for the settings to read. */
+    private static BooleanSetting[] switches() {
+        return new BooleanSetting[] {
+                Settings.SKIP_SPLASH_AD, Settings.SKIP_UPDATE_CHECKS,
+                Settings.LIMIT_BACKGROUND_TRAFFIC, Settings.DROP_ANIMATED_IMAGE_CACHE,
+        };
+    }
 
     public static final class TestActivity extends PreferenceActivity {
         @Override public void onCreate(android.os.Bundle state) {
@@ -63,7 +66,7 @@ public class PerformanceSwitchesTest {
         PausedProcess.set(false);
         EarlyApplication.reset();
         Utils.setContext(RuntimeEnvironment.getApplication());
-        for (BooleanSetting setting : SWITCHES) {
+        for (BooleanSetting setting : switches()) {
             setting.save(false);
             saveInTheFile(setting.key, false);
         }
@@ -77,7 +80,7 @@ public class PerformanceSwitchesTest {
     }
 
     @Test public void everySwitchStartsOffAndIsSavedUnderTheKeyTheEarlyReadUses() {
-        for (BooleanSetting setting : SWITCHES) {
+        for (BooleanSetting setting : switches()) {
             assertEquals(setting.key + " starts off", Boolean.FALSE, setting.defaultValue);
         }
         assertEquals(PerformanceSwitches.SPLASH_AD_KEY, Settings.SKIP_SPLASH_AD.key);
@@ -117,7 +120,7 @@ public class PerformanceSwitchesTest {
     }
 
     @Test public void pausedEverySwitchAnswersOff() {
-        for (BooleanSetting setting : SWITCHES) setting.save(true);
+        for (BooleanSetting setting : switches()) setting.save(true);
         PausedProcess.set(true);
         assertFalse(PerformanceSwitches.skipSplashAd());
         assertFalse(PerformanceSwitches.skipUpdateChecks());
@@ -141,7 +144,7 @@ public class PerformanceSwitchesTest {
             Utils.setContext(application);
         }
 
-        for (BooleanSetting setting : SWITCHES) {
+        for (BooleanSetting setting : switches()) {
             setting.save(true);
             saveInTheFile(setting.key, true);
         }
@@ -240,7 +243,7 @@ public class PerformanceSwitchesTest {
 
     private static boolean hasAnyRow(PreferenceActivity activity) {
         PreferenceScreen screen = build(activity);
-        for (BooleanSetting setting : SWITCHES) {
+        for (BooleanSetting setting : switches()) {
             if (screen.findPreference(setting.key) != null) return true;
         }
         return false;
