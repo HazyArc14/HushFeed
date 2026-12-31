@@ -7,6 +7,7 @@ package app.morphe.extension.tiktok.editmode;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Rect;
 import android.view.View;
 
@@ -16,35 +17,48 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.tiktok.interaction.ScreenPicture;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
-/** What the elements look like on the TikTok screen under edit mode. Nothing of it is written to disk. */
+/** A copy of a part of the TikTok screen, without edit mode over it. Nothing of it is written to disk. */
 final class ElementPictures {
-    interface Reader<T> {
-        void read(Map<T, Bitmap> pictures);
+    interface Reader {
+        /** @param screen null when it can't be read. On the main thread. */
+        void read(@Nullable ElementPictures screen);
     }
 
-    private ElementPictures() {
+    private final Bitmap screen;
+    private final Rect part;
+    private final Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG);
+
+    private ElementPictures(Bitmap screen, Rect part) {
+        this.screen = screen;
+        this.part = part;
     }
 
-    /** Hands over what's at {@code places} without edit mode over it, unless the screen can't be read. */
-    static <T> void read(Activity activity, Map<T, Rect> places, Reader<T> reader) {
-        Rect all = new Rect();
-        for (Rect at : places.values()) all.union(at);
-        if (all.isEmpty()) return;
+    static void read(Activity activity, Rect part, Reader reader) {
+        if (part.isEmpty()) {
+            reader.read(null);
+            return;
+        }
+        Rect all = new Rect(part);
         ScreenPicture.copy(activity.getWindow(), all, copy -> EditMode.guard(() -> {
             Bitmap screen = copy != null ? copy : draw(activity.getWindow().getDecorView(), all);
-            if (screen == null) return;
-            Map<T, Bitmap> pictures = new HashMap<>();
-            for (Map.Entry<T, Rect> place : places.entrySet()) {
-                Rect at = place.getValue();
-                pictures.put(place.getKey(), Bitmap.createBitmap(
-                        screen, at.left - all.left, at.top - all.top, at.width(), at.height()));
-            }
-            reader.read(pictures);
+            reader.read(screen == null ? null : new ElementPictures(screen, all));
         }));
+    }
+
+    /** What was at {@code at}, or null when some of that isn't in here. */
+    @Nullable
+    Bitmap of(Rect at) {
+        return at.isEmpty() || !part.contains(at) ? null
+                : Bitmap.createBitmap(screen, at.left - part.left, at.top - part.top, at.width(), at.height());
+    }
+
+    /** Draws what was at {@code from} over {@code to}. */
+    void draw(Canvas canvas, Rect from, Rect to) {
+        Rect in = new Rect(from);
+        in.offset(-part.left, -part.top);
+        canvas.drawBitmap(screen, in, to, smooth);
     }
 
     /** For Android 7 and older, which can't copy a window. */

@@ -117,17 +117,17 @@ public class SectionSheetTest {
     }
 
     /** Lets a tap reach its button, a save in the background land, and what follows it show. */
-    private static void settle() throws Exception {
+    static void settle() throws Exception {
         EditModeTestScreen.idle(50);
         Utils.awaitBackgroundTasksForTests();
         EditModeTestScreen.idle(300);
     }
 
-    private static ViewGroup window() {
+    static ViewGroup window() {
         return (ViewGroup) EditModeWindow.shown().getView();
     }
 
-    private static <V extends View> List<V> all(View view, Class<V> type) {
+    static <V extends View> List<V> all(View view, Class<V> type) {
         List<V> found = new ArrayList<>();
         if (type.isInstance(view)) found.add(type.cast(view));
         if (!(view instanceof ViewGroup)) return found;
@@ -135,21 +135,21 @@ public class SectionSheetTest {
         return found;
     }
 
-    private static SectionSheet sheet() {
+    static SectionSheet sheet() {
         List<SectionSheet> sheets = all(window(), SectionSheet.class);
         return sheets.isEmpty() ? null : sheets.get(0);
     }
 
-    private static View outline(Section section) {
+    static View outline(Section section) {
         return all(window(), SectionOutlines.class).get(0).views.get(section);
     }
 
-    private static ElementMarks marks() {
+    static ElementMarks marks() {
         return all(window(), ElementMarks.class).get(0);
     }
 
     /** The elements with settings. */
-    private static List<String> tiles() {
+    static List<String> tiles() {
         List<ElementTile> tiles = all(sheet(), ElementTile.class);
         tiles.removeAll(all(sheet().loose, ElementTile.class));
         return names(tiles);
@@ -165,29 +165,29 @@ public class SectionSheetTest {
         return names;
     }
 
-    private static ElementTile tile(String name) {
+    static ElementTile tile(String name) {
         for (ElementTile tile : all(sheet(), ElementTile.class)) {
             if (String.valueOf(tile.getContentDescription()).startsWith(name)) return tile;
         }
         throw new AssertionError(name + " in " + tiles());
     }
 
-    private static void pick(String name) {
+    static void pick(String name) {
         tile(name).performClick();
         EditModeTestScreen.idle(50);
     }
 
-    private static Rect at(View view) {
+    static Rect at(View view) {
         Rect rect = new Rect();
         assertTrue(view.getGlobalVisibleRect(rect));
         return rect;
     }
 
-    private static EditModeRows rows() {
+    static EditModeRows rows() {
         return (EditModeRows) EditModeWindow.shown().getChildFragmentManager().findFragmentByTag("rows");
     }
 
-    private static List<String> titles() {
+    static List<String> titles() {
         List<String> titles = new ArrayList<>();
         ListView list = (ListView) rows().getView();
         for (int i = 0; i < list.getCount(); i++) {
@@ -197,11 +197,11 @@ public class SectionSheetTest {
         return titles;
     }
 
-    private static void tap(Setting<?> setting) {
+    static void tap(Setting<?> setting) {
         tap(rows().findPreference(setting.key).getTitle().toString());
     }
 
-    private static void tap(String title) {
+    static void tap(String title) {
         ListView list = (ListView) rows().getView();
         for (int i = 0; i < list.getCount(); i++) {
             Object row = list.getItemAtPosition(i);
@@ -213,18 +213,18 @@ public class SectionSheetTest {
         throw new AssertionError(title + " in " + titles());
     }
 
-    private static void size(int points) {
+    static void size(int points) {
         Preference row = rows().findPreference(Settings.FEED_AUTHOR_TEXT_SIZE.key);
         assertTrue(row.getOnPreferenceChangeListener().onPreferenceChange(row, String.valueOf(points)));
         ((NumberInputPreference) row).setValue(String.valueOf(points));
         EditModeTestScreen.idle(50);
     }
 
-    private static TextView button(String label) {
+    static TextView button(String label) {
         return EditModeWindowTest.withText(sheet(), label);
     }
 
-    private static AlertDialog question() {
+    static AlertDialog question() {
         AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
         return dialog != null && dialog.isShowing() && EditModeWindowTest.withText(
                 dialog.getWindow().getDecorView(), "Save your changes?") != null ? dialog : null;
@@ -270,18 +270,13 @@ public class SectionSheetTest {
         Rect disc = at(((ViewGroup) view("MUSIC_BUTTON_IDS")).getChildAt(1)), marked = marks().picked.get(0);
         assertTrue(marked + " around " + disc, marked.contains(disc));
         assertTrue("inside the section", at(outline(Section.VIDEO_ACTIONS)).contains(marked));
-        List<ImageView> pictures = all(sheet(), ImageView.class);
-        ImageView larger = pictures.get(pictures.size() - 1);
-        for (ImageView picture : pictures) if (picture.getHeight() > larger.getHeight()) larger = picture;
-        assertTrue(larger.isShown());
-        Bitmap bitmap = ((BitmapDrawable) larger.getDrawable()).getBitmap();
+        Bitmap bitmap = ((BitmapDrawable) all(tile("Music disc"), ImageView.class).get(0).getDrawable()).getBitmap();
         assertEquals(disc.width(), bitmap.getWidth());
         // The drawing isn't real below API 26 here.
         if (Build.VERSION.SDK_INT >= 26) assertEquals("the disc and nothing else", Color.RED, bitmap.getPixel(24, 24));
 
         pick("Everything");
         assertTrue(marks().picked.isEmpty());
-        assertFalse(larger.isShown());
         assertTrue(titles().size() > 5);
     }
 
@@ -580,7 +575,7 @@ public class SectionSheetTest {
         settle();
     }
 
-    private static ListView scrollDown() {
+    static ListView scrollDown() {
         ListView list = (ListView) rows().getView();
         while (list.canScrollVertically(1)) list.scrollListBy(list.getHeight() / 2);
         EditModeTestScreen.idle(50);

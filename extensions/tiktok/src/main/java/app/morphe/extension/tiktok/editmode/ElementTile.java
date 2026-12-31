@@ -10,6 +10,7 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Layout;
 import android.view.Gravity;
@@ -61,12 +62,16 @@ final class ElementTile extends LinearLayout {
         return Math.round(SettingsUi.dp(getContext(), WIDTH_DP) * Math.max(1, label.getTextSize() / usual));
     }
 
-    /** A box for a picture off the screen, dark because TikTok draws in white over the video. */
-    static ImageView picture(Context context) {
-        ImageView picture = new ImageView(context);
+    /** What a picture off the screen lies in, dark because TikTok draws in white over the video. */
+    static Drawable box(Context context) {
         GradientDrawable box = SettingsUi.roundedSurface(context, SettingsUi.RADIUS_FIELD, false);
         box.setColor(SettingsUi.DARK_SURFACE_LIFTED);
-        picture.setBackground(box);
+        return box;
+    }
+
+    static ImageView picture(Context context) {
+        ImageView picture = new ImageView(context);
+        picture.setBackground(box(context));
         picture.setClipToOutline(true);
         picture.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         picture.setVisibility(GONE);
@@ -91,7 +96,7 @@ final class ElementTile extends LinearLayout {
 
     /** Wears the same gray as the element does on the screen. */
     void setGray(boolean gray) {
-        picture.setForeground(gray ? ElementMarks.gray(getContext()) : null);
+        picture.setForeground(gray ? new HiddenMark(getContext()) : null);
         label.setTextColor(gray ? SettingsUi.textSecondary() : SettingsUi.textPrimary());
         setContentDescription(gray ? L10n.f(getContext(), "%1$s. %2$s", label.getText(),
                 L10n.t(getContext(), "Hidden when you save")) : label.getText());

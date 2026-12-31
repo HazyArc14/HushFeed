@@ -375,7 +375,7 @@ public final class EditModeWindow extends DialogFragment {
     private void mark() {
         if (sheet == null) return;
         Rect outline = placed.get(editing);
-        marks.show(sheet.going(outline), sheet.picked(outline));
+        marks.show(sheet.going(), sheet.picked(outline));
     }
 
     @Override

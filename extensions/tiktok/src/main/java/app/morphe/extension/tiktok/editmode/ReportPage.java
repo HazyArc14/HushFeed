@@ -66,7 +66,7 @@ final class ReportPage extends LinearLayout {
             ImageView picture = ElementTile.picture(context);
             picture.setImageBitmap(bitmap);
             picture.setVisibility(VISIBLE);
-            add(picture, SettingsUi.dp(context, SectionSheet.PICTURE_DP), side);
+            add(picture, SettingsUi.dp(context, PinnedPreview.HEIGHT_DP), side);
         }
         addMatches(element.meaning(context), rows);
         add(SettingsUi.text(context, L10n.t(context, "This is exactly what the file will hold. Nothing is sent."),

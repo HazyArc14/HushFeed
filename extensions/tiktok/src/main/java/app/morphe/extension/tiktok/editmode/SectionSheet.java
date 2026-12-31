@@ -11,12 +11,12 @@ import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -39,6 +39,7 @@ import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -50,7 +51,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     /** From this width the sheet stands beside the section, as the settings' two panes do. */
     private static final int WIDE_DP = 600;
     private static final int PANEL_DP = 400;
-    static final int PICTURE_DP = 120;
+    /** What the pinned picture shows around an element, so there's room for it to grow. */
+    private static final int AROUND_DP = 12;
     /** By then TikTok has drawn a change, and a change that needs a new view has had time for one. */
     private static final int DRAWN_MS = 100, SHOWN_MS = 500;
 
@@ -61,18 +63,25 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private final EditSession session = new EditSession();
     private final List<SettingsPageRows.Row> settings = new ArrayList<>();
     private final Map<Element, ElementTile> tiles = new EnumMap<>(Element.class);
-    /** The first view of each element when the pictures were last asked for. */
+    /** The first view of each element when the screen was last read. */
     private final Map<Element, View> pictured = new EnumMap<>(Element.class);
-    private final Map<Element, Bitmap> pictures = new EnumMap<>(Element.class);
     private final Set<Setting<?>> later = new HashSet<>();
     private final Runnable readPictures = () -> EditMode.guard(this::readPictures);
     private final TitleRow top;
     private final TextView save;
+    private final PinnedPreview preview;
     private final LinearLayout head;
-    private final ImageView picture;
     final LooseStrip loose;
     private ElementTile everything;
     @Nullable private Element picked;
+    /** The screen as it was last read, and where things were on it then. */
+    @Nullable private ElementPictures screen;
+    private Map<Element, List<Rect>> at;
+    private boolean unreadable;
+    /** What the pinned picture showed of the picked element at first. It keeps showing that much. */
+    @Nullable private Rect atFirst;
+    /** When the screen is read next, or 0, and the latest time a change asked for. */
+    private long nextRead, lastAsked;
     /** The element whose report is open instead of the settings, and the page it's on. */
     @Nullable private LooseElement reported;
     @Nullable private ReportPage report;
@@ -108,6 +117,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         top = TitleRow.inSheet(context, EditScreens.title(context, section),
                 save, TitleRow.action(context, L10n.t(context, "Close"), false, this::close));
         addView(top);
+        preview = new PinnedPreview(context);
+        addView(preview);
 
         rows.open(session, this);
         ListView list = (ListView) rows.getView();
@@ -115,7 +126,6 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         head.setOrientation(VERTICAL);
         // A screen reader goes to what's in it, and not to the list's item around that.
         head.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        picture = ElementTile.picture(context);
         addElements();
         // An item of its own, or a keyboard goes past the tiles, and off them when one is picked.
         list.addHeaderView(head, null, !tiles.isEmpty());
@@ -123,6 +133,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
                 () -> LooseViews.find(this.found, section, this.placed, tiles.keySet()), this::openReport);
         list.addFooterView(loose, null, false);
         addView(list, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        at = places();
         pick(picked);
         readPicturesSoon(0);
     }
@@ -152,9 +163,6 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         everything = new ElementTile(context, L10n.t(context, "Everything in this section"), () -> pick(null));
         strip.add(everything);
         head.addView(strip);
-        LayoutParams below = new LayoutParams(LayoutParams.MATCH_PARENT, SettingsUi.dp(context, PICTURE_DP));
-        below.setMargins(side, 0, side, gap);
-        head.addView(picture, below);
     }
 
     private List<SettingsPageRows.Row> settingsOf(@Nullable Element element) {
@@ -166,6 +174,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
 
     private void pick(@Nullable Element element) {
         picked = element;
+        atFirst = null;
         for (Map.Entry<Element, ElementTile> tile : tiles.entrySet()) tile.getValue().setPicked(tile.getKey() == element);
         if (everything != null) everything.setPicked(element == null);
         showPicture();
@@ -174,10 +183,44 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     }
 
     private void showPicture() {
-        Bitmap bitmap = picked == null ? null : pictures.get(picked);
-        picture.setVisibility(bitmap == null ? GONE : VISIBLE);
-        picture.setImageBitmap(bitmap);
-        picture.setForeground(picked != null && isGoing(picked) ? ElementMarks.gray(getContext()) : null);
+        if (settings.isEmpty()) return;
+        Rect frame = unreadable ? null : frame();
+        boolean goes = isGoing(picked);
+        // The section's own name is the sheet's title already.
+        if (frame == null) preview.showName(picked == null ? "" : SettingMatch.title(getContext(), picked), goes);
+        else preview.show(picked == null ? EditScreens.title(getContext(), section)
+                : SettingMatch.title(getContext(), picked), goes, screen, frame, going(at));
+    }
+
+    /** Around what's picked, wherever it was and is, so a change of its size or place shows. */
+    @Nullable
+    private Rect frame() {
+        if (!at.containsKey(picked)) return null;
+        Rect frame = new Rect();
+        for (Rect each : at.get(picked)) frame.union(each);
+        if (picked == null) return frame;
+        if (atFirst == null) {
+            int around = SettingsUi.dp(getContext(), AROUND_DP);
+            atFirst = new Rect(frame);
+            atFirst.inset(-around, -around);
+        }
+        frame.union(atFirst);
+        return frame.intersect(found.area) ? frame : null;
+    }
+
+    /** Where this section's elements are now, and under null all of it. */
+    private Map<Element, List<Rect>> places() {
+        Map<Element, List<Rect>> places = new HashMap<>();
+        Rect all = new Rect();
+        if (placed.containsKey(section)) all.set(placed.get(section));
+        for (Element element : found.views.keySet()) {
+            List<Rect> of = element.section == section ? found.placesOf(element) : Collections.emptyList();
+            if (of.isEmpty()) continue;
+            places.put(element, of);
+            for (Rect each : of) all.union(each);
+        }
+        if (!all.isEmpty()) places.put(null, Collections.singletonList(all));
+        return places;
     }
 
     private void openReport(LooseElement element, @Nullable Bitmap bitmap) {
@@ -210,6 +253,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
 
     private void showSettings(boolean show) {
         top.setVisibility(show ? VISIBLE : GONE);
+        preview.setVisibility(show ? VISIBLE : GONE);
         rows.getView().setVisibility(show ? VISIBLE : GONE);
         onChange.run();
     }
@@ -257,11 +301,14 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
+        int most = (int) (MeasureSpec.getSize(heightSpec) * (beside ? 1 : MOST_OF_HEIGHT));
+        measureChildWithMargins(top, widthSpec, 0, heightSpec, 0);
+        // The settings keep half of the sheet, and what's above them shares the rest.
+        preview.setMost(most / 2 - getPaddingTop() - top.getMeasuredHeight());
         if (beside) {
             super.onMeasure(widthSpec, heightSpec);
             return;
         }
-        int most = (int) (MeasureSpec.getSize(heightSpec) * MOST_OF_HEIGHT);
         super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(most, MeasureSpec.AT_MOST));
         // It would jump under the finger if it shrank for an element with fewer settings.
         tallest = Math.min(most, Math.max(tallest, getMeasuredHeight()));
@@ -287,17 +334,22 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
                 rows.refreshNotes();
             }
         }
-        if (moved) readPicturesSoon(DRAWN_MS);
+        // Something may look different in the same place, but that can wait.
+        readPicturesSoon(moved || !places().equals(at) ? DRAWN_MS : SHOWN_MS);
     }
 
     /** Where Save takes something off the screen. */
-    List<Rect> going(@Nullable Rect outline) {
-        List<Rect> places = new ArrayList<>();
-        for (Element element : found.views.keySet()) {
-            if (element.section == section && isGoing(element)) places.addAll(found.placesOf(element));
+    List<Rect> going() {
+        return going(places());
+    }
+
+    private List<Rect> going(Map<Element, List<Rect>> places) {
+        List<Rect> going = new ArrayList<>();
+        for (Map.Entry<Element, List<Rect>> place : places.entrySet()) {
+            if (place.getKey() != null && isGoing(place.getKey())) going.addAll(place.getValue());
         }
-        if (places.isEmpty() && outline != null && isGoing(null)) places.add(inside(outline));
-        return places;
+        if (going.isEmpty() && places.containsKey(null) && isGoing(null)) going.add(inside(places.get(null).get(0)));
+        return going;
     }
 
     /** Around each view of the picked element, but not over the outline of its section. */
@@ -336,23 +388,39 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         if (visibility == VISIBLE) readPicturesSoon(SHOWN_MS);
     }
 
+    /** Changes that keep coming don't put off the reading that's due already. They get one after it. */
     private void readPicturesSoon(int delay) {
+        long due = SystemClock.uptimeMillis() + delay;
+        lastAsked = Math.max(lastAsked, due);
+        if (nextRead != 0 && nextRead <= due) return;
         removeCallbacks(readPictures);
+        nextRead = due;
         postDelayed(readPictures, delay);
     }
 
     private void readPictures() {
-        Map<Element, Rect> places = new EnumMap<>(Element.class);
+        nextRead = 0;
+        long left = lastAsked - SystemClock.uptimeMillis();
+        if (left > 0) readPicturesSoon((int) left);
         for (Element element : tiles.keySet()) {
-            List<Rect> at = found.placesOf(element);
-            if (at.isEmpty()) continue;
-            pictured.put(element, found.views.get(element).get(0));
-            places.put(element, at.get(0));
+            if (found.views.containsKey(element)) pictured.put(element, found.views.get(element).get(0));
         }
-        ElementPictures.read(activity, places, parts -> {
+        Map<Element, List<Rect>> places = places();
+        Rect part = new Rect(atFirst == null ? new Rect() : atFirst);
+        for (List<Rect> of : places.values()) for (Rect each : of) part.union(each);
+        int around = SettingsUi.dp(getContext(), AROUND_DP);
+        part.inset(-around, -around);
+        if (!part.intersect(found.area)) part.setEmpty();
+        ElementPictures.read(activity, part, screen -> {
             if (!isAttachedToWindow()) return;
-            pictures.putAll(parts);
-            for (Map.Entry<Element, Bitmap> part : parts.entrySet()) tiles.get(part.getKey()).show(part.getValue());
+            this.screen = screen;
+            at = places;
+            unreadable = screen == null;
+            for (Map.Entry<Element, ElementTile> tile : tiles.entrySet()) {
+                Bitmap picture = unreadable || !places.containsKey(tile.getKey()) ? null
+                        : screen.of(places.get(tile.getKey()).get(0));
+                if (picture != null) tile.getValue().show(picture);
+            }
             showPicture();
         });
         loose.readPictures();

@@ -134,14 +134,19 @@ final class LooseStrip extends LinearLayout {
 
     void readPictures() {
         Map<LooseElement, Rect> places = new HashMap<>();
+        Rect all = new Rect();
         for (LooseElement element : tiles.keySet()) {
             Rect at = ElementFinder.seenIn(element.view, element.area);
-            if (at != null) places.put(element, at);
+            if (at == null) continue;
+            places.put(element, at);
+            all.union(at);
         }
-        ElementPictures.read(activity, places, parts -> {
-            pictures.putAll(parts);
-            for (Map.Entry<LooseElement, Bitmap> part : parts.entrySet()) {
-                if (tiles.containsKey(part.getKey())) tiles.get(part.getKey()).show(part.getValue());
+        ElementPictures.read(activity, all, screen -> {
+            for (Map.Entry<LooseElement, Rect> place : places.entrySet()) {
+                Bitmap picture = screen == null ? null : screen.of(place.getValue());
+                if (picture == null || !tiles.containsKey(place.getKey())) continue;
+                pictures.put(place.getKey(), picture);
+                tiles.get(place.getKey()).show(picture);
             }
         });
     }
