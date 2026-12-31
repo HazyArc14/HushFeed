@@ -19,9 +19,12 @@ import static app.morphe.extension.tiktok.editmode.SectionSheetTest.titles;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -29,8 +32,12 @@ import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.preference.Preference;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ListView;
@@ -38,6 +45,7 @@ import android.widget.TextView;
 
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.editmode.EditScreens.Section;
+import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.preference.SettingsMenuPreference;
 
@@ -51,10 +59,12 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** The picture over a section's settings: always in sight, whole, and of the screen as it is now. */
@@ -77,6 +87,7 @@ public class PinnedPreviewTest {
         SectionSheetTest.settle();
         Settings.HIDE_FEED_CAPTION.resetToDefault();
         Settings.FEED_AUTHOR_TEXT_SIZE.resetToDefault();
+        Settings.HUSHFEED_LANGUAGE.resetToDefault();
     }
 
     private void showFeed() {
@@ -282,6 +293,212 @@ public class PinnedPreviewTest {
             }
         }
         assertTrue(seen + " rows", seen > 5);
+    }
+
+    /** The button on the picture, or null while there's nothing to compare. */
+    private static TextView compare() {
+        for (String label : new String[] {"Compare", "Before"}) {
+            View button = EditModeWindowTest.withText(preview(), label);
+            if (button != null && button.isShown()) return (TextView) button;
+        }
+        return null;
+    }
+
+    private static String pictureSays() {
+        for (View view : all(preview(), View.class)) {
+            if (view.isShown() && view.getContentDescription() != null) return view.getContentDescription().toString();
+        }
+        return null;
+    }
+
+    private static void touch(int action) {
+        MotionEvent event = MotionEvent.obtain(0, 0, action, 40, 40, 0);
+        preview().dispatchTouchEvent(event);
+        event.recycle();
+    }
+
+    /** Opens the caption, on magenta. */
+    private View openCaption() {
+        showFeed();
+        cell.setBackgroundColor(Color.BLUE);
+        View caption = view("ANCHOR_IDS").findViewById(tikTok.feedId("CAPTION_IDS"));
+        caption.setBackgroundColor(Color.MAGENTA);
+        open(Section.VIDEO_INFO);
+        pick("Caption");
+        return caption;
+    }
+
+    /** A setting is on, and the caption is green for it. */
+    private void change(View caption) {
+        tap(Settings.HIDE_CAPTION_HASHTAGS);
+        caption.setBackgroundColor(Color.GREEN);
+        cell.requestLayout();
+        EditModeTestScreen.idle(700);
+    }
+
+    private static void assertShows(int color, int not) {
+        assertFalse(part(color).isEmpty());
+        assertTrue(part(not).isEmpty());
+    }
+
+    @Test public void holdingItShowsWhatWasThereBefore() {
+        View caption = openCaption();
+        assertNull("nothing has changed", compare());
+        touch(MotionEvent.ACTION_DOWN);
+        assertEquals("Caption", pictureSays());
+        touch(MotionEvent.ACTION_UP);
+
+        change(caption);
+        assertShows(Color.GREEN, Color.MAGENTA);
+        for (int end : new int[] {MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL}) {
+            touch(MotionEvent.ACTION_DOWN);
+            assertShows(Color.MAGENTA, Color.GREEN);
+            assertEquals("Before", compare().getText().toString());
+            touch(end);
+            assertShows(Color.GREEN, Color.MAGENTA);
+            assertEquals("Compare", compare().getText().toString());
+        }
+    }
+
+    @Test public void itsButtonDoesTheSameWithoutHolding() {
+        View caption = openCaption();
+        change(caption);
+        compare().performClick();
+        assertShows(Color.MAGENTA, Color.GREEN);
+        assertEquals("Before", compare().getText().toString());
+        assertEquals("Before: Caption", pictureSays());
+        EditModeWindow.shown().place();
+        EditModeTestScreen.idle(700);
+        assertEquals("the screen was read again meanwhile", "Before: Caption", pictureSays());
+        Bitmap before = drawn();
+        compare().performClick();
+        assertShows(Color.GREEN, Color.MAGENTA);
+        assertEquals("Caption", pictureSays());
+
+        compare().performClick();
+        tap(Settings.HIDE_FEED_CAPTION);
+        assertEquals("the next change shows at once", "Caption. Hidden when you save", pictureSays());
+        compare().performClick();
+        assertEquals("Before: Caption", pictureSays());
+        EditModeTestScreen.idle(50);
+        assertTrue("without the gray", before.sameAs(drawn()));
+        pick("Username");
+        assertEquals("and so does what's picked next", "Username", pictureSays());
+    }
+
+    @Test public void thereIsNothingToCompareOnceAllOfItIsUndone() {
+        View caption = openCaption();
+        change(caption);
+        assertNotNull(compare());
+        String undo = "Undo: " + rows().findPreference(Settings.HIDE_CAPTION_HASHTAGS.key).getTitle();
+        tap(undo);
+        EditModeTestScreen.idle(700);
+        assertNull(compare());
+
+        tap(Settings.HIDE_CAPTION_HASHTAGS);
+        compare().performClick();
+        assertShows(Color.MAGENTA, Color.GREEN);
+        pick("Everything");
+        assertNotNull("the whole section has one too", compare());
+    }
+
+    @Test public void aKeyboardAndAScreenReaderCompareToo() {
+        AccessibilityManager reader = (AccessibilityManager) tikTok.activity.getSystemService(Context.ACCESSIBILITY_SERVICE);
+        Shadows.shadowOf(reader).setEnabled(true);
+        new Instrumentation().setInTouchMode(false);
+        change(openCaption());
+        assertEquals(Button.class.getName(), compare().createAccessibilityNodeInfo().getClassName());
+        EditModeTestScreen.assertShowsFocus(compare());
+        assertTrue(tile("Caption").requestFocus());
+        for (int i = 0; i < 2; i++) EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_UP);
+        assertTrue("over the tiles and the search", compare().isFocused());
+        for (String said : new String[] {"Before: Caption", "Caption"}) {
+            int already = heard(reader).size();
+            EditModeTestScreen.press(KeyEvent.KEYCODE_ENTER);
+            assertEquals(said, pictureSays());
+            List<CharSequence> heard = heard(reader);
+            assertEquals(Collections.singletonList(said), heard.subList(already, heard.size()));
+        }
+    }
+
+    private static List<CharSequence> heard(AccessibilityManager reader) {
+        List<CharSequence> heard = new ArrayList<>();
+        for (AccessibilityEvent event : Shadows.shadowOf(reader).getSentAccessibilityEvents()) {
+            if (event.getEventType() == AccessibilityEvent.TYPE_ANNOUNCEMENT) heard.addAll(event.getText());
+        }
+        return heard;
+    }
+
+    /** The button in every language, on a phone, on its side, in a split screen and with large text. */
+    private void hasRoomForItsButton(int least) throws Exception {
+        int pictures = 0;
+        for (String language : L10n.PICK_VALUES) {
+            Settings.HUSHFEED_LANGUAGE.save(language);
+            String was = L10n.t(tikTok.activity, "Before"), open = L10n.t(tikTok.activity, "Compare");
+            open(Section.VIDEO_INFO);
+            pick(SettingMatch.title(tikTok.activity, SettingMatch.Element.CAPTION));
+            tap(Settings.HIDE_CAPTION_HASHTAGS);
+            EditModeTestScreen.idle(700);
+            // Two rows of title and buttons, in Russian, leave a split screen none for the picture.
+            boolean fits = preview().getHeight() > 0;
+            if (fits) pictures++;
+            for (String label : fits ? new String[] {open, was} : new String[0]) {
+                TextView button = (TextView) EditModeWindowTest.withText(preview(), label);
+                String where = language + " " + label + " " + at(button) + " in " + at(preview());
+                assertTrue(where, button.isShown() && button.getWidth() >= 48 && button.getHeight() >= 48);
+                assertTrue(where, at(preview()).contains(at(button)));
+                assertEquals(where + ", with the room under the picture", at(preview()).bottom, at(button).bottom);
+                assertTrue(where, button.getLineCount() == 1 && button.getLayout().getLineWidth(0) <= button.getWidth()
+                        - button.getCompoundPaddingLeft() - button.getCompoundPaddingRight());
+                button.performClick();
+                EditModeTestScreen.idle(50);
+            }
+            EditMode.close();
+            SectionSheetTest.settle();
+        }
+        assertTrue(pictures + " pictures", pictures >= least);
+    }
+
+    @Test public void aPhoneHasRoomForTheButton() throws Exception {
+        hasRoomForItsButton(L10n.PICK_VALUES.length);
+    }
+
+    @Test @Config(qualifiers = "w780dp-h360dp-land-mdpi") public void aPhoneOnItsSideHasRoomForTheButton() throws Exception {
+        hasRoomForItsButton(L10n.PICK_VALUES.length);
+    }
+
+    @Test @Config(qualifiers = "w360dp-h380dp-mdpi") public void aSplitScreenHasRoomForTheButton() throws Exception {
+        hasRoomForItsButton(L10n.PICK_VALUES.length - 2);
+    }
+
+    @Test public void largeTextHasRoomForTheButton() throws Exception {
+        RuntimeEnvironment.setFontScale(2);
+        hasRoomForItsButton(L10n.PICK_VALUES.length);
+    }
+
+    /** Everything is somewhere else then, and the old picture would show something else in its place. */
+    @Test public void aWindowOfAnotherSizeHasNothingToCompare() {
+        change(openCaption());
+        assertNotNull(compare());
+        View window = new View(tikTok.activity);
+        window.layout(0, 0, 900, 700);
+        sheet().fit(window, null, 0);
+        EditModeWindow.shown().place();
+        EditModeTestScreen.idle(700);
+        assertNull(compare());
+    }
+
+    /** The first picture is of all of the screen, so there's something around what's moved since. */
+    @Test public void beforeHasAllOfWhatThePictureHasNow() {
+        openCaption();
+        tap(Settings.HIDE_CAPTION_HASHTAGS);
+        view("ANCHOR_IDS").setTranslationY(-300);
+        cell.requestLayout();
+        EditModeTestScreen.idle(700);
+        Rect now = part(Color.BLUE);
+        compare().performClick();
+        assertEquals(now, part(Color.BLUE));
+        assertFalse(part(Color.MAGENTA).isEmpty());
     }
 
     private void leavesHalfToTheSettings(int leastPicture) {

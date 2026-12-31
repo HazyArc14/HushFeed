@@ -5022,6 +5022,10 @@ Restart needed for: %1$s	Riavvio necessario per: %1$s
 and 1 more	e 1 altra
 # context: The same for more than one
 and %1$d more	e altre %1$d
+# context: Edit mode: a button on the pinned picture of what's being changed. It shows the picture from before the changes
+Compare	Confronta
+# context: Edit mode: what that button says while the picture from before the changes shows. A screen reader says it with the name of what's in the picture, as in "Before: Caption"
+Before	Prima
 # context: Edit mode: a notice when it can't be used on the TikTok screen it was opened on
 Edit mode couldn't open here. Use Hushfeed settings.	Qui la modalità modifica non si apre. Usa le impostazioni.
 # context: Edit mode: a notice when it closed by itself, because of the app lock or another TikTok screen, and the old settings are back

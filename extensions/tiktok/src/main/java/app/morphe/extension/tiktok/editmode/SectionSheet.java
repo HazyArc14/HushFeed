@@ -97,6 +97,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     /** The screen as it was last read, and where things were on it then. */
     @Nullable private ElementPictures screen;
     private Map<Element, List<Rect>> at;
+    /** All of the screen from before the first change, or null when that couldn't be read. */
+    @Nullable private ElementPictures unchanged;
     private boolean unreadable;
     /** What the pinned picture showed of the picked element at first. It keeps showing that much. */
     @Nullable private Rect atFirst;
@@ -274,6 +276,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         atFirst = null;
         for (Map.Entry<Element, ElementTile> tile : tiles.entrySet()) tile.getValue().setPicked(tile.getKey() == element);
         if (everything != null) everything.setPicked(element == null);
+        preview.showNow();
         showPicture();
         rows.show(settingsOf(element));
         onChange.run();
@@ -286,7 +289,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         // The section's own name is the sheet's title already.
         if (frame == null) preview.showName(picked == null ? "" : SettingMatch.title(getContext(), picked), goes);
         else preview.showPart(picked == null ? EditScreens.title(getContext(), section)
-                : SettingMatch.title(getContext(), picked), goes, screen, frame, going(at));
+                : SettingMatch.title(getContext(), picked), goes, screen, session.isChanged() ? unchanged : null, frame, going(at));
     }
 
     /** Around what's picked, wherever it was and is, so a change of its size or place shows. */
@@ -400,6 +403,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
             windowWidth = width;
             windowHeight = window.getHeight();
             tallest = 0;
+            unchanged = null;
             beside = width >= SettingsUi.dp(getContext(), WIDE_DP);
             boolean endIsLeft = getResources().getConfiguration().getLayoutDirection() == LAYOUT_DIRECTION_RTL;
             int left = covered(outline, 0, panel), right = covered(outline, width - panel, width);
@@ -577,10 +581,13 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         for (List<Rect> of : places.values()) for (Rect each : of) part.union(each);
         int around = SettingsUi.dp(getContext(), AROUND_DP);
         part.inset(-around, -around);
-        if (!part.intersect(found.area)) part.setEmpty();
+        // What's picked may grow into any of what's around it.
+        if (!session.isTouched()) part.set(found.area);
+        else if (!part.intersect(found.area)) part.setEmpty();
         ElementPictures.read(activity, part, screen -> {
             if (!isAttachedToWindow()) return;
             this.screen = screen;
+            if (!session.isTouched()) unchanged = screen;
             at = places;
             unreadable = screen == null;
             for (Map.Entry<Element, ElementTile> tile : tiles.entrySet()) {
@@ -610,6 +617,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         restartFor.setText(restarts(MOST_RESTARTS));
         restartFor.setVisibility(session.needsRestart() ? VISIBLE : GONE);
         for (Map.Entry<Element, ElementTile> tile : tiles.entrySet()) tile.getValue().setGray(isGoing(tile.getKey()));
+        preview.showNow();
         showPicture();
         onChange.run();
         if (session.waits(setting)) return;

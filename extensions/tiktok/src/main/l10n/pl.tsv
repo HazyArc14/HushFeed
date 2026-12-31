@@ -5181,6 +5181,10 @@ and 1 more	i jeszcze 1
 and %1$d more	i jeszcze %1$d
 and %1$d more|few	i jeszcze %1$d
 and %1$d more|many	i jeszcze %1$d
+# context: Edit mode: a button on the pinned picture of what's being changed. It shows the picture from before the changes
+Compare	Porównaj
+# context: Edit mode: what that button says while the picture from before the changes shows. A screen reader says it with the name of what's in the picture, as in "Before: Caption"
+Before	Przed zmianą
 # context: Edit mode: a notice when it can't be used on the TikTok screen it was opened on
 Edit mode couldn't open here. Use Hushfeed settings.	Nie udało się tu otworzyć trybu edycji. Użyj ustawień Hushfeed.
 # context: Edit mode: a notice when it closed by itself, because of the app lock or another TikTok screen, and the old settings are back

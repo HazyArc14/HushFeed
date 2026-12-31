@@ -4339,6 +4339,8 @@ Changed,已更改
 Restart needed for: %1$s,需要重新启动：%1$s
 and 1 more,以及另外 1 项
 and %1$d more,以及另外 %1$d 项
+Compare,对比
+Before,更改前
 Edit mode couldn't open here. Use Hushfeed settings.,无法在这里打开编辑模式。请使用 Hushfeed 设置.
 Edit mode closed. Your changes weren't saved.,编辑模式已关闭。你的更改没有保存.
 Progress bar,进度条
