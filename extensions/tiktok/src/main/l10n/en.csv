@@ -631,6 +631,7 @@ Capture the feed,Capture the feed
 "Capturing. Find the problem, then come back to stop.","Capturing. Find the problem, then come back to stop."
 Center tall videos,Center tall videos
 Change messages on this phone,Change messages on this phone
+Changed,Changed
 Changed so far: %1$d,Changed so far: %1$d
 Changes in Hushfeed %1$s,Changes in Hushfeed %1$s
 Changes to %1$s at %2$s,Changes to %1$s at %2$s
@@ -2840,6 +2841,7 @@ Restart TikTok to apply %1$d changes,Restart TikTok to apply %1$d changes
 Restart TikTok to apply this,Restart TikTok to apply this
 Restart TikTok to apply this change,Restart TikTok to apply this change
 Restart TikTok to apply this.,Restart TikTok to apply this.
+Restart needed for: %1$s,Restart needed for: %1$s
 Restart now,Restart now
 Restart pending,Restart pending
 Restart to use @%1$s's settings,Restart to use @%1$s's settings
@@ -4399,6 +4401,8 @@ Your video stats,Your video stats
 [No text],[No text]
 [Sticker],[Sticker]
 [Voice comment],[Voice comment]
+and %1$d more,and %1$d more
+and 1 more,and 1 more
 at the bottom,at the bottom
 at the top,at the top
 autoplay auto play,autoplay auto play

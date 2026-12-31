@@ -12,6 +12,10 @@ import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextUtils;
+import android.text.style.BulletSpan;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -24,6 +28,7 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
 import app.morphe.extension.tiktok.blockauthor.BlockAuthorOverlay;
@@ -57,6 +62,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private static final int AROUND_DP = 12;
     /** By then TikTok has drawn a change, and a change that needs a new view has had time for one. */
     private static final int DRAWN_MS = 100, SHOWN_MS = 500;
+    /** How many changes are named before the rest is only counted, in the question and over the settings. */
+    private static final int MOST_NAMES = 5, MOST_RESTARTS = 2;
 
     private final Activity activity;
     private final EditScreens.Section section;
@@ -71,6 +78,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private final Runnable readPictures = () -> EditMode.guard(this::readPictures);
     private final TitleRow top;
     private final TextView save;
+    /** Up while Save restarts TikTok, and says what for. */
+    private final TextView restartFor;
     /** Up while the settings that Save changes belong to another account than the one signed in. */
     private final TextView otherAccount;
     private final PinnedPreview preview;
@@ -135,11 +144,15 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         top = TitleRow.inSheet(context, EditScreens.title(context, section),
                 save, TitleRow.action(context, L10n.t(context, "Close"), false, this::close));
         addView(top);
+        int side = SettingsUi.dp(context, 16);
+        restartFor = SettingsUi.text(context, "", SettingsUi.TEXT_LABEL, SettingsUi.textSecondary(), Typeface.NORMAL);
+        restartFor.setPaddingRelative(side, 0, side, SettingsUi.dp(context, 8));
+        restartFor.setVisibility(GONE);
+        addView(restartFor);
         otherAccount = RestartPendingPreference.button(context, pressed -> EditMode.guard(this::restartForAccount));
         otherAccount.setForeground(SettingsUi.focusRing(context, SettingsUi.RADIUS_SETTINGS_CARD));
         otherAccount.setVisibility(GONE);
         LayoutParams room = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        int side = SettingsUi.dp(context, 16);
         room.setMargins(side, 0, side, SettingsUi.dp(context, 8));
         addView(otherAccount, room);
         preview = new PinnedPreview(context);
@@ -434,7 +447,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         // A keyboard lifts the sheet, and only takes from it what the screen hasn't got.
         if (!beside) most = Math.min(most, (int) (windowHeight * MOST_OF_HEIGHT));
         int above = getPaddingTop();
-        for (View view : new View[] {top, otherAccount}) {
+        for (View view : new View[] {top, restartFor, otherAccount}) {
             if (view.getVisibility() == GONE) continue;
             measureChildWithMargins(view, widthSpec, 0, heightSpec, 0);
             above += view.getMeasuredHeight() + ((LayoutParams) view.getLayoutParams()).bottomMargin;
@@ -594,6 +607,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         later.remove(setting);
         save.setEnabled(session.isChanged());
         save.setText(saveLabel());
+        restartFor.setText(restarts(MOST_RESTARTS));
+        restartFor.setVisibility(session.needsRestart() ? VISIBLE : GONE);
         for (Map.Entry<Element, ElementTile> tile : tiles.entrySet()) tile.getValue().setGray(isGoing(tile.getKey()));
         showPicture();
         onChange.run();
@@ -642,7 +657,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
 
     @Override
     public String showsLater(Setting<?> setting) {
-        if (!later.contains(setting)) return null;
+        if (!later.contains(setting) || !session.isChanged(setting)) return null;
         for (SettingsPageRows.Row row : settings) {
             if (row.setting() == setting) return SettingMatch.showsLater(getContext(), row);
         }
@@ -653,11 +668,41 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         return restarting || session.needsRestart() ? L10n.t(getContext(), "Save and restart") : L10n.t(getContext(), "Save");
     }
 
+    /** Which of the changes TikTok has to restart for. */
+    private String restarts(int most) {
+        List<String> names = rows.changes(true);
+        String some = TextUtils.join(", ", names.subList(0, Math.min(most, names.size())));
+        if (names.size() > most) some += " " + more(names.size() - most);
+        return L10n.f(getContext(), "Restart needed for: %1$s", some);
+    }
+
+    private String more(int count) {
+        return L10n.quantity(getContext(), count, "and 1 more", "and %1$d more");
+    }
+
+    /** The changes by name, one a line. */
+    private CharSequence changes() {
+        SpannableStringBuilder text = new SpannableStringBuilder();
+        List<String> names = rows.changes(false);
+        for (String name : names.subList(0, Math.min(MOST_NAMES, names.size()))) {
+            if (text.length() > 0) text.append('\n');
+            text.append(name, new BulletSpan(SettingsUi.dp(getContext(), 8)), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        if (names.size() > MOST_NAMES) text.append('\n').append(more(names.size() - MOST_NAMES));
+        if (session.needsRestart()) text.append("\n\n").append(restarts(MOST_NAMES));
+        return text;
+    }
+
     private void save() {
         if (busy) return;
         busy = true;
         restarting |= session.needsRestart();
-        rows.save(this::finish);
+        // A restart is seen without a word.
+        boolean tells = !restarting;
+        rows.save(all -> {
+            finish(all);
+            if (all && tells && EditMode.isOpen()) Utils.showToastShort(L10n.t(activity, "Saved"));
+        });
     }
 
     private void restart() {
@@ -678,6 +723,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         }
         saveQuestion = new AlertDialog.Builder(activity)
                 .setCustomTitle(SettingsUi.dialogTitle(activity, L10n.t(activity, "Save your changes?")))
+                .setMessage(changes())
                 .setPositiveButton(saveLabel(), (dialog, which) -> EditMode.guard(this::save))
                 .setNegativeButton(L10n.t(activity, "Discard"), (dialog, which) -> EditMode.guard(this::discard))
                 .setNeutralButton(L10n.t(activity, "Keep editing"), null)
@@ -718,7 +764,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         restarting = false;
         if (!all) {
             if (dropped) drop();
-            else SettingsActionBanner.showNotice(activity, L10n.t(activity, "Couldn't save the change. Try again."));
+            else if (EditMode.isOpen()) SettingsActionBanner.showNotice(activity, L10n.t(activity, "Couldn't save the change. Try again."));
             return;
         }
         refreshScreen();

@@ -74,18 +74,31 @@ public final class EditSession {
         return held.containsKey(setting) ? held.get(setting) : setting.savedValue();
     }
 
+    /** Whether there was a change, even if everything is as it was again. */
+    public boolean isTouched() {
+        return !before.isEmpty();
+    }
+
     public boolean isChanged() {
-        for (Setting<?> setting : before.keySet()) if (differs(setting)) return true;
+        for (Setting<?> setting : before.keySet()) if (isChanged(setting)) return true;
         return false;
+    }
+
+    /** Whether {@code setting} is at another value than it was. */
+    public boolean isChanged(Setting<?> setting) {
+        return before.containsKey(setting) && !valueOf(setting).equals(before.get(setting));
     }
 
     /** Whether a change that's still there needs TikTok to start again. */
     public boolean needsRestart() {
-        for (Setting<?> setting : before.keySet()) if (setting.rebootApp && differs(setting)) return true;
+        for (Setting<?> setting : before.keySet()) if (setting.rebootApp && isChanged(setting)) return true;
         return false;
     }
 
-    private boolean differs(Setting<?> setting) {
-        return !valueOf(setting).equals(before.get(setting));
+    /** Has a changed {@code setting} stop waiting, and answers the value it goes back to. */
+    public Object undo(Setting<?> setting) {
+        held.remove(setting);
+        hiding.remove(setting);
+        return before.get(setting);
     }
 }

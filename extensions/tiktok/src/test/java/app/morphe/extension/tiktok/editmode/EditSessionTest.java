@@ -83,6 +83,26 @@ public class EditSessionTest {
         assertTrue(session.isChanged());
     }
 
+    @Test public void undoingOneChangeLeavesTheOthers() {
+        assertFalse(session.isTouched());
+        session.hold(hide, true, true);
+        session.hold(restart, true, false);
+        session.hold(size, 14, false);
+        size.save(14);
+        assertTrue(session.isChanged(hide) && session.isChanged(restart) && session.isChanged(size));
+
+        assertEquals("what it goes back to", false, session.undo(hide));
+        assertFalse(session.isChanged(hide) || session.waits(hide) || session.hides(hide));
+        assertTrue(session.isChanged(restart) && session.waits(restart));
+        assertEquals(10, session.undo(size));
+        assertTrue("a saved one is for the row to save again", session.isChanged(size));
+        size.save(10);
+        session.undo(restart);
+        assertFalse(session.isChanged() || session.needsRestart());
+        assertTrue("it was", session.isTouched());
+        assertFalse("nothing happened to this one", session.isChanged(child));
+    }
+
     @Test public void aRowOnlyAWaitingSwitchOpensWaitsWithIt() {
         session.hold(restart, true, false);
         assertTrue(session.hold(child, true, false));

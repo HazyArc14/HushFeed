@@ -18,6 +18,7 @@ import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ListView;
 
 import androidx.annotation.NonNull;
@@ -72,6 +73,8 @@ public final class EditModeRows extends TikTokPreferenceBinding {
 
     /** Past this many rows, each heading folds its own, and the section gets a search. */
     static final int LONG_LIST = 20;
+    /** When a screen reader is done with what it was on. */
+    private static final int READER_MS = 500;
 
     private final Map<TikTokPreferenceFragment.Section, Map<String, Preference>> pages =
             new EnumMap<>(TikTokPreferenceFragment.Section.class);
@@ -90,6 +93,8 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     @Nullable private Map<SettingsPageIndex.SearchResult, SettingsPageRows.Row> index;
     /** What the search found that only a row's own dialog shows, by row. */
     private final Map<Preference, List<CharSequence>> inside = new HashMap<>();
+    /** What puts a changed row back, by that row. */
+    private final Map<Preference, UndoPreference> undos = new HashMap<>();
     private SettingsListAdapter styled;
     private EditSession session;
     private Host host;
@@ -195,11 +200,14 @@ public final class EditModeRows extends TikTokPreferenceBinding {
             if (!all) return;
             for (Map.Entry<Preference, Preference.OnPreferenceChangeListener> each : listeners.entrySet()) {
                 Object value = replaced.get(settingOf(each.getKey()));
-                if (value == null) continue;
-                // The way a row hands it over, which is as text unless it's a switch.
-                each.getValue().onPreferenceChange(each.getKey(), value instanceof Boolean ? value : value.toString());
+                if (value != null) each.getValue().onPreferenceChange(each.getKey(), handedOver(value));
             }
         });
+    }
+
+    /** {@code value} the way a row gives it to its listener, which is as text unless it's a switch. */
+    private static Object handedOver(Object value) {
+        return value instanceof Boolean ? value : value.toString();
     }
 
     private static void write(EditSession session, Map<Setting<?>, Object> values, Written then) {
@@ -267,6 +275,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         screen.removeAll();
         carded.clear();
         inside.clear();
+        undos.clear();
         if (session == null) return 0;
 
         List<SettingsPageRows.Row> asked = query == null ? wanted : matches();
@@ -299,7 +308,9 @@ public final class EditModeRows extends TikTokPreferenceBinding {
             if (heading instanceof PreferenceGroup) into = (PreferenceGroup) heading;
             else carded.addAll(group.getValue());
             for (Preference row : group.getValue()) {
-                row.setOrder(order++);
+                // The one after it is for its undo.
+                row.setOrder(order);
+                order += 2;
                 into.addPreference(row);
             }
         }
@@ -308,7 +319,112 @@ public final class EditModeRows extends TikTokPreferenceBinding {
             Setting<?> setting = settingOf(row);
             if (setting != null && session.waits(setting)) showUnsaved(row, session.valueOf(setting));
         }
+        markChanges(screen);
         return asked.size();
+    }
+
+    private void changed(Setting<?> setting) {
+        host.changed(setting);
+        EditMode.guard(() -> markChanges(getPreferenceScreen()));
+    }
+
+    /** Every row in {@code group} that isn't what it was gets an undo under it, and no other has one. */
+    private void markChanges(PreferenceGroup group) {
+        List<Preference> rows = new ArrayList<>();
+        for (int i = 0; i < group.getPreferenceCount(); i++) rows.add(group.getPreference(i));
+        for (Preference row : rows) {
+            if (row instanceof PreferenceGroup) markChanges((PreferenceGroup) row);
+            boolean changed = false;
+            for (Setting<?> setting : settingsOf(row)) changed |= session.isChanged(setting);
+            if (changed == undos.containsKey(row)) continue;
+            if (changed) {
+                UndoPreference undo = new UndoPreference(row, () -> undo(row));
+                undos.put(row, undo);
+                if (carded.contains(row)) carded.add(undo);
+                group.addPreference(undo);
+            } else {
+                UndoPreference undo = undos.remove(row);
+                carded.remove(undo);
+                group.removePreference(undo);
+            }
+        }
+    }
+
+    private static List<? extends Setting<?>> settingsOf(Preference row) {
+        if (row instanceof SwitchListPreference) return ((SwitchListPreference) row).settings();
+        Setting<?> setting = settingOf(row);
+        return setting == null ? Collections.emptyList() : Collections.singletonList(setting);
+    }
+
+    /** Puts {@code row} back the way it was, and leaves every other change. */
+    private void undo(Preference row) {
+        host.changing();
+        for (Setting<?> setting : settingsOf(row)) {
+            if (!session.isChanged(setting)) continue;
+            Object value = session.undo(setting);
+            boolean saves = !value.equals(setting.savedValue());
+            if (row instanceof SwitchListPreference) {
+                if (saves) ((BooleanSetting) setting).save((Boolean) value);
+                refreshScreen(setting);
+                changed(setting);
+                continue;
+            }
+            if (listeners.containsKey(row)) ask(row, handedOver(value));
+            // Then it saves itself, and says so on its own.
+            row.setPersistent(saves);
+            set(row, value);
+            if (!saves) changed(setting);
+        }
+        updateUIAvailability();
+        refreshNotes();
+        goTo(row);
+    }
+
+    /** Takes a keyboard and a screen reader to {@code row}, since what they were on is gone. */
+    private void goTo(Preference row) {
+        ListView list = (ListView) getView();
+        list.post(() -> EditMode.guard(() -> {
+            View view = viewOf(row);
+            if (view != null && !list.isInTouchMode()) {
+                list.setSelectionFromTop(list.getPositionForView(view), view.getTop() - list.getPaddingTop());
+            }
+        }));
+        list.postDelayed(() -> EditMode.guard(() -> {
+            View view = viewOf(row);
+            if (view != null) view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+        }), READER_MS);
+    }
+
+    @Nullable
+    private View viewOf(Preference row) {
+        ListView list = (ListView) getView();
+        for (int i = 0; list != null && i < list.getChildCount(); i++) {
+            int at = list.getFirstVisiblePosition() + i;
+            if (at < list.getCount() && list.getItemAtPosition(at) == row) return list.getChildAt(i);
+        }
+        return null;
+    }
+
+    /** What's different now, by the names the rows have, or only what needs a restart of it. */
+    public List<String> changes(boolean restarts) {
+        Map<Preference, List<String>> boxes = new LinkedHashMap<>();
+        Set<Setting<?>> named = new HashSet<>();
+        for (SettingsPageRows.Row row : all()) {
+            Setting<?> setting = row.setting();
+            if (setting == null || !session.isChanged(setting) || restarts && !setting.rebootApp || !named.add(setting)) continue;
+            Preference here = page(row.page).get(row.key);
+            if (!boxes.containsKey(here)) boxes.put(here, new ArrayList<>());
+            if (!(here instanceof SwitchListPreference)) continue;
+            for (SwitchListPreference.Item box : ((SwitchListPreference) here).items()) {
+                if (box.setting == setting) boxes.get(here).add(box.label);
+            }
+        }
+        List<String> names = new ArrayList<>();
+        for (Map.Entry<Preference, List<String>> row : boxes.entrySet()) {
+            String title = row.getKey().getTitle().toString(), its = TextUtils.join(", ", row.getValue());
+            names.add(its.isEmpty() ? title : L10n.f(getActivity(), "%1$s: %2$s", title, its));
+        }
+        return names;
     }
 
     /** The wanted rows the settings search finds. A checklist found by several of its boxes comes once. */
@@ -499,7 +615,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
                 if (!setting.save(on)) saved = false;
                 refreshScreen(setting);
             }
-            host.changed(setting);
+            changed(setting);
         }
         updateUIAvailability();
         return saved;
@@ -518,7 +634,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         row.setPersistent(!unsaved);
         if (unsaved) {
             updateUIAvailability();
-            host.changed(setting);
+            changed(setting);
         }
         return true;
     }
@@ -540,7 +656,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         for (Map.Entry<Setting<?>, Object> each : before.entrySet()) {
             if (each.getKey().savedValue().equals(each.getValue())) continue;
             session.remember(each.getKey(), each.getValue());
-            host.changed(each.getKey());
+            changed(each.getKey());
         }
         // It may also have turned off a switch that was still waiting.
         for (Map<String, Preference> page : pages.values()) for (Preference other : page.values()) {
@@ -549,7 +665,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
             boolean on = ((TwoStatePreference) other).isChecked();
             if (session.valueOf(setting).equals(on)) continue;
             session.hold(setting, on, on && hides(setting));
-            host.changed(setting);
+            changed(setting);
         }
         return accepted;
     }
@@ -562,7 +678,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         // Only a row that skipped its change listener gets here with nothing remembered.
         if (saving && !asking) session.remember(setting, setting.savedValue());
         super.syncSettingWithPreference(pref, setting, applySettingToPreference);
-        if (saving) host.changed(setting);
+        if (saving) changed(setting);
     }
 
     /** Edit mode restarts TikTok itself, on Save. */
@@ -588,6 +704,10 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     /** Shows {@code value} on {@code row} without saving it. */
     private static void showUnsaved(Preference row, Object value) {
         row.setPersistent(false);
+        set(row, value);
+    }
+
+    private static void set(Preference row, Object value) {
         String text = String.valueOf(value);
         if (row instanceof TwoStatePreference) ((TwoStatePreference) row).setChecked((Boolean) value);
         else if (row instanceof ChoicePreference) ((ChoicePreference) row).setValue(text);

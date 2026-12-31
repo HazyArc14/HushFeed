@@ -5365,6 +5365,18 @@ Search this section	البحث في هذا القسم
 Search all settings	البحث في كل الإعدادات
 # context: Edit mode's search: under a list it found, the choices in that list which match
 Includes: %1$s	يشمل: %1$s
+# context: Edit mode: under a setting that isn't at the value it had when the section opened, with an Undo button after it
+Changed	تم التغيير
+# context: Edit mode: the changed settings that TikTok has to restart for, by name
+Restart needed for: %1$s	تلزم إعادة التشغيل لتطبيق: %1$s
+# context: Edit mode: after the names of the first changed settings, when there's one that isn't named
+and 1 more	وواحد غيرها
+# context: The same for more than one
+and %1$d more	و%1$d غيرها
+and %1$d more|zero	و%1$d غيرها
+and %1$d more|two	و%1$d غيرها
+and %1$d more|few	و%1$d غيرها
+and %1$d more|many	و%1$d غيرها
 # context: Edit mode: a notice when it can't be used on the TikTok screen it was opened on
 Edit mode couldn't open here. Use Hushfeed settings.	تعذر فتح وضع التعديل هنا. استخدم إعدادات Hushfeed.
 # context: Edit mode: a notice when it closed by itself, because of the app lock or another TikTok screen, and the old settings are back

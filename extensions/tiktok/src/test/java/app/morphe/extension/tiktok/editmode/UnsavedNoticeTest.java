@@ -209,11 +209,15 @@ public class UnsavedNoticeTest {
 
     @Test public void whatTheUserSavesOrDiscardsNeedsNoNotice() throws Exception {
         edit(true);
+        pick("Caption");
+        tap(Settings.HIDE_FEED_CAPTION);
         button("Save").performClick();
         EditMode.close();
         assertQuiet();
         assertEquals("it still goes through", size + 20, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
+        assertTrue(Settings.HIDE_FEED_CAPTION.savedValue());
 
+        Settings.HIDE_FEED_CAPTION.resetToDefault();
         Settings.FEED_AUTHOR_TEXT_SIZE.resetToDefault();
         edit(true);
         button("Close").performClick();
@@ -223,20 +227,23 @@ public class UnsavedNoticeTest {
         assertEquals(size, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
     }
 
-    @Test public void aSaveThatFailsOnceEditModeIsGoneIsUndone() throws Exception {
-        edit(true);
-        pick("Caption");
-        tap(Settings.HIDE_FEED_CAPTION);
-        try (PreferenceCommitFailure failure = new PreferenceCommitFailure(
-                keys -> keys.contains(Settings.HIDE_FEED_CAPTION.key), false)) {
-            button("Save").performClick();
-            EditMode.close();
-            // The save that fails, then the undo.
-            settle();
-            assertCloses(true);
+    @Test public void aSaveThatFailsWhileEditModeClosesIsUndoneAndToldOnce() throws Exception {
+        for (boolean failsFirst : new boolean[] {false, true}) {
+            edit(true);
+            pick("Caption");
+            tap(Settings.HIDE_FEED_CAPTION);
+            try (PreferenceCommitFailure failure = new PreferenceCommitFailure(
+                    keys -> keys.contains(Settings.HIDE_FEED_CAPTION.key), false)) {
+                button("Save").performClick();
+                if (failsFirst) Utils.awaitBackgroundTasksForTests();
+                EditMode.close();
+                // The save that fails, then the undo.
+                settle();
+                assertCloses(true);
+            }
+            assertFalse(Settings.HIDE_FEED_CAPTION.savedValue());
+            assertFalse(Setting.preferences.preferences.contains(EditRecovery.KEY));
         }
-        assertFalse(Settings.HIDE_FEED_CAPTION.savedValue());
-        assertFalse(Setting.preferences.preferences.contains(EditRecovery.KEY));
     }
 
     @Test public void valuesThatStayAreNeverCalledUndone() throws Exception {

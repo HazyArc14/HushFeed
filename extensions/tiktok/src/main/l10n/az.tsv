@@ -5014,6 +5014,14 @@ Search this section	Bu bölmədə axtarın
 Search all settings	Bütün ayarlarda axtarın
 # context: Edit mode's search: under a list it found, the choices in that list which match
 Includes: %1$s	Daxildir: %1$s
+# context: Edit mode: under a setting that isn't at the value it had when the section opened, with an Undo button after it
+Changed	Dəyişdirilib
+# context: Edit mode: the changed settings that TikTok has to restart for, by name
+Restart needed for: %1$s	Yenidən başlatma tələb edir: %1$s
+# context: Edit mode: after the names of the first changed settings, when there's one that isn't named
+and 1 more	və daha 1
+# context: The same for more than one
+and %1$d more	və daha %1$d
 # context: Edit mode: a notice when it can't be used on the TikTok screen it was opened on
 Edit mode couldn't open here. Use Hushfeed settings.	Düzəliş rejimi burada açılmadı. Hushfeed ayarlarını açın.
 # context: Edit mode: a notice when it closed by itself, because of the app lock or another TikTok screen, and the old settings are back

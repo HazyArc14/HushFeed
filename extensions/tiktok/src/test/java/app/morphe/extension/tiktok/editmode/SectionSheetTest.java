@@ -8,6 +8,7 @@ import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFr
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -78,6 +79,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -422,6 +424,93 @@ public class SectionSheetTest {
         assertFalse(Setting.preferences.preferences.contains(EditRecovery.KEY));
     }
 
+    private static String asked() {
+        return ((TextView) question().findViewById(android.R.id.message)).getText().toString();
+    }
+
+    /** What's under the sheet's title about a restart, or null. */
+    private static String restartFor() {
+        for (TextView text : all(sheet(), TextView.class)) {
+            if (text.isShown() && text.getText().toString().startsWith("Restart needed for: ")) return text.getText().toString();
+        }
+        return null;
+    }
+
+    @Test public void theQuestionNamesWhatChanged() throws Exception {
+        open(Section.VIDEO_INFO);
+        pick("Everything");
+        List<String> hides = new ArrayList<>();
+        for (SettingsPageRows.Row row : rows().all()) {
+            if (EditScreens.place(row) != Section.VIDEO_INFO || !"Video info".equals(row.heading) || !row.hides || row.box != null) continue;
+            if (!row.setting().rebootApp && rows().findPreference(row.key).isEnabled()) hides.add(row.title);
+        }
+        assertTrue(hides.toString(), hides.size() >= 6);
+        tap("Video info");
+        for (int i = 0; i < 5; i++) tap(hides.get(i));
+        button("Close").performClick();
+        Set<String> named = new HashSet<>(List.of(asked().split("\n")));
+        assertEquals("each on a line of its own", new HashSet<>(hides.subList(0, 5)), named);
+        answer(AlertDialog.BUTTON_NEUTRAL, "Keep editing");
+
+        tap(hides.get(5));
+        button("Close").performClick();
+        String[] six = asked().split("\n");
+        assertEquals(6, six.length);
+        assertEquals("and 1 more", six[5]);
+        answer(AlertDialog.BUTTON_NEUTRAL, "Keep editing");
+        size(Settings.FEED_AUTHOR_TEXT_SIZE.savedValue() + 20);
+        button("Close").performClick();
+        assertTrue(asked(), asked().endsWith("\nand 2 more"));
+        answer(AlertDialog.BUTTON_NEUTRAL, "Keep editing");
+
+        tap("Undo: " + rows().findPreference(Settings.FEED_AUTHOR_TEXT_SIZE.key).getTitle());
+        for (int i = 1; i < 6; i++) tap("Undo: " + hides.get(i));
+        button("Close").performClick();
+        assertEquals("only what's still changed", hides.get(0), asked());
+    }
+
+    @Test public void aRestartSaysWhatItsFor() throws Exception {
+        open(Section.VIDEO_ACTIONS);
+        pick("Favorites");
+        assertNull(restartFor());
+        tap(Settings.HIDE_FEED_SAVE_BUTTON);
+        String favorites = rows().findPreference(Settings.HIDE_FEED_SAVE_BUTTON.key).getTitle().toString();
+        assertEquals("Restart needed for: " + favorites, restartFor());
+        pick("Everything");
+        tap("Around the video");
+        tap(Settings.HIDE_FEED_REPORT_BUTTON);
+        assertEquals("not for the others", "Restart needed for: " + favorites, restartFor());
+        button("Close").performClick();
+        assertTrue(asked(), asked().endsWith("\n\nRestart needed for: " + favorites));
+        answer(AlertDialog.BUTTON_NEUTRAL, "Keep editing");
+        pick("Favorites");
+        tap("Undo: " + favorites);
+        assertNull(restartFor());
+        assertTrue(button("Save").isEnabled());
+        button("Close").performClick();
+        assertFalse(asked(), asked().contains("Restart"));
+    }
+
+    @Test public void aSaveIsConfirmed() throws Exception {
+        open(Section.VIDEO_INFO);
+        pick("Caption");
+        tap(Settings.HIDE_FEED_CAPTION);
+        ShadowToast.reset();
+        button("Save").performClick();
+        assertNull("not before it's done", ShadowToast.getTextOfLatestToast());
+        settle();
+        assertEquals("Saved", ShadowToast.getTextOfLatestToast());
+
+        ShadowToast.reset();
+        outline(Section.VIDEO_INFO).performClick();
+        EditModeTestScreen.idle(300);
+        pick("Caption");
+        tap(Settings.HIDE_FEED_CAPTION);
+        button("Close").performClick();
+        answer(AlertDialog.BUTTON_NEGATIVE, "Discard");
+        assertNull("nothing was", ShadowToast.getTextOfLatestToast());
+    }
+
     @Test public void leavingWithoutChangesAsksNothing() throws Exception {
         int before = Settings.FEED_AUTHOR_TEXT_SIZE.savedValue();
         open(Section.VIDEO_INFO);
@@ -483,6 +572,7 @@ public class SectionSheetTest {
         button("Close").performClick();
         answer(AlertDialog.BUTTON_POSITIVE, "Save and restart");
         assertEquals("once, with everything saved", List.of(true), restarts);
+        assertNotEquals("the restart shows it", "Saved", ShadowToast.getTextOfLatestToast());
         assertEquals(Set.of(Settings.HIDE_FEED_SAVE_BUTTON.key), AbstractPreferenceFragment.restartPending);
         assertFalse("TikTok comes back, not the settings", Setting.preferences.preferences.contains(SettingsReturn.PAGE_KEY));
     }
@@ -565,6 +655,13 @@ public class SectionSheetTest {
         ((TextView) view("CAPTION_TITLE_ID")).setTextSize(31);
         EditModeTestScreen.idle(600);
         assertFalse(note(Settings.FEED_AUTHOR_TEXT_SIZE).equals(later));
+
+        size(32);
+        EditModeTestScreen.idle(600);
+        assertEquals(later, note(Settings.FEED_AUTHOR_TEXT_SIZE));
+        tap("Undo: " + rows().findPreference(Settings.FEED_AUTHOR_TEXT_SIZE.key).getTitle());
+        EditModeTestScreen.idle(600);
+        assertFalse("there's nothing left to show", note(Settings.FEED_AUTHOR_TEXT_SIZE).equals(later));
 
         size(32);
         EditModeTestScreen.idle(600);
@@ -914,11 +1011,15 @@ public class SectionSheetTest {
         assertTrue(button("Save").isEnabled());
     }
 
-    /** A window isn't visible to a reader below API 26 here. */
-    @Test @Config(sdk = 35) public void aScreenReaderFollowsWhatOpensAndCloses() throws Exception {
+    private void startScreenReader() {
         AccessibilityManager reader = (AccessibilityManager) tikTok.activity.getSystemService(Context.ACCESSIBILITY_SERVICE);
         Shadows.shadowOf(reader).setEnabled(true);
         Shadows.shadowOf(reader).setTouchExplorationEnabled(true);
+    }
+
+    /** A window isn't visible to a reader below API 26 here. */
+    @Test @Config(sdk = 35) public void aScreenReaderFollowsWhatOpensAndCloses() throws Exception {
+        startScreenReader();
         openWithTag("LIVE event");
         EditModeTestScreen.idle(500);
         assertTrue(sheet().title().isAccessibilityFocused());
@@ -982,6 +1083,29 @@ public class SectionSheetTest {
         settle();
         assertNull(sheet());
         assertSame(outline(Section.VIDEO_INFO), window().findFocus());
+    }
+
+    /** The list scrolls first where the next row isn't in sight yet. */
+    private static void goDownTo(String title) {
+        for (int i = 0; i < 9 && !focused().equals(title); i++) EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_DOWN);
+        assertEquals(title, focused());
+    }
+
+    @Test public void aKeyboardAndAScreenReaderGoBackToTheRowThatWasUndone() throws Exception {
+        new Instrumentation().setInTouchMode(false);
+        startScreenReader();
+        open(Section.VIDEO_INFO);
+        pick("Caption");
+        goDownTo("Hide the caption");
+        EditModeTestScreen.press(KeyEvent.KEYCODE_ENTER);
+        goDownTo("Undo: Hide the caption");
+        EditModeTestScreen.press(KeyEvent.KEYCODE_ENTER);
+        EditModeTestScreen.idle(600);
+        assertFalse(button("Save").isEnabled());
+        assertEquals("Hide the caption", focused());
+        View row = ((ListView) rows().getView()).getSelectedView();
+        assertEquals("Hide the caption", ((TextView) row.findViewById(android.R.id.title)).getText().toString());
+        if (Build.VERSION.SDK_INT >= 26) assertTrue(row.isAccessibilityFocused());
     }
 
     private void focusShows() throws Exception {

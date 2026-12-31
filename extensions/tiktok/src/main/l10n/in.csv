@@ -4337,6 +4337,10 @@ Nothing here has a Hushfeed setting yet,Belum ada yang punya pengaturan Hushfeed
 Search this section,Cari di bagian ini
 Search all settings,Cari di semua setelan
 Includes: %1$s,Termasuk: %1$s
+Changed,Diubah
+Restart needed for: %1$s,Perlu mulai ulang untuk: %1$s
+and 1 more,dan 1 lainnya
+and %1$d more,dan %1$d lainnya
 Edit mode couldn't open here. Use Hushfeed settings.,Mode edit tidak dapat dibuka di sini. Gunakan pengaturan.
 Edit mode closed. Your changes weren't saved.,Mode edit tertutup. Perubahanmu tidak disimpan.
 Progress bar,Bilah progres

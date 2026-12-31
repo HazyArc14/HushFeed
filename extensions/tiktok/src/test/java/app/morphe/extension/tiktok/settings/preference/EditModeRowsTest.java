@@ -13,6 +13,7 @@ import android.content.Intent;
 import android.os.Looper;
 import android.preference.Preference;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -46,6 +47,7 @@ import org.robolectric.shadows.ShadowToast;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -548,6 +550,182 @@ public class EditModeRowsTest implements EditModeRows.Host {
         settle();
         assertTrue(Settings.AUTO_STREAK.savedValue());
         assertNotNull(alarms.peekNextScheduledAlarm());
+    }
+
+    /** What the list says under {@code row}, or null when that's another row. */
+    private String undo(Preference row) {
+        ListView list = (ListView) rows.getView();
+        int at = place(row) + 1;
+        if (at == list.getAdapter().getCount() || !(list.getAdapter().getItem(at) instanceof UndoPreference)) return null;
+        View line = list.getAdapter().getView(at, null, list);
+        TextView undo = line.findViewById(android.R.id.button1);
+        assertEquals("Undo", undo.getText().toString());
+        assertNull("no line between the two", line.getForeground());
+        return ((TextView) ((ViewGroup) line).getChildAt(0)).getText() + ", " + undo.getContentDescription();
+    }
+
+    private void tapUndo(Preference row) {
+        assertNotNull(row.getTitle() + " has an undo", undo(row));
+        tap((Preference) ((ListView) rows.getView()).getAdapter().getItem(place(row) + 1));
+    }
+
+    private void setSize(int size) {
+        NumberInputPreference row = (NumberInputPreference) row(Settings.FEED_AUTHOR_TEXT_SIZE);
+        assertTrue(row.getOnPreferenceChangeListener().onPreferenceChange(row, String.valueOf(size)));
+        row.setValue(String.valueOf(size));
+        idle();
+    }
+
+    @Test public void aChangedRowSaysSoAndCanBeUndoneAlone() {
+        int size = Settings.FEED_AUTHOR_TEXT_SIZE.savedValue();
+        show(Settings.HIDE_FEED_CAPTION, Settings.HIDE_FEED_AUTHOR, Settings.FEED_AUTHOR_TEXT_SIZE);
+        Preference caption = row(Settings.HIDE_FEED_CAPTION), author = row(Settings.HIDE_FEED_AUTHOR);
+        int rowsBefore = listed().size();
+        assertNull(undo(caption));
+        tap(caption);
+        assertEquals("Changed, Undo: Hide the caption", undo(caption));
+        assertNull(undo(author));
+        tap(author);
+        setSize(size + 20);
+        assertEquals("Changed, Undo: " + row(Settings.FEED_AUTHOR_TEXT_SIZE).getTitle(), undo(row(Settings.FEED_AUTHOR_TEXT_SIZE)));
+        assertEquals(rowsBefore + 3, listed().size());
+
+        told.clear();
+        tapUndo(caption);
+        assertFalse(((TogglePreference) caption).isChecked());
+        assertFalse(session.waits(Settings.HIDE_FEED_CAPTION));
+        assertFalse(session.hides(Settings.HIDE_FEED_CAPTION));
+        assertNull(undo(caption));
+        assertFalse(drawn(caption).contains("Hidden when you save"));
+        assertEquals(List.of(Settings.HIDE_FEED_CAPTION), told);
+        assertTrue("the others stay", session.hides(Settings.HIDE_FEED_AUTHOR));
+        assertEquals(size + 20, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
+
+        tapUndo(row(Settings.FEED_AUTHOR_TEXT_SIZE));
+        assertEquals("saved at once, as the change was", size, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
+        assertEquals(String.valueOf(size), ((NumberInputPreference) row(Settings.FEED_AUTHOR_TEXT_SIZE)).getValue());
+        assertNull(undo(row(Settings.FEED_AUTHOR_TEXT_SIZE)));
+        assertTrue(told.contains(Settings.FEED_AUTHOR_TEXT_SIZE));
+        assertTrue(session.isChanged());
+
+        tap(author);
+        assertNull("changing it back does the same", undo(author));
+        assertFalse(session.isChanged());
+        assertEquals(rowsBefore, listed().size());
+        tap(caption);
+        assertTrue("and it can be changed again", session.hides(Settings.HIDE_FEED_CAPTION));
+        assertNotNull(undo(caption));
+        assertFalse(isSaved(Settings.HIDE_FEED_CAPTION));
+    }
+
+    @Test public void undoingWhatShowedSomethingAgainHidesItAtOnce() {
+        Settings.HIDE_FEED_CAPTION.save(true);
+        show(Settings.HIDE_FEED_CAPTION);
+        Preference caption = row(Settings.HIDE_FEED_CAPTION);
+        tap(caption);
+        assertFalse(Settings.HIDE_FEED_CAPTION.savedValue());
+        tapUndo(caption);
+        assertTrue(Settings.HIDE_FEED_CAPTION.savedValue());
+        assertTrue(((TogglePreference) caption).isChecked());
+        assertFalse(session.isChanged());
+        assertNull(undo(caption));
+    }
+
+    @Test public void undoingAChecklistPutsAllOfItsBoxesBack() {
+        SettingsPageRows.Row like = likeBox();
+        List<SettingsPageRows.Row> boxes = new ArrayList<>();
+        for (SettingsPageRows.Row row : rows.all()) if (like.key.equals(row.key)) boxes.add(row);
+        BooleanSetting first = (BooleanSetting) boxes.get(0).setting(), second = (BooleanSetting) boxes.get(1).setting();
+        second.save(true);
+        rows.show(boxes);
+        idle();
+        SwitchListPreference list = (SwitchListPreference) rows.findPreference(like.key);
+        String before = drawn(list);
+        tap(list);
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        Shadows.shadowOf(dialog).clickOnItem(0);
+        Shadows.shadowOf(dialog).clickOnItem(1);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        idle();
+        assertFalse(second.savedValue());
+        assertTrue(session.waits(first));
+        assertEquals("Changed, Undo: " + list.getTitle(), undo(list));
+        assertEquals(List.of(list.getTitle() + ": " + boxes.get(0).title + ", " + boxes.get(1).title), rows.changes(false));
+
+        tapUndo(list);
+        assertFalse(session.isChanged());
+        assertFalse(session.waits(first));
+        assertTrue(second.savedValue());
+        assertNull(undo(list));
+        assertEquals(before, drawn(list));
+        assertTrue(rows.changes(false).isEmpty());
+    }
+
+    @Test public void undoingOneOfTwoThatExcludeEachOtherNeverLeavesBothOn() {
+        Settings.FILL_VIDEO_TO_SCREEN.save(true);
+        show(Settings.FIT_VIDEO_TO_SCREEN, Settings.FILL_VIDEO_TO_SCREEN);
+        Preference fit = row(Settings.FIT_VIDEO_TO_SCREEN), fill = row(Settings.FILL_VIDEO_TO_SCREEN);
+        tap(fit);
+        assertNotNull(undo(fit));
+        assertNotNull("the other one was turned off by it", undo(fill));
+
+        tapUndo(fill);
+        assertTrue(Settings.FILL_VIDEO_TO_SCREEN.savedValue());
+        assertFalse(Settings.FIT_VIDEO_TO_SCREEN.savedValue());
+        assertFalse(((TogglePreference) fit).isChecked());
+        assertNull(undo(fit));
+        assertFalse(session.isChanged());
+
+        tap(fit);
+        tapUndo(fit);
+        assertFalse(Settings.FIT_VIDEO_TO_SCREEN.savedValue());
+        assertFalse("only that one is put back", Settings.FILL_VIDEO_TO_SCREEN.savedValue());
+        assertNotNull(undo(fill));
+    }
+
+    @Test @Config(sdk = 35) public void undoingOneRowHasItActOnTheOldValueToo() throws Exception {
+        ShadowAlarmManager alarms = Shadows.shadowOf((AlarmManager) owner.get().getSystemService(Context.ALARM_SERVICE));
+        Settings.AUTO_STREAK.save(true);
+        AutoStreak.settingsChanged(owner.get(), true);
+        settle();
+        show(Settings.AUTO_STREAK);
+        tap(row(Settings.AUTO_STREAK));
+        settle();
+        assertNull(alarms.peekNextScheduledAlarm());
+        tapUndo(row(Settings.AUTO_STREAK));
+        settle();
+        assertTrue(Settings.AUTO_STREAK.savedValue());
+        assertNotNull(alarms.peekNextScheduledAlarm());
+    }
+
+    @Test public void aChangedRowSaysSoWhereverItsListed() {
+        List<SettingsPageRows.Row> playback = of(TikTokPreferenceFragment.Section.PLAYBACK);
+        show(Settings.SEEKBAR_FULL_WIDTH);
+        tap(row(Settings.SEEKBAR_FULL_WIDTH));
+        rows.show(playback);
+        idle();
+        Preference row = row(Settings.SEEKBAR_FULL_WIDTH);
+        for (int i = 0; i < rows.getPreferenceScreen().getPreferenceCount(); i++) {
+            SettingsMenuPreference group = (SettingsMenuPreference) rows.getPreferenceScreen().getPreference(i);
+            if (group.findPreference(Settings.SEEKBAR_FULL_WIDTH.key) != null) tap(group);
+        }
+        assertNotNull("in its fold", undo(row));
+        search(playback, "full-width");
+        assertNotNull("and found", undo(row(Settings.SEEKBAR_FULL_WIDTH)));
+        assertEquals(1, Collections.frequency(listed(), "- Player"));
+        tapUndo(row(Settings.SEEKBAR_FULL_WIDTH));
+        assertFalse(session.isChanged());
+        assertEquals(List.of("- Player", "Full-width progress bar"), listed());
+    }
+
+    @Test public void theChangesAreNamedAsTheirRowsAre() {
+        show(Settings.HIDE_FEED_CAPTION, Settings.ENABLE_LONG_PRESS_SPEED_LOCK);
+        assertTrue(rows.changes(false).isEmpty());
+        tap(row(Settings.HIDE_FEED_CAPTION));
+        tap(row(Settings.ENABLE_LONG_PRESS_SPEED_LOCK));
+        String lock = row(Settings.ENABLE_LONG_PRESS_SPEED_LOCK).getTitle().toString();
+        assertEquals(Set.of("Hide the caption", lock), new HashSet<>(rows.changes(false)));
+        assertEquals("only what TikTok restarts for", List.of(lock), rows.changes(true));
     }
 
     private SettingsPageRows.Row likeBox() {

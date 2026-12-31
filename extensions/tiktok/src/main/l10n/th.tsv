@@ -5017,6 +5017,14 @@ Search this section	ค้นหาในส่วนนี้
 Search all settings	ค้นหาการตั้งค่าทั้งหมด
 # context: Edit mode's search: under a list it found, the choices in that list which match
 Includes: %1$s	รวม: %1$s
+# context: Edit mode: under a setting that isn't at the value it had when the section opened, with an Undo button after it
+Changed	เปลี่ยนแล้ว
+# context: Edit mode: the changed settings that TikTok has to restart for, by name
+Restart needed for: %1$s	ต้องรีสตาร์ทสำหรับ: %1$s
+# context: Edit mode: after the names of the first changed settings, when there's one that isn't named
+and 1 more	และอีก 1 รายการ
+# context: The same for more than one
+and %1$d more	และอีก %1$d รายการ
 # context: Edit mode: a notice when it can't be used on the TikTok screen it was opened on
 Edit mode couldn't open here. Use Hushfeed settings.	เปิดโหมดแก้ไขที่นี่ไม่ได้ ใช้การตั้งค่า Hushfeed แทน
 # context: Edit mode: a notice when it closed by itself, because of the app lock or another TikTok screen, and the old settings are back

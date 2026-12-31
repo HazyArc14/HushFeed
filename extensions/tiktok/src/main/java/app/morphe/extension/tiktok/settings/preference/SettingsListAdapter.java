@@ -393,6 +393,8 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
         boolean last = position + 1 >= getCount() || !joinsAbove(position + 1);
         ScreenColors colors = ScreenColors.current();
         colors.paintRow(row, preference, !section, first, last);
+        // It belongs to the row over it, so no line comes between them.
+        if (preference instanceof UndoPreference) row.setForeground(null);
         NewSettingDots.paint(row, preference, SettingsUi.accent());
         RowMarks.paint(row, preference, colors, section, !first && sameReasonAsAbove(position));
         if (notes != null) addNote(row, notes.noteFor(preference));
