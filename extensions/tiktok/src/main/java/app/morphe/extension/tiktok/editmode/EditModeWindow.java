@@ -71,6 +71,7 @@ public final class EditModeWindow extends DialogFragment {
     /** The section in the sheet, and the sheet, while one is open. */
     private EditScreens.Section editing;
     private SectionSheet sheet;
+    @Nullable private AlertDialog moreSettings;
     /** The sections some setting belongs to, or null until the rows are read. */
     private Set<EditScreens.Section> withSettings;
 
@@ -255,6 +256,7 @@ public final class EditModeWindow extends DialogFragment {
 
     /** What has no outline to tap: sections there's no room for, or nothing in sight of, and whole pages. */
     private void showMore() {
+        if (moreSettings != null && moreSettings.isShowing()) return;
         Activity activity = getActivity();
         if (withSettings == null) findSettings();
         List<EditScreens.Section> sections = new ArrayList<>();
@@ -267,7 +269,7 @@ public final class EditModeWindow extends DialogFragment {
         List<TikTokPreferenceFragment.Section> pages = EditScreens.pagesOffScreen(rows.all());
         for (TikTokPreferenceFragment.Section page : pages) titles.add(SettingsPageRows.title(activity, page));
         SettingsUi.syncDarkMode(activity);
-        AlertDialog dialog = new AlertDialog.Builder(activity)
+        moreSettings = new AlertDialog.Builder(activity)
                 .setTitle(L10n.t(activity, "More settings"))
                 .setItems(titles.toArray(new CharSequence[0]), (ignored, which) -> {
                     if (which < sections.size()) open(sections.get(which));
@@ -275,7 +277,7 @@ public final class EditModeWindow extends DialogFragment {
                 })
                 .setNegativeButton(L10n.t(activity, "Cancel"), null)
                 .show();
-        SettingsUi.styleStandardAlertDialog(dialog);
+        SettingsUi.styleStandardAlertDialog(moreSettings);
     }
 
     private void open(EditScreens.Section section) {
@@ -329,6 +331,7 @@ public final class EditModeWindow extends DialogFragment {
     @Override
     public void onDestroy() {
         if (shown.get() == this) shown = new WeakReference<>(null);
+        if (moreSettings != null) moreSettings.dismiss();
         if (sheet != null) sheet.drop();
         super.onDestroy();
     }

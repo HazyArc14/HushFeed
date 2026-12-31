@@ -52,6 +52,7 @@ public final class EditMode {
             Application application = activity == null ? null : activity.getApplication();
             if (application == null || followed.get() == application) return;
             followed = new WeakReference<>(application);
+            EditRecovery.restore();
             application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override public void onActivityResumed(Activity resumed) { resumed(resumed); }
                 @Override public void onActivityPaused(Activity paused) { }

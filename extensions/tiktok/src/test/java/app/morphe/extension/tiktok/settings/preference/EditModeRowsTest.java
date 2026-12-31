@@ -6,7 +6,9 @@ package app.morphe.extension.tiktok.settings.preference;
 
 import static org.junit.Assert.*;
 
+import android.app.AlarmManager;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Looper;
 import android.preference.Preference;
@@ -23,6 +25,7 @@ import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.SettingsRegistryRule;
 import app.morphe.extension.tiktok.editmode.EditModeTestScreen;
 import app.morphe.extension.tiktok.editmode.EditSession;
+import app.morphe.extension.tiktok.inbox.AutoStreak;
 import app.morphe.extension.tiktok.settings.Settings;
 
 import com.ss.android.ugc.aweme.main.MainActivity;
@@ -37,7 +40,9 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowToast;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -268,10 +273,13 @@ public class EditModeRowsTest implements EditModeRows.Host {
         assertFalse(session.isChanged());
     }
 
+    private SettingsPageRows.Row editor() {
+        for (SettingsPageRows.Row row : rows.all()) if (row.setting() == null && row.box == null) return row;
+        throw new AssertionError("no row needs its own page");
+    }
+
     @Test public void aRowThatNeedsItsOwnPageLeadsThere() {
-        SettingsPageRows.Row editor = null;
-        for (SettingsPageRows.Row row : rows.all()) if (row.setting() == null && row.box == null) editor = row;
-        assertNotNull(editor);
+        SettingsPageRows.Row editor = editor();
         rows.show(List.of(editor));
         idle();
         Preference link = rows.getPreferenceScreen().getPreference(1);
@@ -287,6 +295,31 @@ public class EditModeRowsTest implements EditModeRows.Host {
         idle();
         assertNotSame("built again, since that page may have changed it", link, rows.getPreferenceScreen().getPreference(1));
         assertEquals(2, rows.getPreferenceScreen().getPreferenceCount());
+    }
+
+    @Test public void whatThatPageChangesIsntForThisSessionToUndo() {
+        List<SettingsPageRows.Row> both = new ArrayList<>(List.of(editor()));
+        for (SettingsPageRows.Row row : rows.all()) if (row.setting() == Settings.FEED_AUTHOR_TEXT_SIZE) both.add(row);
+        rows.show(both);
+        idle();
+        for (Preference row : SettingsPageIndex.allRows(rows.getPreferenceScreen())) {
+            if (row.getClass() == Preference.class) tap(row);
+        }
+        owner.pause().stop();
+        int size = Settings.FEED_AUTHOR_TEXT_SIZE.savedValue() + 20;
+        Settings.FEED_AUTHOR_TEXT_SIZE.save(size);
+        idle();
+        assertFalse(session.isChanged());
+        assertTrue(told.isEmpty());
+
+        owner.restart().start().resume();
+        idle();
+        NumberInputPreference row = (NumberInputPreference) row(Settings.FEED_AUTHOR_TEXT_SIZE);
+        assertTrue(drawn(row), drawn(row).contains(String.valueOf(size)));
+        assertTrue(row.getOnPreferenceChangeListener().onPreferenceChange(row, String.valueOf(size + 10)));
+        row.setValue(String.valueOf(size + 10));
+        idle();
+        assertEquals("Discard goes back to what that page set", size, session.replaced().get(Settings.FEED_AUTHOR_TEXT_SIZE));
     }
 
     @Test public void aLongListIsFoldedUnderItsHeadings() {
@@ -341,11 +374,53 @@ public class EditModeRowsTest implements EditModeRows.Host {
         tap(row(Settings.HIDE_FEED_CAPTION));
         assertEquals(before + 20, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
         List<Boolean> answers = new ArrayList<>();
-        EditModeRows.undo(session, answers::add);
+        rows.undo(session, answers::add);
         settle();
         assertEquals(List.of(true), answers);
         assertEquals(before, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
         assertFalse(isSaved(Settings.HIDE_FEED_CAPTION));
+    }
+
+    @Test @Config(sdk = 35) public void undoingHasTheRowActOnTheOldValueToo() throws Exception {
+        ShadowAlarmManager alarms = Shadows.shadowOf((AlarmManager) owner.get().getSystemService(Context.ALARM_SERVICE));
+        Settings.AUTO_STREAK.save(true);
+        AutoStreak.settingsChanged(owner.get(), true);
+        settle();
+        assertNotNull(alarms.peekNextScheduledAlarm());
+        show(Settings.AUTO_STREAK);
+        tap(row(Settings.AUTO_STREAK));
+        settle();
+        assertNull("turned off at once", alarms.peekNextScheduledAlarm());
+
+        rows.undo(session, all -> { });
+        settle();
+        settle();
+        assertTrue(Settings.AUTO_STREAK.savedValue());
+        assertNotNull(alarms.peekNextScheduledAlarm());
+    }
+
+    @Test public void aDialogThatOutlastsEditModeChangesNothing() {
+        SettingsPageRows.Row like = null;
+        for (SettingsPageRows.Row row : rows.all()) {
+            if ("Like".equals(row.title) && "feed_right_column_hides".equals(row.key)) like = row;
+        }
+        show(Settings.FEED_AUTHOR_TEXT_SIZE, like.setting());
+        Preference size = row(Settings.FEED_AUTHOR_TEXT_SIZE), boxes = rows.findPreference(like.key);
+        rows.getPreferenceScreen().onItemClick((ListView) rows.getView(), null, place(boxes), 0);
+        idle();
+        AlertDialog checklist = ShadowAlertDialog.getLatestAlertDialog();
+        owner.get().getFragmentManager().beginTransaction().remove(rows).commit();
+        owner.get().getFragmentManager().executePendingTransactions();
+        idle();
+
+        assertFalse(size.getOnPreferenceChangeListener().onPreferenceChange(size, "30"));
+        Shadows.shadowOf(checklist).clickOnItem(checklist.getListView().getCount() - 1);
+        checklist.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        idle();
+        assertFalse(checklist.isShowing());
+        assertEquals("Couldn't save these choices. Try again.", ShadowToast.getTextOfLatestToast());
+        assertFalse(session.isChanged());
+        assertTrue(told.isEmpty());
     }
 
     @Test public void aSaveThatFailsWritesNothingAndEverythingStillWaits() throws Exception {

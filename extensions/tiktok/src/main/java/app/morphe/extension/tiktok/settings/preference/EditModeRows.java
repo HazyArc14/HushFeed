@@ -68,6 +68,8 @@ public final class EditModeRows extends TikTokPreferenceBinding {
 
     private final Map<TikTokPreferenceFragment.Section, Map<String, Preference>> pages =
             new EnumMap<>(TikTokPreferenceFragment.Section.class);
+    /** The listeners the rows came with, such as the one that sets the streak's alarm. */
+    private final Map<Preference, Preference.OnPreferenceChangeListener> listeners = new HashMap<>();
     /** The rows that wear a card, which the list's adapter reads. */
     private final List<Preference> carded = new ArrayList<>();
     /** The headings the user folded open. */
@@ -119,6 +121,14 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         super.onDestroyView();
     }
 
+    @Override
+    public void onDestroy() {
+        // A row's own dialog can outlast edit mode, when a lock closes it.
+        session = null;
+        host = null;
+        super.onDestroy();
+    }
+
     public List<SettingsPageRows.Row> all() {
         return SettingsPageRows.all(getPreferenceManager(), getActivity());
     }
@@ -132,6 +142,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         this.session = session;
         this.host = host;
         pages.clear();
+        listeners.clear();
         opened.clear();
         SettingsPageList.styleList(getActivity(), (ListView) getView());
     }
@@ -145,7 +156,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
 
     public void save(Written then) {
         EditSession saving = session;
-        write(saving.unsaved(), all -> {
+        write(saving, saving.unsaved(), all -> {
             if (all) {
                 for (Map.Entry<Setting<?>, Object> each : saving.replaced().entrySet()) {
                     super.noteRestartPending(each.getKey(), each.getValue());
@@ -156,13 +167,23 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     }
 
     /** Puts back every value {@code session} saved something over. */
-    public static void undo(EditSession session, Written then) {
-        write(session.replaced(), then);
+    public void undo(EditSession session, Written then) {
+        Map<Setting<?>, Object> replaced = session.replaced();
+        write(session, replaced, all -> {
+            then.done(all);
+            if (!all) return;
+            for (Map.Entry<Preference, Preference.OnPreferenceChangeListener> each : listeners.entrySet()) {
+                Object value = replaced.get(settingOf(each.getKey()));
+                if (value == null) continue;
+                // The way a row hands it over, which is as text unless it's a switch.
+                each.getValue().onPreferenceChange(each.getKey(), value instanceof Boolean ? value : value.toString());
+            }
+        });
     }
 
-    private static void write(Map<Setting<?>, Object> values, Written then) {
+    private static void write(EditSession session, Map<Setting<?>, Object> values, Written then) {
         if (values.isEmpty()) {
-            then.done(true);
+            then.done(session.end());
             return;
         }
         settingImportInProgress = true;
@@ -170,7 +191,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
             boolean saved = false;
             try {
                 Setting.saveAll(values, true);
-                saved = true;
+                saved = session.end();
             } catch (IOException | RuntimeException ex) {
                 Logger.printException(() -> "Could not save the changes from edit mode", ex);
             }
@@ -313,7 +334,8 @@ public final class EditModeRows extends TikTokPreferenceBinding {
             return row;
         }
         Preference.OnPreferenceChangeListener own = row.getOnPreferenceChangeListener();
-        row.setOnPreferenceChangeListener((changed, value) -> onRowChanged(row, own, value));
+        if (own != null) listeners.put(row, own);
+        row.setOnPreferenceChangeListener((changed, value) -> onRowChanged(row, value));
         return row;
     }
 
@@ -340,6 +362,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
 
         @Override
         public boolean change(Map<Setting<?>, Object> changes) {
+            if (session == null) return false;
             host.changing();
             boolean saved = true;
             for (Map.Entry<Setting<?>, Object> change : changes.entrySet()) {
@@ -356,10 +379,10 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         }
     };
 
-    private boolean onRowChanged(Preference row, @Nullable Preference.OnPreferenceChangeListener own, Object given) {
-        if (session == null) return own == null || own.onPreferenceChange(row, given);
+    private boolean onRowChanged(Preference row, Object given) {
+        if (session == null) return false;
         host.changing();
-        if (own != null && !ask(own, row, given)) return false;
+        if (listeners.containsKey(row) && !ask(row, given)) return false;
         Setting<?> setting = settingOf(row);
         Object value = setting.savedFormOf(setting.defaultValue instanceof Integer
                 ? Integer.valueOf(given.toString()) : given);
@@ -375,7 +398,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     }
 
     /** Asks a row's own listener, which can save settings besides the row's. */
-    private boolean ask(Preference.OnPreferenceChangeListener own, Preference row, Object given) {
+    private boolean ask(Preference row, Object given) {
         Map<Setting<?>, Object> before = new LinkedHashMap<>();
         for (SettingsPageRows.Row each : all()) {
             Setting<?> setting = each.setting();
@@ -384,7 +407,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         asking = true;
         boolean accepted;
         try {
-            accepted = own.onPreferenceChange(row, given);
+            accepted = listeners.get(row).onPreferenceChange(row, given);
         } finally {
             asking = false;
         }
@@ -408,7 +431,8 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     @Override
     protected void syncSettingWithPreference(@NonNull Preference pref, @NonNull Setting setting,
             boolean applySettingToPreference) {
-        boolean saving = !applySettingToPreference && session != null;
+        // A page opened from here saves what's changed on it for good.
+        boolean saving = !applySettingToPreference && session != null && !left;
         // Only a row that skipped its change listener gets here with nothing remembered.
         if (saving && !asking) session.remember(setting, setting.savedValue());
         super.syncSettingWithPreference(pref, setting, applySettingToPreference);

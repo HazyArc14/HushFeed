@@ -969,6 +969,7 @@ Direct messages,Direct messages
 Disable,Disable
 Disable QUIC,Disable QUIC
 Disabled,Disabled
+Discard,Discard
 Discard chat log,Discard chat log
 Discard edits,Discard edits
 Discover,Discover
@@ -1777,6 +1778,7 @@ Keep captions in Clear display,Keep captions in Clear display
 Keep clear screen in the next LIVE,Keep clear screen in the next LIVE
 Keep comments moderators delete in LIVE,Keep comments moderators delete in LIVE
 Keep counts on my comments,Keep counts on my comments
+Keep editing,Keep editing
 Keep faded controls in Clear display,Keep faded controls in Clear display
 Keep going,Keep going
 Keep likes on this phone,Keep likes on this phone
@@ -2851,6 +2853,7 @@ Save a story from its share sheet,Save a story from its share sheet
 Save a story on a long press,Save a story on a long press
 Save again,Save again
 Save all saved stickers,Save all saved stickers
+Save and restart,Save and restart
 Save as CSV,Save as CSV
 Save as video,Save as video
 Save box for chat stickers,Save box for chat stickers
@@ -2902,6 +2905,7 @@ Save video,Save video
 Save videos without sound,Save videos without sound
 Save whole profile,Save whole profile
 Save whole profile in the share sheet,Save whole profile in the share sheet
+Save your changes?,Save your changes?
 Save your likes from a TikTok data export,Save your likes from a TikTok data export
 "Save, restore, reset and undo your settings","Save, restore, reset and undo your settings"
 Saved,Saved

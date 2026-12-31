@@ -444,7 +444,7 @@ public final class FeedPresets {
     /** {@code raw} as the setting's own type, or null when it can't be. */
     @Nullable
     @SuppressWarnings({"rawtypes", "unchecked"})
-    static Object typed(Setting<?> setting, @Nullable Object raw) {
+    public static Object typed(Setting<?> setting, @Nullable Object raw) {
         Object fallback = setting.defaultValue;
         if (raw == null || raw == JSONObject.NULL) return null;
         if (fallback instanceof Boolean) return raw instanceof Boolean ? raw : null;

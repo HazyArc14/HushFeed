@@ -31,8 +31,10 @@ import app.morphe.extension.tiktok.PreferenceCommitFailure;
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.editmode.EditScreens.Section;
 import app.morphe.extension.tiktok.settings.Settings;
+import app.morphe.extension.tiktok.settings.SettingsReturn;
 import app.morphe.extension.tiktok.settings.preference.EditModeRows;
 import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
+import app.morphe.extension.tiktok.settings.preference.RestartPendingPreference;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 
 import com.ss.android.ugc.aweme.main.MainActivity;
@@ -51,6 +53,7 @@ import org.robolectric.shadows.ShadowToast;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** The sheet of a section: its elements with their pictures, the settings of one, and what a change does. */
 @RunWith(RobolectricTestRunner.class)
@@ -72,6 +75,8 @@ public class SectionSheetTest {
         tikTok.close();
         EditModeTestScreen.reset();
         settle();
+        RestartPendingPreference.setRestarterForTests(null);
+        Settings.HIDE_FEED_SAVE_BUTTON.resetToDefault();
         Settings.HIDE_FEED_CAPTION.resetToDefault();
         Settings.FEED_AUTHOR_TEXT_SIZE.resetToDefault();
         AbstractPreferenceFragment.restartPending.clear();
@@ -87,8 +92,9 @@ public class SectionSheetTest {
         EditModeTestScreen.idle(300);
     }
 
-    /** Lets a save in the background land, and what follows it on the screen. */
+    /** Lets a tap reach its button, a save in the background land, and what follows it show. */
     private static void settle() throws Exception {
+        EditModeTestScreen.idle(50);
         Utils.awaitBackgroundTasksForTests();
         EditModeTestScreen.idle(300);
     }
@@ -183,6 +189,19 @@ public class SectionSheetTest {
         return EditModeWindowTest.withText(sheet(), label);
     }
 
+    private static AlertDialog question() {
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        return dialog != null && dialog.isShowing() && EditModeWindowTest.withText(
+                dialog.getWindow().getDecorView(), "Save your changes?") != null ? dialog : null;
+    }
+
+    private static void answer(int button, String label) throws Exception {
+        TextView answer = question().getButton(button);
+        assertEquals(label, answer.getText().toString());
+        answer.performClick();
+        settle();
+    }
+
     private View view(String constant) {
         return cell.findViewById(tikTok.feedId(constant));
     }
@@ -267,27 +286,60 @@ public class SectionSheetTest {
         assertTrue(marks().hidden.size() >= 7);
     }
 
-    @Test public void closingAndBackPutEverythingBack() throws Exception {
+    @Test public void leavingWithChangesAsksWhatToDoWithThem() throws Exception {
         int before = Settings.FEED_AUTHOR_TEXT_SIZE.savedValue();
         open(Section.VIDEO_INFO);
         size(before + 20);
         tap(Settings.HIDE_FEED_AUTHOR);
-        assertEquals("shows at once", before + 20, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
         button("Close").performClick();
+        answer(AlertDialog.BUTTON_NEUTRAL, "Keep editing");
+        assertNull(question());
+        assertNotNull(sheet());
+        assertEquals("still tried out", before + 20, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
+        assertTrue(button("Save").isEnabled());
+
+        EditModeWindow.shown().getDialog().onBackPressed();
+        question().onBackPressed();
         settle();
+        assertNotNull("Back takes the question back", sheet());
+
+        EditModeWindow.shown().getDialog().onBackPressed();
+        answer(AlertDialog.BUTTON_NEGATIVE, "Discard");
         assertNull(sheet());
         assertEquals(before, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
         assertFalse(Settings.HIDE_FEED_AUTHOR.savedValue());
+        assertFalse(Setting.preferences.preferences.contains(EditRecovery.KEY));
 
         outline(Section.VIDEO_INFO).performClick();
         EditModeTestScreen.idle(300);
         assertFalse("a new start", button("Save").isEnabled());
         size(before + 10);
+        button("Close").performClick();
+        answer(AlertDialog.BUTTON_POSITIVE, "Save");
+        assertNull(sheet());
+        assertEquals(before + 10, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
+        assertFalse(Setting.preferences.preferences.contains(EditRecovery.KEY));
+    }
+
+    @Test public void leavingWithoutChangesAsksNothing() throws Exception {
+        int before = Settings.FEED_AUTHOR_TEXT_SIZE.savedValue();
+        open(Section.VIDEO_INFO);
+        size(before + 20);
+        size(before);
+        assertFalse(button("Save").isEnabled());
+        button("Close").performClick();
+        assertNull(question());
+        settle();
+        assertNull(sheet());
+        assertFalse(Setting.preferences.preferences.contains(EditRecovery.KEY));
+
+        outline(Section.VIDEO_INFO).performClick();
+        EditModeTestScreen.idle(300);
         EditModeWindow.shown().getDialog().onBackPressed();
+        assertNull(question());
         settle();
         assertNull(sheet());
         assertTrue("Back leaves the sheet first", EditMode.isOpen());
-        assertEquals(before, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
         EditModeWindow.shown().getDialog().onBackPressed();
         EditModeTestScreen.idle(50);
         assertFalse(EditMode.isOpen());
@@ -297,10 +349,55 @@ public class SectionSheetTest {
         int before = Settings.FEED_AUTHOR_TEXT_SIZE.savedValue();
         open(Section.VIDEO_INFO);
         size(before + 20);
+        button("Close").performClick();
+        assertNotNull(question());
         EditMode.close();
         settle();
         assertFalse(EditMode.isOpen());
+        assertNull("the question goes with it", question());
         assertEquals(before, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
+        assertFalse(Setting.preferences.preferences.contains(EditRecovery.KEY));
+    }
+
+    @Test public void savingAChangeThatNeedsARestartRestartsTikTokAfterwards() throws Exception {
+        List<Boolean> restarts = new ArrayList<>();
+        RestartPendingPreference.setRestarterForTests(context -> restarts.add(Settings.HIDE_FEED_SAVE_BUTTON.savedValue()
+                && !Setting.preferences.preferences.contains(EditRecovery.KEY)));
+        open(Section.VIDEO_ACTIONS);
+        pick("Favorites");
+        tap(Settings.HIDE_FEED_SAVE_BUTTON);
+        assertTrue(button("Save and restart").isEnabled());
+        tap(Settings.HIDE_FEED_SAVE_BUTTON);
+        assertFalse("changed back, so there's nothing to restart for", button("Save").isEnabled());
+
+        tap(Settings.HIDE_FEED_SAVE_BUTTON);
+        try (PreferenceCommitFailure failure = new PreferenceCommitFailure(
+                keys -> keys.contains(Settings.HIDE_FEED_SAVE_BUTTON.key), false)) {
+            button("Save and restart").performClick();
+            settle();
+        }
+        assertTrue("not when it wasn't saved", restarts.isEmpty());
+        assertNotNull(sheet());
+
+        button("Close").performClick();
+        answer(AlertDialog.BUTTON_POSITIVE, "Save and restart");
+        assertEquals("once, with everything saved", List.of(true), restarts);
+        assertEquals(Set.of(Settings.HIDE_FEED_SAVE_BUTTON.key), AbstractPreferenceFragment.restartPending);
+        assertFalse("TikTok comes back, not the settings", Setting.preferences.preferences.contains(SettingsReturn.PAGE_KEY));
+    }
+
+    @Test public void aRestartThatDoesntHappenSaysWhatToDo() throws Exception {
+        RestartPendingPreference.setRestarterForTests(context -> {
+            throw new IllegalStateException("no launcher");
+        });
+        open(Section.VIDEO_ACTIONS);
+        pick("Favorites");
+        tap(Settings.HIDE_FEED_SAVE_BUTTON);
+        button("Save and restart").performClick();
+        settle();
+        assertEquals("Couldn't restart TikTok. Close it and open it again.", ShadowToast.getTextOfLatestToast());
+        assertTrue(Settings.HIDE_FEED_SAVE_BUTTON.savedValue());
+        assertNull(sheet());
     }
 
     @Test public void aSaveThatFailsKeepsTheSheetAndSaysSo() throws Exception {

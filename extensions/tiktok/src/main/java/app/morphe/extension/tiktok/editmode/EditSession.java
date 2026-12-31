@@ -20,7 +20,14 @@ public final class EditSession {
 
     /** Has to come before the setting's first change, or closing without saving can't undo it. */
     public void remember(Setting<?> setting, Object value) {
-        if (!before.containsKey(setting)) before.put(setting, value);
+        if (before.containsKey(setting)) return;
+        before.put(setting, value);
+        EditRecovery.note(before);
+    }
+
+    /** Call it when every change is saved or undone. False when the next start would still undo them. */
+    public boolean end() {
+        return EditRecovery.forget();
     }
 
     /**

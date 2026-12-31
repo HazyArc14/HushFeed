@@ -5,6 +5,7 @@
 package app.morphe.extension.tiktok.editmode;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
@@ -22,6 +23,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.blockauthor.BlockAuthorOverlay;
 import app.morphe.extension.tiktok.editmode.SettingMatch.Element;
@@ -29,6 +31,7 @@ import app.morphe.extension.tiktok.feed.VideoOverlayHider;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.SystemBarInsets;
 import app.morphe.extension.tiktok.settings.preference.EditModeRows;
+import app.morphe.extension.tiktok.settings.preference.RestartPendingPreference;
 import app.morphe.extension.tiktok.settings.preference.SettingsActionBanner;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
@@ -72,6 +75,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private Map<Element, ElementPictures.Look> before = Collections.emptyMap();
     private int windowWidth, windowHeight, tallest;
     private boolean beside, onLeft;
+    @Nullable private AlertDialog saveQuestion;
     /** Something is being written, and the sheet closes after it. */
     private boolean busy;
 
@@ -285,6 +289,13 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         return false;
     }
 
+    /** Another screen was over TikTok, such as a full settings page. */
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (visibility == VISIBLE) readPicturesSoon(SHOWN_MS);
+    }
+
     private void readPicturesSoon(int delay) {
         removeCallbacks(readPictures);
         postDelayed(readPictures, delay);
@@ -323,6 +334,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     public void changed(Setting<?> setting) {
         later.remove(setting);
         save.setEnabled(session.isChanged());
+        save.setText(saveLabel());
         for (Map.Entry<Element, ElementTile> tile : tiles.entrySet()) tile.getValue().setGray(isGoing(tile.getKey()));
         showPicture();
         onChange.run();
@@ -373,21 +385,54 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         return later.contains(setting);
     }
 
+    private String saveLabel() {
+        return session.needsRestart() ? L10n.t(getContext(), "Save and restart") : L10n.t(getContext(), "Save");
+    }
+
     private void save() {
         if (busy) return;
         busy = true;
-        rows.save(this::finish);
+        boolean needsRestart = session.needsRestart();
+        rows.save(all -> {
+            finish(all);
+            if (all && needsRestart) restart();
+        });
+    }
+
+    private void restart() {
+        try {
+            RestartPendingPreference.restartTo(activity, null);
+        } catch (RuntimeException ex) {
+            Logger.printException(() -> "Could not restart TikTok from edit mode", ex);
+            SettingsActionBanner.showNotice(activity,
+                    L10n.t(activity, "Couldn't restart TikTok. Close it and open it again."));
+        }
     }
 
     void close() {
-        if (busy) return;
+        if (busy || saveQuestion != null && saveQuestion.isShowing()) return;
+        if (!session.isChanged()) {
+            discard();
+            return;
+        }
+        saveQuestion = new AlertDialog.Builder(activity)
+                .setCustomTitle(SettingsUi.dialogTitle(activity, L10n.t(activity, "Save your changes?")))
+                .setPositiveButton(saveLabel(), (dialog, which) -> save())
+                .setNegativeButton(L10n.t(activity, "Discard"), (dialog, which) -> discard())
+                .setNeutralButton(L10n.t(activity, "Keep editing"), null)
+                .show();
+        SettingsUi.styleStandardAlertDialog(saveQuestion);
+    }
+
+    private void discard() {
         busy = true;
-        EditModeRows.undo(session, this::finish);
+        rows.undo(session, this::finish);
     }
 
     /** Edit mode is going away under the sheet, and what wasn't saved goes with it. */
     void drop() {
-        if (!busy) EditModeRows.undo(session, all -> refreshScreen());
+        if (saveQuestion != null) saveQuestion.dismiss();
+        if (!busy) rows.undo(session, all -> refreshScreen());
     }
 
     private void finish(boolean all) {
