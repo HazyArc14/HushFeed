@@ -12,6 +12,7 @@ import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -103,8 +104,6 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         for (SettingsPageRows.Row row : rows.all()) if (EditScreens.place(row) == section) settings.add(row);
 
         setOrientation(VERTICAL);
-        // A tap between two rows stays here instead of reaching what's under the sheet.
-        setClickable(true);
         save = TitleRow.action(context, L10n.t(context, "Save"), true, this::save);
         save.setEnabled(false);
         top = TitleRow.inSheet(context, EditScreens.title(context, section),
@@ -115,9 +114,12 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         ListView list = (ListView) rows.getView();
         head = new LinearLayout(context);
         head.setOrientation(VERTICAL);
+        // A screen reader goes to what's in it, and not to the list's item around that.
+        head.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         picture = ElementTile.picture(context);
         addElements();
-        list.addHeaderView(head, null, false);
+        // An item of its own, or a keyboard goes past the tiles, and off them when one is picked.
+        list.addHeaderView(head, null, !tiles.isEmpty());
         loose = new LooseStrip(context, activity, labels,
                 () -> LooseViews.find(this.found, section, this.placed, tiles.keySet()), this::openReport);
         list.addFooterView(loose, null, false);
@@ -185,6 +187,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
                 ElementReport.of(activity, element, section, found), rows, this::back);
         addView(report);
         showSettings(false);
+        EditModeWindow.moveFocus(report, report.title());
     }
 
     /** From a report to the settings, and from there out of the sheet. */
@@ -193,10 +196,17 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
             close();
             return;
         }
+        View tile = loose.tileOf(reported);
         removeView(report);
         report = null;
         reported = null;
         showSettings(true);
+        if (tile == null) EditModeWindow.moveFocus(this, title());
+        else EditModeWindow.moveFocus(tile, tile);
+    }
+
+    View title() {
+        return top.title;
     }
 
     private void showSettings(boolean show) {
@@ -227,6 +237,19 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         }
         Rect bars = SystemBarInsets.current(window);
         setPadding(beside && !onLeft ? 0 : bars.left, beside ? bars.top : 0, onLeft ? 0 : bars.right, 0);
+    }
+
+    /** A tap between two rows stays here instead of reaching what's under the sheet. */
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        return true;
+    }
+
+    /** A list lets go of the focus between a tile and a row, and it would end up on the buttons above. */
+    @Override
+    protected boolean onRequestFocusInDescendants(int direction, Rect from) {
+        return report == null && rows.getView().requestFocus(direction, from)
+                || super.onRequestFocusInDescendants(direction, from);
     }
 
     private static int covered(@Nullable Rect outline, int from, int to) {

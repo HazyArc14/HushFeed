@@ -16,14 +16,19 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 
 import app.morphe.extension.shared.GlobalLayoutHook;
 import app.morphe.extension.shared.Logger;
@@ -53,6 +58,8 @@ public final class EditModeWindow extends DialogFragment {
     private static final float DIM = 0.35f;
 
     private static final int BAR_SIDE_DP = 8;
+    /** By then TalkBack has read what changed, and doesn't look for a place of its own any more. */
+    private static final int READER_MS = 500;
     private static final String ROWS = "rows";
 
     private static volatile WeakReference<EditModeWindow> shown = new WeakReference<>(null);
@@ -118,6 +125,14 @@ public final class EditModeWindow extends DialogFragment {
                 if (sheet == null) super.onBackPressed();
                 else EditMode.guard(sheet::back);
             }
+
+            /** From Android 15 on Escape cancels a dialog, without the question about changes. */
+            @Override
+            public boolean onKeyDown(int code, KeyEvent event) {
+                if (code != KeyEvent.KEYCODE_ESCAPE) return super.onKeyDown(code, event);
+                if (event.getRepeatCount() == 0) onBackPressed();
+                return true;
+            }
         };
         dialog.setTitle(L10n.t(getActivity(), "Edit mode"));
         return dialog;
@@ -128,7 +143,9 @@ public final class EditModeWindow extends DialogFragment {
         window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
                 | WindowManager.LayoutParams.FLAG_DIM_BEHIND
-                | screen.getAttributes().flags & WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                // The sheet has pictures of the screen, so what's kept out of screenshots stays out.
+                | screen.getAttributes().flags & (WindowManager.LayoutParams.FLAG_FULLSCREEN
+                | WindowManager.LayoutParams.FLAG_SECURE));
         window.setDimAmount(DIM);
         window.setStatusBarColor(Color.TRANSPARENT);
         window.setNavigationBarColor(Color.TRANSPARENT);
@@ -142,6 +159,19 @@ public final class EditModeWindow extends DialogFragment {
                 ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
                 : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         window.setAttributes(attributes);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) hideBars(window, screen);
+    }
+
+    /** What the flags don't know: a bar that was hidden through its controller. */
+    @RequiresApi(Build.VERSION_CODES.R)
+    private static void hideBars(Window window, Window screen) {
+        WindowInsets theirs = screen.getDecorView().getRootWindowInsets();
+        WindowInsetsController ours = window.getInsetsController();
+        if (theirs == null || ours == null) return;
+        ours.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        for (int bar : new int[] {WindowInsets.Type.statusBars(), WindowInsets.Type.navigationBars()}) {
+            if (!theirs.isVisible(bar)) ours.hide(bar);
+        }
     }
 
     @Override
@@ -168,7 +198,8 @@ public final class EditModeWindow extends DialogFragment {
         marks = new ElementMarks(context);
         layer.addView(marks);
         bar = new EditModeBar(context, this::showMore, this::close);
-        layer.addView(bar, new FrameLayout.LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
+        // Among the outlines, so a screen reader gets to it where it is on the screen.
+        outlines.addView(bar, new FrameLayout.LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
         FrameLayout screen = new FrameLayout(context);
         screen.addView(layer);
         screen.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
@@ -306,6 +337,7 @@ public final class EditModeWindow extends DialogFragment {
             ((ViewGroup) getView()).addView(sheet);
             reach(false);
             place();
+            moveFocus(sheet, sheet.title());
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not open " + section + " in edit mode", ex);
             closeSheet();
@@ -313,6 +345,7 @@ public final class EditModeWindow extends DialogFragment {
     }
 
     private void closeSheet() {
+        View opened = outlines.views.get(editing);
         if (sheet != null) sheet.release();
         // A lock can close edit mode while Save is still writing.
         if (getView() == null) return;
@@ -322,6 +355,7 @@ public final class EditModeWindow extends DialogFragment {
         marks.show(Collections.emptyList(), Collections.emptyList());
         reach(true);
         place();
+        if (opened != null) moveFocus(opened, opened);
     }
 
     /** Keeps the keyboard and TalkBack out of the outlines while a sheet is over them. */
@@ -329,6 +363,13 @@ public final class EditModeWindow extends DialogFragment {
         layer.setDescendantFocusability(outlines ? ViewGroup.FOCUS_BEFORE_DESCENDANTS : ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         layer.setImportantForAccessibility(outlines ? View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+    }
+
+    /** Takes a keyboard and a screen reader along when what they were on is covered or gone. */
+    static void moveFocus(View keyboard, View reader) {
+        keyboard.requestFocus();
+        reader.postDelayed(() -> EditMode.guard(() -> reader.performAccessibilityAction(
+                AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)), READER_MS);
     }
 
     private void mark() {

@@ -5,13 +5,20 @@
 package app.morphe.extension.tiktok.editmode;
 
 import android.app.Activity;
+import android.app.Dialog;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.View;
 
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 
+import org.junit.Assert;
 import org.robolectric.Robolectric;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
@@ -68,6 +75,49 @@ public final class EditModeTestScreen {
 
     static void idle(long millis) {
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis));
+    }
+
+    /** A key goes to the view with the focus, and one it has no use for moves the focus. */
+    static void press(int key) {
+        Dialog window = EditModeWindow.shown().getDialog();
+        View on = window.getCurrentFocus();
+        if (!window.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key))) {
+            int direction = key == KeyEvent.KEYCODE_DPAD_UP ? View.FOCUS_UP
+                    : key == KeyEvent.KEYCODE_DPAD_DOWN ? View.FOCUS_DOWN
+                    : key == KeyEvent.KEYCODE_DPAD_RIGHT ? View.FOCUS_RIGHT : View.FOCUS_FORWARD;
+            View next = on.focusSearch(direction);
+            if (next != null) next.requestFocus(direction);
+        }
+        window.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+        idle(50);
+    }
+
+    /** Fails unless some of {@code button} changes by 3 to 1 or more with the focus on it. */
+    static void assertShowsFocus(View button) {
+        Assert.assertTrue(button.requestFocus());
+        Bitmap with = picture(button);
+        button.setFocusable(false);
+        Bitmap without = picture(button);
+        button.setFocusable(true);
+        double most = 1;
+        for (int x = 0; x < with.getWidth(); x++) {
+            for (int y = 0; y < with.getHeight(); y++) {
+                double one = Color.luminance(with.getPixel(x, y)), other = Color.luminance(without.getPixel(x, y));
+                most = Math.max(most, (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05));
+            }
+        }
+        Assert.assertTrue(button + " changes by " + most, most >= 3);
+    }
+
+    /** With what's behind it in its window. */
+    private static Bitmap picture(View button) {
+        int[] at = new int[2];
+        button.getLocationInWindow(at);
+        Bitmap picture = Bitmap.createBitmap(button.getWidth(), button.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(picture);
+        canvas.translate(-at[0], -at[1]);
+        button.getRootView().draw(canvas);
+        return picture;
     }
 
     /** A touch of up to three fingers on a window, given as x, y pairs. */

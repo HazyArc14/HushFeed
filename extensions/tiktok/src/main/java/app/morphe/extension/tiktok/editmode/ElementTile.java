@@ -5,7 +5,10 @@
 package app.morphe.extension.tiktok.editmode;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Layout;
@@ -19,8 +22,7 @@ import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 
 /** One element in the sheet's strip: its picture off the screen, and its name. */
 final class ElementTile extends LinearLayout {
-    static final int WIDTH_DP = 88;
-    private static final int PICTURE_DP = 56;
+    private static final int WIDTH_DP = 96, PICTURE_DP = 56;
 
     private final ImageView picture;
     private final TextView label;
@@ -29,11 +31,11 @@ final class ElementTile extends LinearLayout {
         super(context);
         setOrientation(VERTICAL);
         setGravity(Gravity.CENTER);
-        int side = SettingsUi.dp(context, 8);
-        setPadding(side, side, side, side);
+        int side = SettingsUi.dp(context, 4), edge = 2 * side;
+        setPadding(side, edge, side, edge);
         picture = picture(context);
         LayoutParams above = new LayoutParams(LayoutParams.MATCH_PARENT, SettingsUi.dp(context, PICTURE_DP));
-        above.bottomMargin = SettingsUi.dp(context, 6);
+        above.setMargins(side, 0, side, SettingsUi.dp(context, 6));
         addView(picture, above);
         label = SettingsUi.text(context, name, SettingsUi.TEXT_CAPTION, SettingsUi.textPrimary(), Typeface.NORMAL);
         label.setGravity(Gravity.CENTER);
@@ -42,8 +44,20 @@ final class ElementTile extends LinearLayout {
         setFocusable(true);
         setOnClickListener(tapped -> EditMode.guard(onTap));
         SettingsUi.markAsButton(this);
+        // The accent marks the picked tile, so the ring of the one with the focus can't be in it.
+        GradientDrawable ring = new GradientDrawable();
+        ring.setCornerRadius(SettingsUi.dp(context, SettingsUi.RADIUS_CARD));
+        ring.setStroke(SettingsUi.dp(context, 2), new ColorStateList(new int[][] {{android.R.attr.state_focused}, {}},
+                new int[] {SettingsUi.textPrimary(), Color.TRANSPARENT}));
+        setForeground(ring);
         setPicked(false);
         setGray(false);
+    }
+
+    /** Grows with the reader's text size, so the name breaks where it does at the usual one. */
+    int width() {
+        float usual = SettingsUi.TEXT_CAPTION * getResources().getDisplayMetrics().density;
+        return Math.round(SettingsUi.dp(getContext(), WIDTH_DP) * Math.max(1, label.getTextSize() / usual));
     }
 
     /** A box for a picture off the screen, dark because TikTok draws in white over the video. */
@@ -70,6 +84,8 @@ final class ElementTile extends LinearLayout {
         surface.setStroke(SettingsUi.dp(getContext(), picked ? 2 : 1), picked ? SettingsUi.accent() : SettingsUi.border());
         setBackground(SettingsUi.pressAndFocusOver(getContext(), SettingsUi.RADIUS_CARD, surface));
         setSelected(picked);
+        // A tap can land on one the strip shows half of.
+        if (picked) requestRectangleOnScreen(new Rect(0, 0, getWidth(), getHeight()));
     }
 
     /** Wears the same gray as the element does on the screen. */

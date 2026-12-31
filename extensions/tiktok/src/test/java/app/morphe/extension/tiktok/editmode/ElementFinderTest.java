@@ -34,6 +34,7 @@ import org.robolectric.annotation.Config;
 
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Set;
 
 /** What edit mode reads off TikTok's screens. */
@@ -147,7 +148,7 @@ public class ElementFinderTest {
         }
     }
 
-    private static java.util.Map<Section, Rect> outlines(ElementFinder found) {
+    private static Map<Section, Rect> outlines(ElementFinder found) {
         return new SectionBounds(found.edges, found.rest, 52, 6, 48).outlines;
     }
 

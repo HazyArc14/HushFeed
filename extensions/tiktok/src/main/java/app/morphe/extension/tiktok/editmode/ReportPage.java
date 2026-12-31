@@ -36,6 +36,7 @@ import java.util.List;
 final class ReportPage extends LinearLayout {
     private static final int MOST_ROWS = 3;
 
+    private final TitleRow top;
     private final LinearLayout column;
     private final int side, gap;
 
@@ -45,8 +46,9 @@ final class ReportPage extends LinearLayout {
         side = SettingsUi.dp(context, 16);
         gap = SettingsUi.dp(context, 8);
         setOrientation(VERTICAL);
-        addView(TitleRow.inSheet(context, element.title(context),
-                TitleRow.action(context, L10n.t(context, "Back"), false, onBack)));
+        top = TitleRow.inSheet(context, element.title(context),
+                TitleRow.action(context, L10n.t(context, "Back"), false, onBack));
+        addView(top);
         String file = ElementReport.fileName(element.englishTitle(context));
         ViewGroup actions = SettingsUi.actionRow(context);
         actions.setPaddingRelative(0, 0, SettingsUi.dp(context, 4), 0);
@@ -79,6 +81,10 @@ final class ReportPage extends LinearLayout {
         add(text, LayoutParams.WRAP_CONTENT, side);
     }
 
+    View title() {
+        return top.title;
+    }
+
     private void add(View view, int height, int side) {
         LayoutParams params = new LayoutParams(LayoutParams.MATCH_PARENT, height);
         params.setMargins(side, 0, side, gap);
@@ -105,6 +111,7 @@ final class ReportPage extends LinearLayout {
             chevron.setBounds(0, 0, SettingsUi.dp(context, 24), SettingsUi.dp(context, 24));
             link.setCompoundDrawablesRelative(null, null, chevron, null);
             link.setBackground(SettingsUi.listRow(context, Color.TRANSPARENT));
+            link.setForeground(SettingsUi.focusRing(context, SettingsUi.RADIUS_CONTROL));
             link.setFocusable(true);
             link.setOnClickListener(tapped -> EditMode.guard(() -> rows.openPage(row.page, row.key)));
             SettingsUi.markAsButton(link);

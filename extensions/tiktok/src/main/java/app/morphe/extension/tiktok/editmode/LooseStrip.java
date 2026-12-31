@@ -8,6 +8,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -54,6 +55,8 @@ final class LooseStrip extends LinearLayout {
         this.finder = finder;
         this.onOpen = onOpen;
         setOrientation(VERTICAL);
+        // A list calls its footer disabled. What's in it is read without it.
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         TextView title = SettingsUi.sectionTitle(context, L10n.t(context, "Elements without a setting"));
         int side = SettingsUi.dp(context, 16), gap = SettingsUi.dp(context, 8);
         title.setPaddingRelative(side, 2 * gap, side, gap);
@@ -121,6 +124,12 @@ final class LooseStrip extends LinearLayout {
         }
         showing(!elements.isEmpty());
         readPictures();
+    }
+
+    /** Null when TikTok's screen changed since and {@code element} went with it. */
+    @Nullable
+    View tileOf(LooseElement element) {
+        return tiles.get(element);
     }
 
     void readPictures() {

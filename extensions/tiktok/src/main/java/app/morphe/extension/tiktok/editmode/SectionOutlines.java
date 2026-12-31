@@ -13,6 +13,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.text.Layout;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,6 +24,7 @@ import androidx.annotation.Nullable;
 
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 
+import java.text.BreakIterator;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -36,6 +38,8 @@ final class SectionOutlines extends FrameLayout {
     /** Dark on both sides of the line, so it shows on a red or white video too. */
     static final int EDGE_DP = 1;
     static final int WIDTH_DP = LINE_DP + 2 * EDGE_DP;
+    /** The column of buttons is narrower than some words. */
+    private static final int LEAST_TEXT_DP = 10;
 
     final Map<EditScreens.Section, FrameLayout> views = new EnumMap<>(EditScreens.Section.class);
     private final OnOpen onOpen;
@@ -65,13 +69,37 @@ final class SectionOutlines extends FrameLayout {
             }
             view.setVisibility(VISIBLE);
             view.setEnabled(open == null);
+            boolean resized = view.getLayoutParams().width != at.width() || view.getLayoutParams().height != at.height();
             move(view, at);
             TextView name = (TextView) view.getChildAt(0);
             name.setVisibility(open == null ? VISIBLE : GONE);
-            int room = at.height() - 2 * ((LayoutParams) name.getLayoutParams()).topMargin
-                    - name.getPaddingTop() - name.getPaddingBottom();
-            name.setMaxLines(Math.max(1, room / name.getLineHeight()));
+            int margins = 2 * ((LayoutParams) name.getLayoutParams()).topMargin;
+            if (resized) fit(name, at.width() - margins, at.height() - margins);
         }
+    }
+
+    /** Takes the text size down from the reader's own until no word breaks and no line is cut. */
+    private static void fit(TextView name, int width, int height) {
+        float dp = name.getResources().getDisplayMetrics().density;
+        name.setMaxLines(Integer.MAX_VALUE);
+        name.setTextSize(SettingsUi.TEXT_CAPTION);
+        for (float size = name.getTextSize(); !fits(name, width, height); size -= dp) {
+            // A word that fits at no size gets its hyphen at the usual one.
+            boolean fitsNever = size - dp < LEAST_TEXT_DP * dp;
+            name.setTextSize(TypedValue.COMPLEX_UNIT_PX, fitsNever ? SettingsUi.TEXT_CAPTION * dp : size - dp);
+            if (fitsNever) break;
+        }
+        int lines = (height - name.getPaddingTop() - name.getPaddingBottom()) / name.getLineHeight();
+        name.setMaxLines(Math.max(1, lines));
+    }
+
+    private static boolean fits(TextView name, int width, int height) {
+        name.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.UNSPECIFIED);
+        Layout lines = name.getLayout();
+        BreakIterator breaks = BreakIterator.getLineInstance();
+        breaks.setText(name.getText().toString());
+        for (int i = 0; i < lines.getLineCount(); i++) if (!breaks.isBoundary(lines.getLineEnd(i))) return false;
+        return name.getMeasuredHeight() <= height;
     }
 
     static void move(View view, Rect at) {
@@ -99,14 +127,13 @@ final class SectionOutlines extends FrameLayout {
         GradientDrawable chip = SettingsUi.overlayChip(context, SettingsUi.RADIUS_CONTROL);
         chip.setColor(SettingsUi.OVERLAY_BANNER_SCRIM);
         name.setBackground(chip);
-        int side = SettingsUi.dp(context, 6), end = SettingsUi.dp(context, 2);
+        int side = SettingsUi.dp(context, 4), end = SettingsUi.dp(context, 2);
         name.setPadding(side, end, side, end);
         name.setEllipsize(TextUtils.TruncateAt.END);
-        // The column of buttons is narrower than its name in some languages.
         name.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_FULL);
         LayoutParams corner = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.START);
-        int margin = SettingsUi.dp(context, WIDTH_DP + 2);
+        int margin = SettingsUi.dp(context, WIDTH_DP);
         corner.setMargins(margin, margin, margin, margin);
         view.addView(name, corner);
         return view;

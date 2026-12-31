@@ -5,8 +5,12 @@
 package app.morphe.extension.tiktok.editmode;
 
 import android.content.Context;
+import android.graphics.Rect;
+import android.view.View;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+
+import androidx.annotation.Nullable;
 
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 
@@ -15,6 +19,8 @@ final class TileStrip extends HorizontalScrollView {
     private static final int GAP_DP = 8, SIDE_DP = 16;
 
     private final LinearLayout tiles;
+    /** The tile a keyboard was on last. */
+    @Nullable private View last;
 
     TileStrip(Context context) {
         super(context);
@@ -26,13 +32,30 @@ final class TileStrip extends HorizontalScrollView {
     }
 
     void add(ElementTile tile) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                SettingsUi.dp(getContext(), ElementTile.WIDTH_DP), LayoutParams.MATCH_PARENT);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(tile.width(), LayoutParams.MATCH_PARENT);
         params.setMarginEnd(SettingsUi.dp(getContext(), GAP_DP));
         tiles.addView(tile, params);
     }
 
     void clear() {
         tiles.removeAllViews();
+        last = null;
+    }
+
+    @Override
+    public void requestChildFocus(View child, View focused) {
+        super.requestChildFocus(child, focused);
+        last = focused;
+    }
+
+    /** The list it's in takes the focus while it lays its rows out, then has the row take it back. */
+    @Override
+    protected boolean onRequestFocusInDescendants(int direction, Rect from) {
+        return last != null && last.requestFocus(direction, from) || super.onRequestFocusInDescendants(direction, from);
+    }
+
+    /** The list it's in selects it as a row, which says nothing about the tile that's picked. */
+    @Override
+    public void dispatchSetSelected(boolean selected) {
     }
 }

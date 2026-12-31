@@ -15,7 +15,7 @@ import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 
 /** A heading with its actions beside it, or under it where they don't fit. */
 final class TitleRow extends LinearLayout {
-    private final TextView title;
+    final TextView title;
     private final ViewGroup actions;
 
     /** On top of the sheet, or of a page in it. */
@@ -33,6 +33,7 @@ final class TitleRow extends LinearLayout {
         action.setPadding(side, 0, side, 0);
         action.setOnClickListener(tapped -> EditMode.guard(onTap));
         SettingsUi.styleTextAction(action, primary);
+        action.setForeground(SettingsUi.focusRing(context, SettingsUi.RADIUS_CONTROL));
         return action;
     }
 

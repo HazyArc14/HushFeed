@@ -30,6 +30,8 @@ final class EditModeBar extends LinearLayout {
                 SettingsUi.TEXT_BODY_SMALL, SettingsUi.OVERLAY_TEXT, Typeface.NORMAL);
         notice.setPaddingRelative(0, 0, SettingsUi.dp(context, 12), SettingsUi.dp(context, 12));
         notice.setVisibility(GONE);
+        // It comes up once the settings are read, when a screen reader is past here.
+        notice.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         addView(notice);
     }
 

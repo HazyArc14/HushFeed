@@ -23,6 +23,7 @@ import android.preference.Preference;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
@@ -101,6 +102,24 @@ public class EditModeWindowTest {
         assertTrue((at.flags & WindowManager.LayoutParams.FLAG_DIM_BEHIND) != 0);
         assertEquals(0.35f, at.dimAmount, 0.01f);
         assertFalse(screen.isFinishing());
+    }
+
+    @Test public void aScreenKeptOutOfScreenshotsKeepsItOutToo() {
+        Dialog dialog = open();
+        assertEquals(0, dialog.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE);
+        EditMode.close();
+        assertClosed(dialog);
+        screen.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        assertTrue((open().getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0);
+    }
+
+    @Test @Config(sdk = 35) public void aBarThatWasHiddenStaysHidden() {
+        screen.getWindow().getInsetsController().hide(WindowInsets.Type.statusBars());
+        EditModeTestScreen.idle(0);
+        View window = open().getWindow().getDecorView();
+        EditModeTestScreen.idle(100);
+        assertFalse(window.getRootWindowInsets().isVisible(WindowInsets.Type.statusBars()));
+        assertTrue(window.getRootWindowInsets().isVisible(WindowInsets.Type.navigationBars()));
     }
 
     @Test public void doneAndBackCloseIt() {

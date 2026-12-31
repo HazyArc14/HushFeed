@@ -14,18 +14,23 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Fragment;
+import android.app.Instrumentation;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.Build;
 import android.preference.Preference;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ListView;
@@ -62,6 +67,7 @@ import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowToast;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -277,6 +283,24 @@ public class SectionSheetTest {
         assertTrue(marks().picked.isEmpty());
         assertFalse(larger.isShown());
         assertTrue(titles().size() > 5);
+    }
+
+    @Test public void aTileCutOffAtTheEdgeComesIntoSightWhenItsPicked() {
+        new Instrumentation().setInTouchMode(true);
+        open(Section.VIDEO_ACTIONS);
+        ElementTile cut = null;
+        for (ElementTile tile : all(sheet(), ElementTile.class)) {
+            Rect seen = new Rect();
+            if (tile.getGlobalVisibleRect(seen) && seen.width() < tile.getWidth()) cut = tile;
+        }
+        assertNotNull(cut);
+        cut.performClick();
+        Canvas frame = new Canvas(Bitmap.createBitmap(360, 780, Bitmap.Config.ARGB_8888));
+        for (int i = 0; i < 20; i++) {
+            EditModeTestScreen.idle(20);
+            window().draw(frame);
+        }
+        assertEquals(cut.getWidth(), at(cut).width());
     }
 
     @Test public void aHiddenElementIsGrayUntilSaveTakesItAway() throws Exception {
@@ -644,6 +668,132 @@ public class SectionSheetTest {
         EditModeTestScreen.idle(50);
         assertNull(report());
         assertNotNull(sheet());
+    }
+
+    /** What has the keyboard's focus, by the words on it. */
+    private static String focused() {
+        View on = window().findFocus();
+        if (!(on instanceof ListView)) return String.valueOf(on instanceof TextView ? ((TextView) on).getText() : on.getContentDescription());
+        Preference row = (Preference) ((ListView) on).getSelectedItem();
+        return row == null ? "scrolled" : row.getTitle().toString();
+    }
+
+    /** Presses {@code key} until the focus stays put, and gives each stop once. */
+    private static List<String> stops(int key) {
+        List<String> stops = new ArrayList<>(List.of(focused()));
+        for (int same = 0; same < 3; same++) {
+            EditModeTestScreen.press(key);
+            if (stops.contains(focused()) || focused().equals("scrolled")) continue;
+            stops.add(focused());
+            same = -1;
+        }
+        return stops;
+    }
+
+    @Test public void escapeDoesWhatBackDoes() throws Exception {
+        openWithTag("LIVE event");
+        pick("Caption");
+        tap(Settings.HIDE_FEED_CAPTION);
+        pickLoose("LIVE event");
+        EditModeTestScreen.press(KeyEvent.KEYCODE_ESCAPE);
+        assertNull(report());
+        assertNull(question());
+        EditModeTestScreen.press(KeyEvent.KEYCODE_ESCAPE);
+        answer(AlertDialog.BUTTON_NEUTRAL, "Keep editing");
+        assertTrue(button("Save").isEnabled());
+    }
+
+    /** A window isn't visible to a reader below API 26 here. */
+    @Test @Config(sdk = 35) public void aScreenReaderFollowsWhatOpensAndCloses() throws Exception {
+        AccessibilityManager reader = (AccessibilityManager) tikTok.activity.getSystemService(Context.ACCESSIBILITY_SERVICE);
+        Shadows.shadowOf(reader).setEnabled(true);
+        Shadows.shadowOf(reader).setTouchExplorationEnabled(true);
+        openWithTag("LIVE event");
+        EditModeTestScreen.idle(500);
+        assertTrue(sheet().title().isAccessibilityFocused());
+        assertFalse("only what's in it", sheet().isClickable() || sheet().isFocusable());
+
+        tile("Caption").performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+        pick("Caption");
+        settle();
+        assertTrue("its settings came in under it", tile("Caption").isAccessibilityFocused());
+
+        pickLoose("LIVE event");
+        EditModeTestScreen.idle(500);
+        assertTrue(all(sheet(), ReportPage.class).get(0).title().isAccessibilityFocused());
+        button("Back").performClick();
+        EditModeTestScreen.idle(500);
+        assertTrue(tile("LIVE event").isAccessibilityFocused());
+
+        button("Close").performClick();
+        settle();
+        EditModeTestScreen.idle(500);
+        assertTrue(outline(Section.VIDEO_INFO).isAccessibilityFocused());
+    }
+
+    @Test public void aKeyboardGoesThroughAllOfItAndBack() throws Exception {
+        new Instrumentation().setInTouchMode(false);
+        openWithTag("LIVE event");
+        List<String> down = new ArrayList<>(List.of("Username"));
+        for (String title : titles()) down.add(title);
+        down.add("LIVE event");
+        assertEquals(down, stops(KeyEvent.KEYCODE_DPAD_DOWN));
+
+        List<String> up = stops(KeyEvent.KEYCODE_DPAD_UP);
+        Collections.reverse(down);
+        assertEquals(down, up.subList(0, down.size()));
+        assertTrue(up.toString(), List.of("Save", "Close").contains(up.get(down.size())));
+        EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_DOWN);
+        List<String> across = stops(KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(List.of("Caption", "Music", "Country", "Everything in this section"), across.subList(0, 4));
+    }
+
+    @Test public void pickingATileKeepsTheKeyboardOnItAndClosingGoesBackToTheOutline() throws Exception {
+        new Instrumentation().setInTouchMode(false);
+        openWithTag("LIVE event");
+        // Only a list that was scrolled asks the strip again which tile gets the focus.
+        stops(KeyEvent.KEYCODE_DPAD_DOWN);
+        stops(KeyEvent.KEYCODE_DPAD_UP);
+        EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_DOWN);
+        for (int i = 0; i < 4 && !focused().equals("Country"); i++) EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals("Country", focused());
+        assertFalse(tile("Country").isSelected());
+        EditModeTestScreen.press(KeyEvent.KEYCODE_ENTER);
+        settle();
+        assertTrue(tile("Country").isSelected());
+        assertTrue(titles().toString(), titles().contains("Show where a video was posted"));
+        assertEquals("Country", focused());
+
+        EditModeTestScreen.press(KeyEvent.KEYCODE_ESCAPE);
+        settle();
+        assertNull(sheet());
+        assertSame(outline(Section.VIDEO_INFO), window().findFocus());
+    }
+
+    private void focusShows() throws Exception {
+        new Instrumentation().setInTouchMode(false);
+        openWithTag("Playlist");
+        assertTrue(tile("Username").isSelected());
+        for (View each : List.of(button("Close"), tile("Username"), tile("Date"))) EditModeTestScreen.assertShowsFocus(each);
+        stops(KeyEvent.KEYCODE_DPAD_DOWN);
+        pick("Playlist");
+        List<String> buttons = new ArrayList<>();
+        for (View each : sheet().getFocusables(View.FOCUS_DOWN)) {
+            if (!each.hasOnClickListeners()) continue;
+            EditModeTestScreen.assertShowsFocus(each);
+            buttons.add(((TextView) each).getText().toString());
+        }
+        assertEquals(buttons.toString(), List.of("Back", "Save report", "Copy details"), buttons.subList(0, 3));
+        assertTrue("no setting to open", buttons.size() > 3);
+    }
+
+    @Test @Config(sdk = 35) public void theButtonWithTheFocusStandsOut() throws Exception {
+        focusShows();
+    }
+
+    @Test @Config(sdk = 35, qualifiers = "w360dp-h780dp-night-mdpi") public void theButtonWithTheFocusStandsOutInTheDark()
+            throws Exception {
+        focusShows();
     }
 
     @Test public void aSettingThatMayAlreadyDoItOpensItsRow() throws Exception {

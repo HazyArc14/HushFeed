@@ -12,8 +12,11 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Instrumentation;
 import android.content.Intent;
 import android.graphics.Rect;
+import android.text.Layout;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -38,11 +41,13 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowAlertDialog;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -86,8 +91,7 @@ public class EditModeOutlinesTest {
     }
 
     private Map<Section, Rect> outlines() {
-        View view = bar();
-        SectionOutlines drawn = (SectionOutlines) ((ViewGroup) view.getParent()).getChildAt(0);
+        SectionOutlines drawn = (SectionOutlines) bar().getParent();
         Map<Section, Rect> outlines = new EnumMap<>(Section.class);
         for (Map.Entry<Section, FrameLayout> each : drawn.views.entrySet()) {
             Rect outline = at(each.getValue());
@@ -140,7 +144,7 @@ public class EditModeOutlinesTest {
     }
 
     @Test public void longNamesStayInsideTheirOutlines() {
-        for (String language : new String[] {"de", "ru", "bg", "ar", "zh-Hans"}) {
+        for (String language : new String[] {"de", "ru", "bg", "ar", "zh-hans"}) {
             Settings.HUSHFEED_LANGUAGE.save(language);
             show(MainActivity.class);
             tikTok.feed(360, 780);
@@ -149,6 +153,68 @@ public class EditModeOutlinesTest {
             EditModeWindow.shown().close();
             tikTok.close();
         }
+    }
+
+    @Test @Config(sdk = 35) @GraphicsMode(GraphicsMode.Mode.NATIVE) public void aNameShrinksBeforeItBreaksAWordOrLosesALine() {
+        for (float size : new float[] {1, 2}) {
+            RuntimeEnvironment.setFontScale(size);
+            for (String language : new String[] {"de", "tr", "ar"}) {
+                Settings.HUSHFEED_LANGUAGE.save(language);
+                show(MainActivity.class);
+                tikTok.feed(360, 780);
+                open();
+                for (FrameLayout outline : ((SectionOutlines) bar().getParent()).views.values()) {
+                    TextView name = (TextView) outline.getChildAt(0);
+                    Layout lines = name.getLayout();
+                    for (int i = 1; i < lines.getLineCount(); i++) {
+                        assertFalse(name.getText() + " at " + size, Character.isLetter(name.getText().charAt(lines.getLineStart(i) - 1)));
+                    }
+                    assertTrue(name.getText() + " at " + size,
+                            lines.getHeight() <= name.getHeight() - name.getPaddingTop() - name.getPaddingBottom());
+                }
+                EditModeWindow.shown().close();
+                tikTok.close();
+            }
+        }
+    }
+
+    /** The words on a button, or on the chip in an outline. */
+    private static String name(View stop) {
+        return ((TextView) (stop instanceof ViewGroup ? ((ViewGroup) stop).getChildAt(0) : stop)).getText().toString();
+    }
+
+    @Test public void aScreenReaderMeetsItAllInTheOrderItsOnTheScreen() {
+        show(MainActivity.class);
+        tikTok.feed(360, 780);
+        open();
+        ArrayList<View> order = new ArrayList<>();
+        window().addChildrenForAccessibility(order);
+        List<String> names = new ArrayList<>();
+        for (View stop : order) names.add(name(stop));
+        assertEquals(List.of("Top bar", "Edit mode", "More settings", "Done", "Video", "Video info", "Video actions", "Bottom bar"), names);
+    }
+
+    @Test public void aKeyboardGoesThroughAllOfItToo() {
+        new Instrumentation().setInTouchMode(false);
+        show(MainActivity.class);
+        tikTok.feed(360, 780);
+        open();
+        Set<String> stops = new LinkedHashSet<>();
+        for (int i = 0; i < 7; i++) {
+            stops.add(name(EditModeWindow.shown().getDialog().getCurrentFocus()));
+            EditModeTestScreen.press(KeyEvent.KEYCODE_TAB);
+        }
+        assertEquals(Set.of("Top bar", "More settings", "Done", "Video", "Video info", "Video actions", "Bottom bar"), stops);
+    }
+
+    @Test @Config(sdk = 35) @GraphicsMode(GraphicsMode.Mode.NATIVE) public void theOneWithTheFocusStandsOut() {
+        new Instrumentation().setInTouchMode(false);
+        show(MainActivity.class);
+        tikTok.feed(360, 780);
+        open();
+        List<View> stops = window().getFocusables(View.FOCUS_FORWARD);
+        assertEquals(FEED.size() + 2, stops.size());
+        for (View stop : stops) EditModeTestScreen.assertShowsFocus(stop);
     }
 
     @Test public void moreSettingsOpensThePagesWithNoPlaceOnTheScreen() {
