@@ -34,7 +34,7 @@ final class ElementPictures {
         Rect all = new Rect();
         for (Rect at : places.values()) all.union(at);
         if (all.isEmpty()) return;
-        ScreenPicture.copy(activity.getWindow(), all, copy -> {
+        ScreenPicture.copy(activity.getWindow(), all, copy -> EditMode.guard(() -> {
             Bitmap screen = copy != null ? copy : draw(activity.getWindow().getDecorView(), all);
             if (screen == null) return;
             Map<T, Bitmap> pictures = new HashMap<>();
@@ -44,7 +44,7 @@ final class ElementPictures {
                         screen, at.left - all.left, at.top - all.top, at.width(), at.height()));
             }
             reader.read(pictures);
-        });
+        }));
     }
 
     /** For Android 7 and older, which can't copy a window. */

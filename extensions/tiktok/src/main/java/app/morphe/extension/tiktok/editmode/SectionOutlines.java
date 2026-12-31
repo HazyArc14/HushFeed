@@ -92,7 +92,7 @@ final class SectionOutlines extends FrameLayout {
         view.setBackground(frame(context, LINE_DP));
         view.setForeground(SettingsUi.overlayAction(context, SettingsUi.RADIUS_OVERLAY));
         view.setFocusable(true);
-        view.setOnClickListener(tapped -> onOpen.open(section));
+        view.setOnClickListener(tapped -> EditMode.guard(() -> onOpen.open(section)));
         SettingsUi.markAsButton(view);
         TextView name = SettingsUi.text(context, EditScreens.title(context, section),
                 SettingsUi.TEXT_CAPTION, SettingsUi.OVERLAY_TEXT, Typeface.BOLD);

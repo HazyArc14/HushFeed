@@ -116,7 +116,7 @@ public final class EditModeWindow extends DialogFragment {
             @Override
             public void onBackPressed() {
                 if (sheet == null) super.onBackPressed();
-                else sheet.back();
+                else EditMode.guard(sheet::back);
             }
         };
         dialog.setTitle(L10n.t(getActivity(), "Edit mode"));
@@ -147,6 +147,18 @@ public final class EditModeWindow extends DialogFragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle state) {
         if (!getShowsDialog()) return null;
+        try {
+            return build();
+        } catch (Throwable ex) {
+            // On Android 7 and older an error in here would keep TikTok from using its fragments again.
+            Logger.printException(() -> "Could not build edit mode's window", ex);
+            setShowsDialog(false);
+            close();
+            return null;
+        }
+    }
+
+    private View build() {
         // Android 6 refuses a window that was touched any earlier.
         cover(getDialog().getWindow(), getActivity().getWindow());
         Context context = getDialog().getContext();
@@ -228,6 +240,8 @@ public final class EditModeWindow extends DialogFragment {
             mark();
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not outline the screen for edit mode", ex);
+            // There may be nothing to see and tap now, and the window still takes every touch.
+            if (sheet == null) close();
         }
     }
 
@@ -272,10 +286,10 @@ public final class EditModeWindow extends DialogFragment {
         SettingsUi.syncDarkMode(activity);
         moreSettings = new AlertDialog.Builder(activity)
                 .setTitle(L10n.t(activity, "More settings"))
-                .setItems(titles.toArray(new CharSequence[0]), (ignored, which) -> {
+                .setItems(titles.toArray(new CharSequence[0]), (ignored, which) -> EditMode.guard(() -> {
                     if (which < sections.size()) open(sections.get(which));
                     else TikTokActivityHook.openSettingsPage(pages.get(which - sections.size()).name());
-                })
+                }))
                 .setNegativeButton(L10n.t(activity, "Cancel"), null)
                 .show();
         SettingsUi.styleStandardAlertDialog(moreSettings);
@@ -299,10 +313,10 @@ public final class EditModeWindow extends DialogFragment {
     }
 
     private void closeSheet() {
-        if (sheet != null) {
-            sheet.release();
-            ((ViewGroup) getView()).removeView(sheet);
-        }
+        if (sheet != null) sheet.release();
+        // A lock can close edit mode while Save is still writing.
+        if (getView() == null) return;
+        if (sheet != null) ((ViewGroup) getView()).removeView(sheet);
         sheet = null;
         editing = null;
         marks.show(Collections.emptyList(), Collections.emptyList());
@@ -333,7 +347,7 @@ public final class EditModeWindow extends DialogFragment {
     public void onDestroy() {
         if (shown.get() == this) shown = new WeakReference<>(null);
         if (moreSettings != null) moreSettings.dismiss();
-        if (sheet != null) sheet.drop();
+        if (sheet != null) EditMode.guard(sheet::drop);
         super.onDestroy();
     }
 }

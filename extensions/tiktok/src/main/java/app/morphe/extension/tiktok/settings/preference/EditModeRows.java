@@ -25,6 +25,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.Setting;
+import app.morphe.extension.tiktok.editmode.EditMode;
 import app.morphe.extension.tiktok.editmode.EditSession;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.TikTokActivityHook;
@@ -111,7 +112,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         if (!left) return;
         left = false;
         pages.clear();
-        fill();
+        EditMode.guard(this::fill);
     }
 
     @Override
@@ -194,16 +195,17 @@ public final class EditModeRows extends TikTokPreferenceBinding {
                 saved = session.end();
             } catch (IOException | RuntimeException ex) {
                 Logger.printException(() -> "Could not save the changes from edit mode", ex);
+            } finally {
+                boolean all = saved;
+                Utils.runOnMainThread(() -> written(values, all, then));
             }
-            boolean all = saved;
-            Utils.runOnMainThread(() -> written(values, all, then));
         });
         if (!accepted) written(values, false, then);
     }
 
     private static void written(Map<Setting<?>, Object> values, boolean all, Written then) {
         settingImportInProgress = false;
-        if (all) for (Setting<?> setting : values.keySet()) refreshScreen(setting);
+        if (all) for (Setting<?> setting : values.keySet()) EditMode.guard(() -> refreshScreen(setting));
         then.done(all);
     }
 
@@ -335,7 +337,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         }
         Preference.OnPreferenceChangeListener own = row.getOnPreferenceChangeListener();
         if (own != null) listeners.put(row, own);
-        row.setOnPreferenceChangeListener((changed, value) -> onRowChanged(row, value));
+        row.setOnPreferenceChangeListener((changed, value) -> isTaken(() -> onRowChanged(row, value)));
         return row;
     }
 
@@ -347,7 +349,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         link.setSummary(row.getSummary());
         String key = row.getKey();
         link.setOnPreferenceClickListener(tapped -> {
-            openPage(page, key);
+            EditMode.guard(() -> openPage(page, key));
             return true;
         });
         return link;
@@ -355,8 +357,8 @@ public final class EditModeRows extends TikTokPreferenceBinding {
 
     /** Opens the settings at a row of {@code page}. The rows here are read again after it. */
     public void openPage(TikTokPreferenceFragment.Section page, String key) {
-        left = true;
         TikTokActivityHook.openSettingsRow(page.name(), key);
+        left = true;
     }
 
     private final SwitchListPreference.Boxes boxes = new SwitchListPreference.Boxes() {
@@ -367,22 +369,40 @@ public final class EditModeRows extends TikTokPreferenceBinding {
 
         @Override
         public boolean change(Map<Setting<?>, Object> changes) {
-            if (session == null) return false;
-            host.changing();
-            boolean saved = true;
-            for (Map.Entry<Setting<?>, Object> change : changes.entrySet()) {
-                BooleanSetting setting = (BooleanSetting) change.getKey();
-                boolean on = (Boolean) change.getValue();
-                if (!session.hold(setting, on, on && hides(setting))) {
-                    if (!setting.save(on)) saved = false;
-                    refreshScreen(setting);
-                }
-                host.changed(setting);
-            }
-            updateUIAvailability();
-            return saved;
+            return isTaken(() -> onBoxesChanged(changes));
         }
     };
+
+    private interface Change {
+        boolean make();
+    }
+
+    /** A change that breaks off isn't taken, and TikTok goes on under it. */
+    private static boolean isTaken(Change change) {
+        try {
+            return change.make();
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Could not change a setting in edit mode", ex);
+            return false;
+        }
+    }
+
+    private boolean onBoxesChanged(Map<Setting<?>, Object> changes) {
+        if (session == null) return false;
+        host.changing();
+        boolean saved = true;
+        for (Map.Entry<Setting<?>, Object> change : changes.entrySet()) {
+            BooleanSetting setting = (BooleanSetting) change.getKey();
+            boolean on = (Boolean) change.getValue();
+            if (!session.hold(setting, on, on && hides(setting))) {
+                if (!setting.save(on)) saved = false;
+                refreshScreen(setting);
+            }
+            host.changed(setting);
+        }
+        updateUIAvailability();
+        return saved;
+    }
 
     private boolean onRowChanged(Preference row, Object given) {
         if (session == null) return false;

@@ -53,7 +53,7 @@ final class EditModeBar extends LinearLayout {
         action.setPadding(side, 0, side, 0);
         action.setBackground(SettingsUi.overlayAction(context, SettingsUi.RADIUS_OVERLAY));
         action.setFocusable(true);
-        action.setOnClickListener(tapped -> onTap.run());
+        action.setOnClickListener(tapped -> EditMode.guard(onTap));
         SettingsUi.markAsButton(action);
         return action;
     }

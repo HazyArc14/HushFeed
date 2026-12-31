@@ -106,7 +106,7 @@ final class ReportPage extends LinearLayout {
             link.setCompoundDrawablesRelative(null, null, chevron, null);
             link.setBackground(SettingsUi.listRow(context, Color.TRANSPARENT));
             link.setFocusable(true);
-            link.setOnClickListener(tapped -> rows.openPage(row.page, row.key));
+            link.setOnClickListener(tapped -> EditMode.guard(() -> rows.openPage(row.page, row.key)));
             SettingsUi.markAsButton(link);
             add(link, LayoutParams.WRAP_CONTENT, 0);
         }

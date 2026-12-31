@@ -40,7 +40,7 @@ final class ElementTile extends LinearLayout {
         label.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_FULL);
         addView(label, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         setFocusable(true);
-        setOnClickListener(tapped -> onTap.run());
+        setOnClickListener(tapped -> EditMode.guard(onTap));
         SettingsUi.markAsButton(this);
         setPicked(false);
         setGray(false);

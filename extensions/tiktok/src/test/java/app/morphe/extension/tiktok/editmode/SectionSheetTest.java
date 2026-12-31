@@ -433,18 +433,40 @@ public class SectionSheetTest {
         open(Section.VIDEO_INFO);
         pick("Caption");
         tap(Settings.HIDE_FEED_CAPTION);
-        try (PreferenceCommitFailure failure = new PreferenceCommitFailure(keys -> keys.contains(Settings.HIDE_FEED_CAPTION.key), false)) {
-            button("Save").performClick();
-            settle();
+        for (boolean breaks : new boolean[] {false, true}) {
+            ShadowToast.reset();
+            try (PreferenceCommitFailure failure = new PreferenceCommitFailure(keys -> {
+                boolean fails = keys.contains(Settings.HIDE_FEED_CAPTION.key);
+                if (fails && breaks) throw new OutOfMemoryError("injected");
+                return fails;
+            }, false)) {
+                button("Save").performClick();
+                settle();
+            }
+            assertFalse(Setting.preferences.preferences.contains(Settings.HIDE_FEED_CAPTION.key));
+            assertNotNull(sheet());
+            assertEquals("Couldn't save the change. Try again.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Caption. Hidden when you save", tile("Caption").getContentDescription());
+            assertFalse("other settings save again", AbstractPreferenceFragment.settingImportInProgress);
         }
-        assertFalse(Settings.HIDE_FEED_CAPTION.savedValue());
-        assertNotNull(sheet());
-        assertEquals("Couldn't save the change. Try again.", ShadowToast.getTextOfLatestToast());
-        assertEquals("Caption. Hidden when you save", tile("Caption").getContentDescription());
         button("Save").performClick();
         settle();
         assertTrue(Settings.HIDE_FEED_CAPTION.savedValue());
         assertNull(sheet());
+    }
+
+    @Test public void aLockWhileItSavesDoesntStopTheSaveOrTheRestart() throws Exception {
+        List<Boolean> restarts = new ArrayList<>();
+        RestartPendingPreference.setRestarterForTests(context -> restarts.add(Settings.HIDE_FEED_SAVE_BUTTON.savedValue()));
+        open(Section.VIDEO_ACTIONS);
+        pick("Favorites");
+        tap(Settings.HIDE_FEED_SAVE_BUTTON);
+        button("Save and restart").performClick();
+        EditMode.close();
+        settle();
+        assertFalse(EditMode.isOpen());
+        assertEquals(List.of(true), restarts);
+        assertFalse(Setting.preferences.preferences.contains(EditRecovery.KEY));
     }
 
     private static String note(Setting<?> setting) {

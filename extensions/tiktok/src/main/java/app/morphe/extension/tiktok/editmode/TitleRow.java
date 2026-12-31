@@ -31,7 +31,7 @@ final class TitleRow extends LinearLayout {
         TextView action = SettingsUi.text(context, label, SettingsUi.TEXT_BODY, 0, Typeface.NORMAL);
         int side = SettingsUi.dp(context, 12);
         action.setPadding(side, 0, side, 0);
-        action.setOnClickListener(tapped -> onTap.run());
+        action.setOnClickListener(tapped -> EditMode.guard(onTap));
         SettingsUi.styleTextAction(action, primary);
         return action;
     }

@@ -60,6 +60,7 @@ public class EditModeRowsTest implements EditModeRows.Host {
     private ActivityController<MainActivity> owner;
     private EditModeRows rows;
     private EditSession session;
+    private boolean breaks;
 
     @Before public void openTheRows() throws Exception {
         EditModeTestScreen.withEveryPatch();
@@ -79,6 +80,7 @@ public class EditModeRowsTest implements EditModeRows.Host {
     }
 
     @Override public void changing() {
+        if (breaks) throw new IllegalStateException("broken");
     }
 
     @Override public void changed(Setting<?> setting) {
@@ -399,11 +401,32 @@ public class EditModeRowsTest implements EditModeRows.Host {
         assertNotNull(alarms.peekNextScheduledAlarm());
     }
 
-    @Test public void aDialogThatOutlastsEditModeChangesNothing() {
-        SettingsPageRows.Row like = null;
+    private SettingsPageRows.Row likeBox() {
         for (SettingsPageRows.Row row : rows.all()) {
-            if ("Like".equals(row.title) && "feed_right_column_hides".equals(row.key)) like = row;
+            if ("Like".equals(row.title) && "feed_right_column_hides".equals(row.key)) return row;
         }
+        throw new AssertionError("no box for the Like button");
+    }
+
+    @Test public void aChangeThatBreaksOffIsntMade() {
+        SettingsPageRows.Row like = likeBox();
+        show(Settings.HIDE_FEED_CAPTION, like.setting());
+        breaks = true;
+        tap(row(Settings.HIDE_FEED_CAPTION));
+        assertFalse(((TogglePreference) row(Settings.HIDE_FEED_CAPTION)).isChecked());
+
+        tap(rows.findPreference(like.key));
+        AlertDialog checklist = ShadowAlertDialog.getLatestAlertDialog();
+        Shadows.shadowOf(checklist).clickOnItem(0);
+        checklist.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        idle();
+        assertEquals("Couldn't save these choices. Try again.", ShadowToast.getTextOfLatestToast());
+        assertFalse(session.isChanged());
+        assertTrue(told.isEmpty());
+    }
+
+    @Test public void aDialogThatOutlastsEditModeChangesNothing() {
+        SettingsPageRows.Row like = likeBox();
         show(Settings.FEED_AUTHOR_TEXT_SIZE, like.setting());
         Preference size = row(Settings.FEED_AUTHOR_TEXT_SIZE), boxes = rows.findPreference(like.key);
         rows.getPreferenceScreen().onItemClick((ListView) rows.getView(), null, place(boxes), 0);

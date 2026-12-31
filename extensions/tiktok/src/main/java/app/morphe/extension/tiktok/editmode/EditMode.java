@@ -114,6 +114,15 @@ public final class EditMode {
         }
     }
 
+    /** Every tap and delayed step runs on TikTok's main thread, where nothing may escape. */
+    public static void guard(Runnable step) {
+        try {
+            step.run();
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Edit mode failed", ex);
+        }
+    }
+
     static void resetForTests() {
         openBefore = 0;
         close();

@@ -64,7 +64,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private final Map<Element, View> pictured = new EnumMap<>(Element.class);
     private final Map<Element, Bitmap> pictures = new EnumMap<>(Element.class);
     private final Set<Setting<?>> later = new HashSet<>();
-    private final Runnable readPictures = this::readPictures;
+    private final Runnable readPictures = () -> EditMode.guard(this::readPictures);
     private final TitleRow top;
     private final TextView save;
     private final LinearLayout head;
@@ -281,8 +281,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     /** Around each view of the picked element, but not over the outline of its section. */
     List<Rect> picked(@Nullable Rect outline) {
         List<Rect> places = picked == null || reported != null ? new ArrayList<>() : found.placesOf(picked);
-        Rect loose = reported == null ? null : ElementFinder.seenIn(reported.view, found.area);
-        if (loose != null) places.add(loose);
+        Rect alone = reported == null ? null : ElementFinder.seenIn(reported.view, found.area);
+        if (alone != null) places.add(alone);
         int line = SettingsUi.dp(getContext(), ElementMarks.WIDTH_DP);
         for (Rect at : places) {
             at.inset(-line, -line);
@@ -338,11 +338,15 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
 
     @Override
     public void changing() {
-        before = looks();
+        EditMode.guard(() -> before = looks());
     }
 
     @Override
     public void changed(Setting<?> setting) {
+        EditMode.guard(() -> showChange(setting));
+    }
+
+    private void showChange(Setting<?> setting) {
         later.remove(setting);
         save.setEnabled(session.isChanged());
         save.setText(saveLabel());
@@ -352,7 +356,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         if (session.waits(setting)) return;
         refreshScreen();
         Map<Element, ElementPictures.Look> was = before;
-        postDelayed(() -> checkShown(setting, was), SHOWN_MS);
+        postDelayed(() -> EditMode.guard(() -> checkShown(setting, was)), SHOWN_MS);
         readPicturesSoon(DRAWN_MS);
     }
 
@@ -428,8 +432,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         }
         saveQuestion = new AlertDialog.Builder(activity)
                 .setCustomTitle(SettingsUi.dialogTitle(activity, L10n.t(activity, "Save your changes?")))
-                .setPositiveButton(saveLabel(), (dialog, which) -> save())
-                .setNegativeButton(L10n.t(activity, "Discard"), (dialog, which) -> discard())
+                .setPositiveButton(saveLabel(), (dialog, which) -> EditMode.guard(this::save))
+                .setNegativeButton(L10n.t(activity, "Discard"), (dialog, which) -> EditMode.guard(this::discard))
                 .setNeutralButton(L10n.t(activity, "Keep editing"), null)
                 .show();
         SettingsUi.styleStandardAlertDialog(saveQuestion);

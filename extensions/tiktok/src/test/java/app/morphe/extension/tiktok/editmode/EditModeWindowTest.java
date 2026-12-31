@@ -16,10 +16,13 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Point;
+import android.graphics.Rect;
 import android.os.Build;
 import android.preference.Preference;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
@@ -163,6 +166,55 @@ public class EditModeWindowTest {
         assertFalse(dialog.isShowing());
         assertNotSame(screen, controller.get());
         assertNull(controller.get().getFragmentManager().findFragmentByTag(EditModeWindow.TAG));
+    }
+
+    @Test public void aScreenThatCantBeReadClosesIt() {
+        screen.addContentView(new View(screen) {
+            @Override public boolean getGlobalVisibleRect(Rect rect, Point offset) {
+                throw new IllegalStateException("unreadable");
+            }
+        }, new ViewGroup.LayoutParams(200, 200));
+        EditModeTestScreen.idle(50);
+        EditModeTestScreen.open(screen);
+        assertFalse("it would take every touch and show nothing", EditMode.isOpen());
+        assertNull(screen.getFragmentManager().findFragmentByTag(EditModeWindow.TAG));
+        assertFalse(screen.isFinishing());
+    }
+
+    /** A TikTok screen that's in the way of building edit mode's window. */
+    public static final class Refusing extends Activity {
+        private boolean refuses;
+
+        @Override public Window getWindow() {
+            for (StackTraceElement call : new Throwable().getStackTrace()) {
+                if (refuses && call.getMethodName().equals("onCreateView")) throw new IllegalStateException("refused");
+            }
+            return super.getWindow();
+        }
+    }
+
+    @Test public void aWindowThatCantBeBuiltLeavesNothingBehind() {
+        ActivityController<Refusing> controller = EditModeTestScreen.show(Refusing.class);
+        Refusing screen = controller.get();
+        screen.refuses = true;
+        EditModeTestScreen.open(screen);
+        assertFalse(EditMode.isOpen());
+        assertNull(screen.getFragmentManager().findFragmentByTag(EditModeWindow.TAG));
+        controller.pause().stop().restart().start().resume();
+        screen.refuses = false;
+        assertTrue("TikTok's fragments still work", EditModeTestScreen.open(screen));
+        assertTrue(EditModeWindow.shown().getDialog().isShowing());
+    }
+
+    @Test public void anErrorBehindATapDoesntReachTikTok() {
+        Runnable fails = () -> {
+            throw new IllegalStateException("broken");
+        };
+        assertTrue(new ElementTile(screen, "Like", fails).performClick());
+        assertTrue(TitleRow.action(screen, "Save", true, fails).performClick());
+        EditModeBar bar = new EditModeBar(screen, fails, fails);
+        assertTrue(withText(bar, "More settings").performClick());
+        assertTrue(withText(bar, "Done").performClick());
     }
 
     @Test public void theSettingsRowClosesTheSettingsAndOpensItOnTheScreenBehind() {
