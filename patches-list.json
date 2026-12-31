@@ -4675,6 +4675,55 @@
       ]
     },
     {
+      "name": "Edit mode",
+      "description": "Lets you change Hushfeed's settings on the screen they belong to. Hold two fingers on any TikTok screen for a second, tap a part of it, and its settings open beside it. On by default. Turn it off in Hushfeed settings > App.",
+      "category": "Interface",
+      "use": false,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.4.2"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "9041803e91bcb814b4b4399fb5c85a91640b755e5e8ba76813814bf4cf2ab5ba"
+          ],
+          "targets": [
+            {
+              "version": "48.4.2",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024804020,
+                "ARMEABI_V7A": 2024804020,
+                "X86": 2024804020,
+                "X86_64": 2024804020
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "edit_mode",
+          "title": "Default: edit mode",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Enable creator playlists",
       "description": "Lets you turn on TikTok's own playlists, so you can group your videos into playlists on your profile, for accounts TikTok hasn't offered them to yet. TikTok's servers may still refuse to save one. Starts off. Turn it on in Hushfeed settings > App.",
       "category": "Interaction",

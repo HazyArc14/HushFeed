@@ -4904,6 +4904,40 @@
   "notes": "PerformanceSwitches.framesToPrepare(int) takes an argument, so the call probe cannot read it. The effect (Fresco decoding 0 frames ahead) is only memory and shows in animated comment stickers and GIFs; there is no stable on-screen difference to test. The learned notes (2026-10-10, #130) record that an earlier version froze comment stickers; open a video with animated comment stickers by hand with the switch on and confirm they still animate."
  },
  {
+  "name": "Edit mode",
+  "category": "Interface",
+  "default": false,
+  "kind": "runtime",
+  "source": [
+   "patches/src/main/kotlin/app/morphe/patches/tiktok/misc/editmode/EditModePatch.kt",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditMode.java"
+  ],
+  "settings": [
+   {
+    "key": "edit_mode",
+    "default": true,
+    "type": "bool",
+    "row": "Edit mode",
+    "restart": false
+   }
+  ],
+  "surface": "other",
+  "checks": [
+   {
+    "id": "registered",
+    "what": "The patch applied: it registered itself with the build details.",
+    "steps": [
+     {
+      "probe": "report",
+      "expect": "registered_switches:[^\\n]*\\beditMode\\b"
+     }
+    ],
+    "auto": true
+   }
+  ],
+  "notes": "A two-finger hold can't be sent through the probe, so opening it is owed on a phone: hold two still fingers on the feed for a second, tap a section, change a size, then hide a button, see it gray, and Discard."
+ },
+ {
   "name": "Enable creator playlists",
   "category": "Interaction",
   "default": true,

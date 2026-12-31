@@ -7,6 +7,7 @@ Every Hushfeed release, newest first.
 ### Features
 
 * `My profile photo on this phone` takes an animated GIF or WebP now, and it moves on your phone (Android 9 and up, with animations turned on). Like a still one it's never uploaded, so everyone else still sees your real photo (Discussion #816).
+* A new optional patch, `Edit mode`, for changing Hushfeed's settings on the screen they belong to. Hold two fingers on any TikTok screen for a second, tap a part of it, and its settings open beside a live picture of it. What you hide turns gray until you save. The patch isn't picked by default, and its switch is in Hushfeed settings > App.
 
 ### Bug Fixes
 

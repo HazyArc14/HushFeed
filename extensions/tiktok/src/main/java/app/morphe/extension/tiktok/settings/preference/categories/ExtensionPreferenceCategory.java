@@ -91,6 +91,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
 
     public static boolean isAvailable() {
         return SettingsStatus.foldableSplitViewEnabled
+                || SettingsStatus.editModeEnabled
                 || SettingsStatus.amoledDarkModeEnabled
                 || SettingsStatus.accentPickEnabled
                 || SettingsStatus.lynxTextPickEnabled
@@ -190,8 +191,10 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
 
     @Override
     public void addPreferences(Context context) {
-        if (SettingsStatus.foldableSplitViewEnabled) {
+        if (SettingsStatus.foldableSplitViewEnabled || SettingsStatus.editModeEnabled) {
             addPreference(new SectionHeadingPreference(context, "Layout"));
+        }
+        if (SettingsStatus.foldableSplitViewEnabled) {
             addPreference(new TogglePreference(context, "Comments beside the video",
                     "Use the split layout on wider screens. Restart TikTok to apply this. If the old layout is still there, unfold again.", Settings.FOLDABLE_SPLIT_VIEW));
             addPreference(new app.morphe.extension.tiktok.settings.preference.NumberInputPreference(context,
@@ -216,6 +219,11 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                     @Override protected int clamp(int value) { return FoldableSplitView.panelShare(value); }
                 }.zeroMeans("TikTok's width"));
             }
+        }
+        if (SettingsStatus.editModeEnabled) {
+            addPreference(new TogglePreference(context, "Edit mode",
+                    "Press with two fingers for a second on any screen to change what's on it.",
+                    Settings.EDIT_MODE));
         }
         if (SettingsStatus.amoledDarkModeEnabled || SettingsStatus.accentPickEnabled
                 || SettingsStatus.lynxTextPickEnabled || SettingsStatus.reactionPickEnabled

@@ -25,6 +25,8 @@ public class SettingsStatus {
     public static void enableSplitPanelSide() { splitPanelSideEnabled = true; }
     public static boolean splitPanelWidthEnabled;
     public static void enableSplitPanelWidth() { splitPanelWidthEnabled = true; }
+    public static boolean editModeEnabled;
+    public static void enableEditMode() { editModeEnabled = true; }
     public static boolean subtitleToolsEnabled;
     public static void enableSubtitleTools() { subtitleToolsEnabled = true; }
     public static boolean captionsAvailableEnabled;

@@ -25,14 +25,14 @@ Hushfeed is a set of [Morphe](https://github.com/MorpheApp/morphe-manager) patch
 
 Most switches start off, so a freshly patched TikTok looks and works the way it ships until you turn something on. What changed in each version is in the [changelog](CHANGELOG.md).
 
-**[Add Hushfeed to Morphe](https://morphe.software/add-source?github=SysAdminDoc%2Fhushfeed)** | [Download the latest bundle](https://github.com/SysAdminDoc/hushfeed/releases/latest) | [Browse all 171 patches](#patches)
+**[Add Hushfeed to Morphe](https://morphe.software/add-source?github=SysAdminDoc%2Fhushfeed)** | [Download the latest bundle](https://github.com/SysAdminDoc/hushfeed/releases/latest) | [Browse all 172 patches](#patches)
 
 > [!IMPORTANT]
 > Hushfeed targets the global TikTok package, `com.zhiliaoapp.musically`, version [48.4.2](https://www.apkmirror.com/apk/tiktok-pte-ltd/tik-tok-including-musical-ly/tik-tok-including-musical-ly-48-4-2-release/). Patch that exact build, as the bundle or the APK ([step 1](#install) says which). See [Supported target](#supported-target) for the build details.
 
 Hushfeed v0.91.0 contains 171 patches for TikTok 48.4.2. New in this one: TikTok 48.4.2, a bottom bar you build by dragging buttons onto it, your own translation service for comments, calmer settings with two panes on wide screens, and a lot of fixes for reports about 0.90.0. It needs Morphe Manager 2.13.0 or newer.
 
-The main branch contains 171 patches, the same set as v0.91.0.
+The main branch contains 172 patches: the set in v0.91.0 plus `Edit mode`, which needs a bundle built from source.
 
 ## What it changes
 
@@ -128,13 +128,14 @@ Since v0.87.0 the settings use the look every Hush package shares, in dark and l
 
 ## Patches
 
-Simple mode in Morphe Manager selects 152 of the 171 patches for TikTok. Each row says what the patch does, whether its switch starts on or off, and where to find it. Morphe Manager shows the full description of each one. The other 19 stay out of the default selection, and you pick them in Expert mode:
+Simple mode in Morphe Manager selects 152 of the 172 patches for TikTok. Each row says what the patch does, whether its switch starts on or off, and where to find it. Morphe Manager shows the full description of each one. The other 20 stay out of the default selection, and you pick them in Expert mode:
 
 - Change app name, Custom launcher icon, Hide Play Store update offer and Look like the store app change the app's name, icon, signature or version code.
 - Accent color, Block P2P video relay, Remove content credential and card scanner assets, Remove creation tools, Remove LIVE extras, Remove unused language packs and Remove voice tools change TikTok's files while patching. Only a fresh patch takes that back.
 - Trust user certificates changes TikTok with no switch in front of it.
 - Feature Gate Recorder and Network request report only record what TikTok does, for research. Hide the risk control CAPTCHA sits on TikTok's account checks.
 - Region spoof changes the region TikTok sees on every read, sign-in included. Skip first-launch setup only helps when it's picked before TikTok's first start, so its switch starts on.
+- Edit mode takes a two-finger hold on every TikTok screen, so it's there for people who want it.
 
 | Patch | Description |
 |---|---|
@@ -180,6 +181,7 @@ Simple mode in Morphe Manager selects 152 of the 171 patches for TikTok. Each ro
 | `Double-tap controls` | Lets a double tap on a video do nothing, open its comments, copy the link, save the video, its sound or the frame on screen, name the song with Shazam, speed the video up, jump back or forward, or set a sleep timer instead of liking it, so you don't like videos by accident. Starts off. Pick an action in Hushfeed settings > Feed screen. |
 | `Downloads` | Saves videos and photos without TikTok's watermark, even when the creator turned downloads off. On by default. Turn it off in Hushfeed settings > Downloads. |
 | `Drop the animated image cache` | Lets you make TikTok decode animated stickers and GIFs one frame at a time as they play, instead of a few frames ahead, so they use a little less memory. Starts off. Turn it on in Hushfeed settings > App. |
+| `Edit mode` | Lets you change Hushfeed's settings on the screen they belong to. Hold two fingers on any TikTok screen for a second, tap a part of it, and its settings open beside it. On by default. Turn it off in Hushfeed settings > App. |
 | `Enable creator playlists` | Lets you turn on TikTok's own playlists, so you can group your videos into playlists on your profile, for accounts TikTok hasn't offered them to yet. Starts off. Turn it on in Hushfeed settings > App. |
 | `Enable voice comments` | Lets you turn on TikTok's voice comments, so you can record and post a spoken comment, for accounts that don't have them yet. Starts off. Turn it on in Hushfeed settings > Comments. |
 | `Expand activity list` | Shows the whole Activity and New followers lists in the Inbox, so you don't have to tap View all. Starts off. Turn it on in Hushfeed settings > Inbox. |

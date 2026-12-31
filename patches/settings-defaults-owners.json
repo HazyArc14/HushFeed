@@ -362,6 +362,9 @@
     "Drop the animated image cache": [
       "DROP_ANIMATED_IMAGE_CACHE"
     ],
+    "Edit mode": [
+      "EDIT_MODE"
+    ],
     "Enable creator playlists": [
       "CREATOR_PLAYLISTS"
     ],

@@ -129,6 +129,7 @@ public class Settings extends BaseSettings {
      */
     public static final IntegerSetting FOLDABLE_SPLIT_VIEW_PANEL_WIDTH = new IntegerSetting("foldable_split_view_panel_width", 0, true,
             Setting.parent(FOLDABLE_SPLIT_VIEW)).withRange(0, 65);
+    public static final BooleanSetting EDIT_MODE = new BooleanSetting("edit_mode", TRUE);
     public static final BooleanSetting DOWNLOAD_SUBTITLES = new BooleanSetting("download_subtitles", FALSE);
     // Each value below is read only while the switch above it is on, so its row greys with it
     // and says which switch to turn on, instead of taking a choice that does nothing.

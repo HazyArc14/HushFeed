@@ -362,6 +362,9 @@
     "Drop the animated image cache": [
       "drop_animated_image_cache"
     ],
+    "Edit mode": [
+      "edit_mode"
+    ],
     "Enable creator playlists": [
       "creator_playlists"
     ],
@@ -2852,6 +2855,12 @@
       "default": 5,
       "minimum": 0,
       "maximum": 60
+    },
+    "edit_mode": {
+      "field": "EDIT_MODE",
+      "key": "edit_mode",
+      "type": "boolean",
+      "default": true
     },
     "effect_phone_model": {
       "field": "EFFECT_PHONE_MODEL",
