@@ -429,7 +429,7 @@ public class SectionSheetTest {
     }
 
     /** What's under the sheet's title about a restart, or null. */
-    private static String restartFor() {
+    static String restartFor() {
         for (TextView text : all(sheet(), TextView.class)) {
             if (text.isShown() && text.getText().toString().startsWith("Restart needed for: ")) return text.getText().toString();
         }
@@ -998,6 +998,11 @@ public class SectionSheetTest {
         return stops;
     }
 
+    private static void goDownToTheTiles() {
+        for (int i = 0; i < 5 && !focused().equals("Username"); i++) EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_DOWN);
+        assertEquals("Username", focused());
+    }
+
     @Test public void escapeDoesWhatBackDoes() throws Exception {
         openWithTag("LIVE event");
         pick("Caption");
@@ -1055,8 +1060,8 @@ public class SectionSheetTest {
         assertEquals(down, up.subList(0, down.size()));
         assertEquals("Search this section", up.get(down.size()));
         assertTrue(up.toString(), List.of("Save", "Close").contains(up.get(down.size() + 1)));
-        EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_DOWN);
-        EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_DOWN);
+        assertTrue(up.toString(), up.get(down.size() + 2).startsWith("Settings"));
+        goDownToTheTiles();
         List<String> across = stops(KeyEvent.KEYCODE_DPAD_RIGHT);
         assertEquals(List.of("Username", "Date", "Caption", "Music", "Country", "Everything in this section", "LIVE event. No setting"),
                 across.subList(0, 7));
@@ -1068,8 +1073,7 @@ public class SectionSheetTest {
         // Only a list that was scrolled asks the strip again which tile gets the focus.
         stops(KeyEvent.KEYCODE_DPAD_DOWN);
         stops(KeyEvent.KEYCODE_DPAD_UP);
-        EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_DOWN);
-        EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_DOWN);
+        goDownToTheTiles();
         for (int i = 0; i < 4 && !focused().equals("Country"); i++) EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_RIGHT);
         assertEquals("Country", focused());
         assertFalse(tile("Country").isSelected());
@@ -1208,11 +1212,13 @@ public class SectionSheetTest {
         sheet().fit(window, new Rect(780, 300, 900, 600), 0);
         FrameLayout.LayoutParams place = (FrameLayout.LayoutParams) sheet().getLayoutParams();
         assertEquals(400, place.width);
-        assertEquals(Gravity.LEFT, place.gravity);
+        assertEquals(Gravity.LEFT, place.gravity & Gravity.HORIZONTAL_GRAVITY_MASK);
+        assertEquals(ViewGroup.LayoutParams.MATCH_PARENT, place.height);
         window.layout(0, 0, 360, 780);
         sheet().fit(window, new Rect(240, 300, 360, 600), 0);
         place = (FrameLayout.LayoutParams) sheet().getLayoutParams();
         assertEquals(ViewGroup.LayoutParams.MATCH_PARENT, place.width);
-        assertEquals(Gravity.BOTTOM, place.gravity);
+        assertEquals(ViewGroup.LayoutParams.WRAP_CONTENT, place.height);
+        assertEquals(Gravity.BOTTOM, place.gravity & Gravity.VERTICAL_GRAVITY_MASK);
     }
 }

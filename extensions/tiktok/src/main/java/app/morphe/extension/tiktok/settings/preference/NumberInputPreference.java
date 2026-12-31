@@ -262,6 +262,7 @@ public class NumberInputPreference extends EditTextPreference {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
+        EditModeRows.addPicture(this, dialogView);
         return dialogView;
     }
 

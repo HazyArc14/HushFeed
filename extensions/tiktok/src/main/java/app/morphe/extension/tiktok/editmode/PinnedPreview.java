@@ -13,6 +13,7 @@ import android.graphics.drawable.InsetDrawable;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -33,18 +34,19 @@ final class PinnedPreview extends FrameLayout {
     static final int HEIGHT_DP = 120;
     /** With less room than this there's nothing to make out, and none for a finger on the button. */
     private static final int LEAST_DP = 40;
-    private static final int GAP_DP = 8;
+    private static final int SIDE_DP = 16, GAP_DP = 8, STRIP_DP = 48;
 
     private final Picture picture;
     private final TextView name, compare;
     private int most = Integer.MAX_VALUE;
+    /** What a tap does while it's in the strip, where there's no room for the button. */
+    @Nullable private Runnable inStrip;
     /** What the picture is of, and what a screen reader says about it. */
     private String what = "", now = "";
 
     PinnedPreview(Context context) {
         super(context);
-        int side = SettingsUi.dp(context, 16), gap = SettingsUi.dp(context, GAP_DP);
-        setPadding(side, 0, side, gap);
+        int gap = SettingsUi.dp(context, GAP_DP);
         picture = new Picture(context);
         addView(picture);
         name = SettingsUi.text(context, "", SettingsUi.TEXT_BODY, SettingsUi.textPrimary(), Typeface.BOLD);
@@ -70,7 +72,22 @@ final class PinnedPreview extends FrameLayout {
         corner.bottomMargin = -gap;
         addView(compare, corner);
         setClipToPadding(false);
+        setInStrip(null);
         showName("", false);
+    }
+
+    /** In the row beside the buttons, where a tap does {@code onTap}, or with null over the settings again. */
+    void setInStrip(@Nullable Runnable onTap) {
+        inStrip = onTap;
+        int side = SettingsUi.dp(getContext(), SIDE_DP), gap = SettingsUi.dp(getContext(), GAP_DP);
+        if (onTap == null) setPadding(side, 0, side, gap);
+        else setPadding(0, gap / 2, 0, gap / 2);
+        setMost(onTap == null ? Integer.MAX_VALUE : SettingsUi.dp(getContext(), STRIP_DP));
+        showButton();
+    }
+
+    boolean isEmpty() {
+        return picture.getVisibility() == GONE && name.getVisibility() == GONE;
     }
 
     /** {@code what} has no place on the screen, or the screen can't be read. */
@@ -112,8 +129,12 @@ final class PinnedPreview extends FrameLayout {
 
     private void show(boolean hasPicture) {
         picture.setVisibility(hasPicture ? VISIBLE : GONE);
-        compare.setVisibility(hasPicture && picture.unchanged != null ? VISIBLE : GONE);
         name.setVisibility(hasPicture || name.length() == 0 ? GONE : VISIBLE);
+        showButton();
+    }
+
+    private void showButton() {
+        compare.setVisibility(picture.unchanged != null && inStrip == null ? VISIBLE : GONE);
     }
 
     /** The settings come first when there isn't room for the whole height. */
@@ -126,6 +147,8 @@ final class PinnedPreview extends FrameLayout {
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         int padding = getPaddingTop() + getPaddingBottom(), height = SettingsUi.dp(getContext(), HEIGHT_DP) + padding;
+        int most = this.most;
+        if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED) most = Math.min(most, MeasureSpec.getSize(heightSpec));
         if (picture.getVisibility() == VISIBLE) {
             super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(Math.min(height, Math.max(0, most)), MeasureSpec.EXACTLY));
         } else {
@@ -171,6 +194,9 @@ final class PinnedPreview extends FrameLayout {
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) showBefore(true);
             else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) showNow();
+            boolean tapped = action == MotionEvent.ACTION_UP
+                    && event.getEventTime() - event.getDownTime() < ViewConfiguration.getLongPressTimeout();
+            if (tapped && inStrip != null) inStrip.run();
             return true;
         }
 

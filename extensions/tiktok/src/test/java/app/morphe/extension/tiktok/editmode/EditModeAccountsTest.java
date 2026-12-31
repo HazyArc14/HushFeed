@@ -16,6 +16,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Rect;
 import android.preference.Preference;
 import android.view.View;
 import android.widget.TextView;
@@ -221,6 +222,31 @@ public class EditModeAccountsTest {
         settle();
         open(Section.VIDEO_INFO);
         assertNull(restart());
+    }
+
+    @Test public void thatStaysWhenTheSheetIsPulledDown() {
+        assertTrue(AccountProfiles.turnOn(context, ALPHA, "alpha"));
+        signIn(BRAVO);
+        open(Section.VIDEO_INFO);
+        Rect title = at(sheet().title());
+        EditModeTestScreen.Fingers fingers = new EditModeTestScreen.Fingers();
+        fingers.down(100, title.centerY());
+        for (int step = 20; step <= 700; step += 20) fingers.move(100, title.centerY() + step);
+        float sunk = sheet().getTop() + sheet().getTranslationY();
+        fingers.up(100, title.centerY() + 700);
+        EditModeTestScreen.idle(300);
+        assertEquals("it doesn't jump at the end", sheet().getTop(), sunk, 0);
+        all(sheet(), SheetHandle.class).get(0).performClick();
+        EditModeTestScreen.idle(300);
+        for (boolean down : new boolean[] {true, false}) {
+            all(sheet(), SheetHandle.class).get(0).performClick();
+            EditModeTestScreen.idle(300);
+            assertEquals(!down, rows().getView().isShown());
+            Rect strip = at(sheet()), restart = at(restart());
+            assertTrue(strip + " " + restart, restart().isShown() && restart.height() >= 48 && strip.contains(restart));
+            assertTrue("under Save and Close", at(button("Close")).bottom <= restart.top);
+            if (down) assertTrue(strip + "", strip.height() < 56 + 48 + 40);
+        }
     }
 
     @Test public void restartingForTheOtherAccountAsksAboutChangesFirst() throws Exception {

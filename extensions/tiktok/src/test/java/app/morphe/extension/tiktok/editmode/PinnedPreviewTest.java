@@ -253,13 +253,14 @@ public class PinnedPreviewTest {
         assertTrue("no empty box", at(preview()).height() < PinnedPreview.HEIGHT_DP / 2);
     }
 
-    @Test public void aScreenReaderMeetsItAfterTheTitleAndBeforeTheSettings() {
+    @Test public void aScreenReaderMeetsItAfterTheTitleAndBeforeTheTiles() {
         open(Section.VIDEO_INFO);
         pick("Caption");
         List<String> order = new ArrayList<>();
         read(sheet(), order);
         int title = order.indexOf("Video info"), picture = order.indexOf("Caption"), tile = order.lastIndexOf("Caption");
-        assertTrue(order.toString(), title == 0 && title < picture && picture < tile);
+        assertTrue(order.toString(), title == 1 && title < picture && picture < tile);
+        assertEquals("the handle is above it all", 0, order.indexOf("Settings"));
         assertTrue(order.toString(), picture < order.indexOf("Username") && tile < order.indexOf(titles().get(0)));
         tap(Settings.HIDE_FEED_CAPTION);
         order.clear();

@@ -11,6 +11,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Looper;
+import android.preference.DialogPreference;
 import android.preference.Preference;
 import android.view.View;
 import android.view.ViewGroup;
@@ -44,6 +45,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowToast;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -65,6 +67,7 @@ public class EditModeRowsTest implements EditModeRows.Host {
     private EditModeRows rows;
     private EditSession session;
     private boolean breaks;
+    private View picture;
 
     @Before public void openTheRows() throws Exception {
         EditModeTestScreen.withEveryPatch();
@@ -95,6 +98,10 @@ public class EditModeRowsTest implements EditModeRows.Host {
 
     @Override public String showsLater(Setting<?> setting) {
         return later.contains(setting) ? "Shows on the next video" : null;
+    }
+
+    @Override public View picture(Context context) {
+        return picture;
     }
 
     private void startOver() {
@@ -750,6 +757,27 @@ public class EditModeRowsTest implements EditModeRows.Host {
         assertEquals("Couldn't save these choices. Try again.", ShadowToast.getTextOfLatestToast());
         assertFalse(session.isChanged());
         assertTrue(told.isEmpty());
+    }
+
+    @Test public void onlyEditModesOwnDialogsGetThePicture() {
+        show(Settings.FEED_AUTHOR_TEXT_SIZE);
+        for (boolean has : new boolean[] {true, false}) {
+            picture = has ? new View(owner.get()) : null;
+            tap(row(Settings.FEED_AUTHOR_TEXT_SIZE));
+            AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+            assertTrue(dialog.isShowing());
+            if (has) assertSame(dialog.getWindow().getDecorView(), picture.getRootView());
+            dialog.dismiss();
+            idle();
+        }
+
+        picture = new View(owner.get());
+        for (DialogPreference row : new DialogPreference[] {
+                new NumberInputPreference(owner.get(), "Size", "", Settings.FEED_AUTHOR_TEXT_SIZE, ""),
+                new InputTextPreference(owner.get(), "Name", "", Settings.HIGHLIGHTED_COMMENTERS)}) {
+            assertNotNull(ReflectionHelpers.callInstanceMethod(row, "onCreateDialogView"));
+            assertNull("the settings pages have none", picture.getParent());
+        }
     }
 
     @Test public void aDialogThatOutlastsEditModeChangesNothing() {

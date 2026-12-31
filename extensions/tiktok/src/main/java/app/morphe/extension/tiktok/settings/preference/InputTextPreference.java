@@ -488,6 +488,7 @@ public class InputTextPreference extends EditTextPreference {
                     sample == null ? null : String.valueOf(sample.getText()));
         }
 
+        EditModeRows.addPicture(this, dialogView);
         return dialogView;
     }
 

@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.tiktok.editmode;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -20,6 +21,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -53,7 +55,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** The sheet of the section that's open: its elements, and the settings of the one that's picked. */
-final class SectionSheet extends LinearLayout implements EditModeRows.Host {
+final class SectionSheet extends LinearLayout implements EditModeRows.Host, SheetHandle.Sheet {
     private static final float MOST_OF_HEIGHT = 0.6f;
     /** From this width the sheet stands beside the section, as the settings' two panes do. */
     private static final int WIDE_DP = 600;
@@ -76,6 +78,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private final Map<Element, View> pictured = new EnumMap<>(Element.class);
     private final Set<Setting<?>> later = new HashSet<>();
     private final Runnable readPictures = () -> EditMode.guard(this::readPictures);
+    private final SheetHandle handle;
     private final TitleRow top;
     private final TextView save;
     /** Up while Save restarts TikTok, and says what for. */
@@ -112,7 +115,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private ElementFinder found;
     private Map<EditScreens.Section, Rect> placed;
     private Map<Element, ElementPictures.Look> before = Collections.emptyMap();
-    private int windowWidth, windowHeight, tallest;
+    private Rect bars = new Rect();
+    private int windowWidth, windowHeight, keyboard, tallest;
     private boolean beside, onLeft;
     @Nullable private AlertDialog saveQuestion;
     /** Something is being written, and the sheet closes after it. */
@@ -141,10 +145,14 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         for (SettingsPageRows.Row row : rows.all()) if (EditScreens.place(row) == section) settings.add(row);
 
         setOrientation(VERTICAL);
+        handle = new SheetHandle(this, this);
+        addView(handle);
         save = TitleRow.action(context, L10n.t(context, "Save"), true, this::save);
         save.setEnabled(false);
         top = TitleRow.inSheet(context, EditScreens.title(context, section),
                 save, TitleRow.action(context, L10n.t(context, "Close"), false, this::close));
+        // The handle has its own room above the title.
+        top.setPaddingRelative(top.getPaddingStart(), 0, top.getPaddingEnd(), 0);
         addView(top);
         int side = SettingsUi.dp(context, 16);
         restartFor = SettingsUi.text(context, "", SettingsUi.TEXT_LABEL, SettingsUi.textSecondary(), Typeface.NORMAL);
@@ -284,12 +292,25 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
 
     private void showPicture() {
         if (settings.isEmpty()) return;
+        showPicture(preview, session.isChanged() ? unchanged : null);
+        showParts();
+    }
+
+    private void showPicture(PinnedPreview in, @Nullable ElementPictures unchanged) {
         Rect frame = unreadable ? null : frame();
         boolean goes = isGoing(picked);
         // The section's own name is the sheet's title already.
-        if (frame == null) preview.showName(picked == null ? "" : SettingMatch.title(getContext(), picked), goes);
-        else preview.showPart(picked == null ? EditScreens.title(getContext(), section)
-                : SettingMatch.title(getContext(), picked), goes, screen, session.isChanged() ? unchanged : null, frame, going(at));
+        if (frame == null) in.showName(picked == null ? "" : SettingMatch.title(getContext(), picked), goes);
+        else in.showPart(picked == null ? EditScreens.title(getContext(), section)
+                : SettingMatch.title(getContext(), picked), goes, screen, unchanged, frame, going(at));
+    }
+
+    @Override
+    public View picture(Context context) {
+        if (unreadable || frame() == null) return null;
+        PinnedPreview picture = new PinnedPreview(context);
+        showPicture(picture, null);
+        return new DialogPicture(picture);
     }
 
     /** Around what's picked, wherever it was and is, so a change of its size or place shows. */
@@ -328,7 +349,9 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         report = new ReportPage(activity, getContext(), element, bitmap,
                 ElementReport.of(activity, element, section, found), matches(element), rows, this::back);
         addView(report);
-        showSettings(false);
+        showParts();
+        showAccount();
+        onChange.run();
         EditModeWindow.moveFocus(report, report.title());
     }
 
@@ -352,7 +375,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
 
     /** From a report or a search to all of the settings, and from there out of the sheet. */
     void back() {
-        if (report == null && isSearching()) {
+        if (report == null && !handle.isDown() && isSearching()) {
             search.clear();
             return;
         }
@@ -364,7 +387,9 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         removeView(report);
         report = null;
         reported = null;
-        showSettings(true);
+        showParts();
+        showAccount();
+        onChange.run();
         if (tile == null) EditModeWindow.moveFocus(this, title());
         else EditModeWindow.moveFocus(tile, tile);
     }
@@ -373,12 +398,44 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         return top.title;
     }
 
-    private void showSettings(boolean show) {
-        top.setVisibility(show ? VISIBLE : GONE);
-        preview.setVisibility(show ? VISIBLE : GONE);
-        rows.getView().setVisibility(show ? VISIBLE : GONE);
-        showAccount();
-        onChange.run();
+    /** A report covers all of the rest, and of that the strip has only the picture and the buttons. */
+    private void showParts() {
+        boolean strip = handle.isDown(), inTitle = strip && !preview.isEmpty();
+        if (inTitle != (preview.getParent() == top)) {
+            ((ViewGroup) preview.getParent()).removeView(preview);
+            top.setInstead(inTitle ? preview : null);
+            if (!inTitle) addView(preview, indexOfChild(otherAccount) + 1, generateDefaultLayoutParams());
+            preview.setInStrip(inTitle ? handle::performClick : null);
+        }
+        int shown = report == null ? VISIBLE : GONE;
+        handle.setVisibility(shown);
+        top.setVisibility(shown);
+        preview.setVisibility(shown);
+        rows.getView().setVisibility(strip ? GONE : shown);
+        restartFor.setVisibility(strip || !session.needsRestart() ? GONE : shown);
+    }
+
+    /** Down to the strip, which has nothing to type in, or back up. */
+    @Override
+    public void setDown(boolean down) {
+        InputMethodManager typing = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (down && typing != null) typing.hideSoftInputFromWindow(getWindowToken(), 0);
+        showParts();
+        settle();
+    }
+
+    @Override
+    public int way() {
+        int strip = top.getTop() + (preview.isEmpty() ? top.getHeight() : top.heightInstead());
+        if (otherAccount.getVisibility() == VISIBLE) {
+            strip += otherAccount.getHeight() + ((MarginLayoutParams) otherAccount.getLayoutParams()).bottomMargin;
+        }
+        return getHeight() - strip - barUnder();
+    }
+
+    /** What of the sheet's height is behind the navigation bar, which the keyboard covers. */
+    private int barUnder() {
+        return keyboard == 0 ? bars.bottom : 0;
     }
 
     private void showAccount() {
@@ -408,28 +465,49 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
             boolean endIsLeft = getResources().getConfiguration().getLayoutDirection() == LAYOUT_DIRECTION_RTL;
             int left = covered(outline, 0, panel), right = covered(outline, width - panel, width);
             onLeft = beside && (left == right ? endIsLeft : left < right);
-            setLayoutParams(beside ? new FrameLayout.LayoutParams(panel, ViewGroup.LayoutParams.MATCH_PARENT,
-                    onLeft ? Gravity.LEFT : Gravity.RIGHT) : new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+            setLayoutParams(new FrameLayout.LayoutParams(beside ? panel : ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | (onLeft ? Gravity.LEFT : Gravity.RIGHT)));
             GradientDrawable surface = SettingsUi.roundedSurface(getContext(), 0, false);
             surface.setColor(SettingsUi.background());
             float round = beside ? 0 : SettingsUi.dp(getContext(), SettingsUi.RADIUS_OVERLAY);
             surface.setCornerRadii(new float[] {round, round, round, round, 0, 0, 0, 0});
             setBackground(surface);
         }
-        Rect bars = SystemBarInsets.current(window);
-        setPadding(beside && !onLeft ? 0 : bars.left, beside ? bars.top : 0, onLeft ? 0 : bars.right, 0);
+        bars = SystemBarInsets.current(window);
+        this.keyboard = keyboard;
+        settle();
+    }
+
+    /** Clear of the bars and the keyboard. The strip is at the bottom of the side it's on. */
+    private void settle() {
+        boolean strip = handle.isDown(), tall = beside && !strip;
+        setPadding(beside && !onLeft ? 0 : bars.left, tall ? bars.top : 0, onLeft ? 0 : bars.right, strip ? barUnder() : 0);
         MarginLayoutParams place = (MarginLayoutParams) getLayoutParams();
-        if (place.bottomMargin == keyboard && place.topMargin == bars.top - getPaddingTop()) return;
+        int height = tall ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT;
+        int above = bars.top - getPaddingTop();
+        if (place.height == height && place.bottomMargin == keyboard && place.topMargin == above) return;
+        place.height = height;
         place.bottomMargin = keyboard;
-        place.topMargin = bars.top - getPaddingTop();
+        place.topMargin = above;
         setLayoutParams(place);
     }
 
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent event) {
+        return handle.pull(event, isAboveSettings(event));
+    }
+
     /** A tap between two rows stays here instead of reaching what's under the sheet. */
+    @SuppressLint("ClickableViewAccessibility") // The handle is a button for everyone who can't pull it.
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        handle.pull(event, isAboveSettings(event));
         return true;
+    }
+
+    /** Where the sheet can be pulled. A finger on the settings scrolls them. */
+    private boolean isAboveSettings(MotionEvent event) {
+        return report == null && (handle.isDown() || event.getY() < rows.getView().getTop());
     }
 
     /** A list lets go of the focus between a tile and a row, and it would end up on the buttons above. */
@@ -437,7 +515,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     protected boolean onRequestFocusInDescendants(int direction, Rect from) {
         // Only the search would take it from a finger, and nobody asked to type yet.
         if (isInTouchMode()) return false;
-        return report == null && rows.getView().requestFocus(direction, from)
+        return rows.getView().isShown() && rows.getView().requestFocus(direction, from)
                 || super.onRequestFocusInDescendants(direction, from);
     }
 
@@ -450,8 +528,12 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         int most = MeasureSpec.getSize(heightSpec);
         // A keyboard lifts the sheet, and only takes from it what the screen hasn't got.
         if (!beside) most = Math.min(most, (int) (windowHeight * MOST_OF_HEIGHT));
+        if (handle.isDown()) {
+            super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(most, MeasureSpec.AT_MOST));
+            return;
+        }
         int above = getPaddingTop();
-        for (View view : new View[] {top, restartFor, otherAccount}) {
+        for (View view : new View[] {handle, top, restartFor, otherAccount}) {
             if (view.getVisibility() == GONE) continue;
             measureChildWithMargins(view, widthSpec, 0, heightSpec, 0);
             above += view.getMeasuredHeight() + ((LayoutParams) view.getLayoutParams()).bottomMargin;
@@ -473,6 +555,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
+        handle.place();
         if (started) return;
         started = true;
         if (search == null || !hasTiles || isInTouchMode()) return;
@@ -615,7 +698,6 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         save.setEnabled(session.isChanged());
         save.setText(saveLabel());
         restartFor.setText(restarts(MOST_RESTARTS));
-        restartFor.setVisibility(session.needsRestart() ? VISIBLE : GONE);
         for (Map.Entry<Element, ElementTile> tile : tiles.entrySet()) tile.getValue().setGray(isGoing(tile.getKey()));
         preview.showNow();
         showPicture();

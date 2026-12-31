@@ -19,6 +19,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 
 import androidx.annotation.NonNull;
@@ -64,6 +65,10 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         /** When the last change to {@code setting} will show, or null if it does or nothing can say. */
         @Nullable
         String showsLater(Setting<?> setting);
+
+        /** What the settings are about, as the screen has it now, or null when there's no picture of it. */
+        @Nullable
+        View picture(Context context);
     }
 
     public interface Written {
@@ -513,7 +518,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         if (rows != null) return rows;
         rows = new HashMap<>();
         pages.put(page, rows);
-        Context context = new RowContext(getActivity());
+        Context context = new RowContext(this);
         PreferenceCategory category = SettingsPageIndex.createCategory(
                 context, getPreferenceManager().createPreferenceScreen(context), page);
         if (category != null) take(category, page, rows);
@@ -756,12 +761,24 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         return row.getKey() == null ? null : Setting.getSettingFromPath(row.getKey());
     }
 
+    /** Puts the picture under the title of a dialog that's typed in, which covers edit mode's own with the keyboard. */
+    static void addPicture(Preference row, LinearLayout dialog) {
+        if (!(row.getContext() instanceof RowContext)) return;
+        EditMode.guard(() -> {
+            Host host = ((RowContext) row.getContext()).rows.host;
+            View picture = host == null ? null : host.picture(dialog.getContext());
+            if (picture != null) dialog.addView(picture, 1);
+        });
+    }
+
     /** The settings pages' own look, without the theme and the inflater a TikTok screen brings. */
     private static final class RowContext extends ContextThemeWrapper {
+        final EditModeRows rows;
         private LayoutInflater inflater;
 
-        RowContext(Activity activity) {
-            super(activity, activity.getApplicationInfo().theme);
+        RowContext(EditModeRows rows) {
+            super(rows.getActivity(), rows.getActivity().getApplicationInfo().theme);
+            this.rows = rows;
         }
 
         @Override
