@@ -72,7 +72,7 @@ public class OtherScreensTest {
     private Set<Section> read() {
         EditModeTestScreen.idle(50);
         found = new ElementFinder(activity);
-        bounds = new SectionBounds(found.edges, found.rest, 52, 6, 48);
+        bounds = SectionBoundsTest.of(found);
         List<Rect> all = new ArrayList<>(bounds.outlines.values());
         all.add(bounds.bar);
         for (int i = 0; i < all.size(); i++) {
@@ -102,8 +102,8 @@ public class OtherScreensTest {
         tikTok.tabs(360, 780, "PROFILE");
         assertEquals(EnumSet.of(Section.BOTTOM_BAR, Section.PROFILE_HEADER, Section.PROFILE_VIDEOS), read());
         assertEquals(new Rect(0, found.area.top, 360, FakeTikTok.HEAD + 380), wanted(Section.PROFILE_HEADER));
-        assertEquals("The bar stays at the top", found.area.top, bounds.bar.top);
-        assertTrue(outline(Section.PROFILE_HEADER).contains(180, 300));
+        assertEquals("The bar goes under the photo, off the buttons at the top", FakeTikTok.HEAD + 96 + SectionBounds.GAP_DP, bounds.bar.top);
+        assertTrue("The outline goes around the part with the most in it", outline(Section.PROFILE_HEADER).contains(180, 120));
         assertTrue(outline(Section.PROFILE_VIDEOS).contains(180, 600));
         assertFalse("The tabs lie over the videos", outline(Section.PROFILE_VIDEOS).contains(180, 740));
         assertEquals(1, found.views.get(Element.PROFILE_VIEWS).size());
@@ -181,7 +181,7 @@ public class OtherScreensTest {
         assertEquals(EnumSet.of(Section.BOTTOM_BAR, Section.INBOX_TOP, Section.INBOX_STORIES, Section.INBOX_MESSAGES), read());
         assertEquals(FakeTikTok.HEAD, wanted(Section.INBOX_TOP).bottom);
         assertTrue(outline(Section.INBOX_STORIES).contains(180, 120));
-        assertTrue("The bar covers neither", bounds.bar.top >= FakeTikTok.HEAD + 110);
+        assertFalse("The bar covers none of it", SectionBoundsTest.touches(bounds.bar, found.elements.drawn()));
         assertTrue(outline(Section.INBOX_MESSAGES).contains(180, 600));
         assertTrue(found.views.containsKey(Element.ADD_PEOPLE) && found.views.containsKey(Element.INBOX_SEARCH));
         assertFalse(found.views.containsKey(Element.ACTIVITY_STATUS));

@@ -62,7 +62,7 @@ public class ElementReportTest {
     private String report(Section section, Set<Element> offered) {
         EditModeTestScreen.idle(50);
         ElementFinder found = new ElementFinder(tikTok.activity);
-        SectionBounds bounds = new SectionBounds(found.edges, found.rest, 48, SectionBounds.GAP_DP, SectionBounds.LEAST_DP);
+        SectionBounds bounds = SectionBoundsTest.of(found);
         found.elements.name(tikTok.activity, known);
         List<ScreenElement> elements = found.elements.besides(tikTok.activity, section, bounds.outlines, offered);
         assertEquals(1, elements.size());

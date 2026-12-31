@@ -93,12 +93,12 @@ public class EditModeOutlinesTest {
     private Map<Section, Rect> outlines() {
         SectionOutlines drawn = (SectionOutlines) bar().getParent();
         Map<Section, Rect> outlines = new EnumMap<>(Section.class);
-        for (Map.Entry<Section, FrameLayout> each : drawn.views.entrySet()) {
-            Rect outline = at(each.getValue());
+        for (Section section : drawn.views.keySet()) {
+            Rect outline = at(drawn.views.get(section));
             if (outline == null) continue;
-            TextView name = EditModeWindowTest.withText(each.getValue(), EditScreens.title(tikTok.activity, each.getKey()));
-            assertTrue(each.getKey() + " has its name inside", outline.contains(at(name)));
-            outlines.put(each.getKey(), outline);
+            assertTrue(section + " has its name on it", Rect.intersects(outline, at(drawn.names.get(section))));
+            assertEquals(EditScreens.title(tikTok.activity, section), drawn.names.get(section).getText().toString());
+            outlines.put(section, outline);
         }
         return outlines;
     }
@@ -163,8 +163,7 @@ public class EditModeOutlinesTest {
                 show(MainActivity.class);
                 tikTok.feed(360, 780);
                 open();
-                for (FrameLayout outline : ((SectionOutlines) bar().getParent()).views.values()) {
-                    TextView name = (TextView) outline.getChildAt(0);
+                for (TextView name : ((SectionOutlines) bar().getParent()).names.values()) {
                     Layout lines = name.getLayout();
                     for (int i = 1; i < lines.getLineCount(); i++) {
                         assertFalse(name.getText() + " at " + size, Character.isLetter(name.getText().charAt(lines.getLineStart(i) - 1)));

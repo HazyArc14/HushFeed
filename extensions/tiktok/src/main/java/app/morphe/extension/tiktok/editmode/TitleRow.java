@@ -52,16 +52,21 @@ final class TitleRow extends LinearLayout {
         addView(this.actions, new LayoutParams(0, LayoutParams.WRAP_CONTENT));
     }
 
-    @Override
-    protected void onMeasure(int widthSpec, int heightSpec) {
-        int any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+    /** What it takes for no line to break, with the actions {@code beside} the title or in a row under it. */
+    int widthOf(boolean beside) {
+        int any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), row = 0;
         title.measure(any, any);
-        int needed = title.getMeasuredWidth();
         for (int i = 0; i < actions.getChildCount(); i++) {
             actions.getChildAt(i).measure(any, any);
-            needed += actions.getChildAt(i).getMeasuredWidth();
+            row += actions.getChildAt(i).getMeasuredWidth();
         }
-        boolean beside = needed <= MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
+        return getPaddingLeft() + getPaddingRight()
+                + (beside ? title.getMeasuredWidth() + row : Math.max(title.getMeasuredWidth(), row));
+    }
+
+    @Override
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        boolean beside = widthOf(true) <= MeasureSpec.getSize(widthSpec);
         setOrientation(beside ? HORIZONTAL : VERTICAL);
         LayoutParams first = (LayoutParams) title.getLayoutParams();
         first.width = beside ? 0 : LayoutParams.MATCH_PARENT;

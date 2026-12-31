@@ -82,7 +82,7 @@ final class ElementFinder {
         comments = panel == null ? null : seenIn(panel, area);
         int least = dp(SectionBounds.LEAST_DP);
         beside = comments == null ? area
-                : SectionBounds.largestFree(area, Collections.singletonList(comments), 0, least);
+                : FreeSpace.largest(area, Collections.singletonList(comments), 0, least, Collections.emptyList());
         boolean room = beside != null && (comments == null || beside.width() >= least && beside.height() >= least);
         screen = room ? screen(beside) : null;
         if (screen == Screen.VIDEO) addVideo(parts, beside);
@@ -287,23 +287,32 @@ final class ElementFinder {
         }
         if (list != null) {
             Rect middle = seenIn(list, pane);
-            int above = pane.top, below = pane.bottom, slop = dp(SLOP_DP);
+            Rect above = new Rect(pane.left, pane.top, pane.right, pane.top);
+            Rect below = new Rect(pane.left, pane.bottom, pane.right, pane.bottom);
+            List<Rect> aboveList = new ArrayList<>(), belowList = new ArrayList<>();
             for (View leaf : leaves(Collections.singletonList(root), list)) {
                 Rect at = seenIn(leaf, pane);
                 if (at == null) continue;
-                if (at.bottom <= middle.top + slop) above = Math.max(above, at.bottom);
-                else if (at.top >= middle.bottom - slop) below = Math.min(below, at.top);
+                if (at.bottom <= middle.top + dp(SLOP_DP)) {
+                    above.bottom = Math.max(above.bottom, at.bottom);
+                    aboveList.add(at);
+                } else if (at.top >= middle.bottom - dp(SLOP_DP)) {
+                    below.top = Math.min(below.top, at.top);
+                    belowList.add(at);
+                }
             }
-            if (bottom != null && below < pane.bottom) {
-                edges.add(new SectionBounds.Part(bottom, pane, new Rect(pane.left, below, pane.right, pane.bottom)));
-            }
-            if (above > pane.top) {
-                // Under one as tall as a profile's, edit mode's own bar would be in the middle of the screen.
-                (above - pane.top > pane.height() / 4 ? rest : edges).add(
-                        new SectionBounds.Part(top, pane, new Rect(pane.left, pane.top, pane.right, above)));
-            }
+            if (bottom != null && !below.isEmpty()) addStrip(edges, bottom, pane, below, belowList);
+            // Edit mode's bar goes between the parts of one as tall as a profile's, and not under all of it.
+            boolean tall = above.height() > pane.height() / 4;
+            if (!above.isEmpty()) addStrip(tall ? rest : edges, top, pane, above, aboveList);
         }
         rest.add(new SectionBounds.Part(content, pane, null));
+    }
+
+    private static void addStrip(List<SectionBounds.Part> parts, Section section, Rect pane, Rect strip, List<Rect> elements) {
+        SectionBounds.Part part = new SectionBounds.Part(section, pane, strip);
+        part.elements.addAll(elements);
+        parts.add(part);
     }
 
     private void put(Element element, List<View> found) {
@@ -345,18 +354,14 @@ final class ElementFinder {
 
     /** @return what the section covers, which is nothing when none of {@code covered} is in sight */
     private Rect add(List<SectionBounds.Part> parts, Section section, Rect pane, List<View> covered) {
-        Rect wanted = new Rect();
+        SectionBounds.Part part = new SectionBounds.Part(section, pane, new Rect());
         for (View view : covered) {
             // An opened video's comment bar is laid out over the whole page, with the bar at its foot.
             Rect at = placeOf(view, pane);
-            if (at != null) wanted.union(at);
+            if (at != null) part.add(at, dp(SectionOutlines.WIDTH_DP));
         }
-        if (wanted.isEmpty()) return wanted;
-        // The outline goes around what it holds, not over its edge.
-        int line = dp(SectionOutlines.WIDTH_DP);
-        wanted.inset(-line, -line);
-        if (wanted.intersect(pane)) parts.add(new SectionBounds.Part(section, pane, wanted));
-        return wanted;
+        if (!part.elements.isEmpty()) parts.add(part);
+        return part.wanted;
     }
 
     /** The part of {@code view} in sight within {@code pane}, or null. */

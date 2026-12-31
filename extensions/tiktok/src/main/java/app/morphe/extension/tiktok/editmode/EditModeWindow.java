@@ -15,7 +15,6 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -55,7 +54,6 @@ public final class EditModeWindow extends DialogFragment {
     /** Light enough to judge a change by, and still dark enough for the outlines to read. */
     private static final float DIM = 0.35f;
 
-    private static final int BAR_SIDE_DP = 8;
     /** By then TalkBack has read what changed, and doesn't look for a place of its own any more. */
     private static final int READER_MS = 500;
     private static final String ROWS = "rows";
@@ -204,14 +202,12 @@ public final class EditModeWindow extends DialogFragment {
         Context context = getDialog().getContext();
         picker = new Picker(this, context, labels);
         layer = new TapLayer(context, picker::tap);
-        outlines = new SectionOutlines(context, section -> open(section, null));
+        bar = new EditModeBar(context, picker::turnOn, this::showMore, this::close);
+        outlines = new SectionOutlines(context, bar, section -> open(section, null));
         layer.addView(outlines);
         marks = new ElementMarks(context);
         layer.addView(marks);
         layer.addView(picker.control);
-        bar = new EditModeBar(context, picker::turnOn, this::showMore, this::close);
-        // Among the outlines, so a screen reader gets to it where it is on the screen.
-        outlines.addView(bar, new FrameLayout.LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
         FrameLayout screen = new FrameLayout(context);
         screen.addView(layer);
         screen.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
@@ -270,15 +266,12 @@ public final class EditModeWindow extends DialogFragment {
             }
             if (read) found = new ElementFinder(activity);
             boolean nothing = counts != null;
-            int width = found.area.width();
-            for (SectionBounds.Part part : found.rest) width = Math.min(width, part.pane.width());
             for (SectionBounds.Part part : found.all()) nothing = nothing && !counts.sections.containsKey(part.section);
             bar.showNotice(nothing);
-            int side = SettingsUi.dp(activity, BAR_SIDE_DP), height = bar.heightFor(width - 2 * side);
-            SectionBounds bounds = new SectionBounds(found.edges, found.rest, height,
-                    SettingsUi.dp(activity, SectionBounds.GAP_DP), SettingsUi.dp(activity, SectionBounds.LEAST_DP));
-            boolean room = !bounds.bar.isEmpty();
-            placed = room ? bounds.outlines : Collections.emptyMap();
+            SectionBounds bounds = new SectionBounds(found.edges, found.rest, found.elements.drawn(), outlines,
+                    activity.getResources().getDisplayMetrics().density,
+                    layer.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL);
+            placed = bounds.bar.isEmpty() ? Collections.emptyMap() : bounds.outlines;
             if (placed.containsKey(editing)) {
                 // Alone on the screen now, it makes room for the line around the picked element.
                 Rect open = placed.get(editing);
@@ -286,9 +279,8 @@ public final class EditModeWindow extends DialogFragment {
                 open.inset(-line, -line);
                 open.intersect(found.panes.get(editing));
             }
-            outlines.place(placed, editing);
-            Rect at = room ? bounds.bar : found.area;
-            SectionOutlines.move(bar, new Rect(at.left + side, at.top, at.right - side, at.top + height));
+            outlines.place(placed, bounds.names, editing);
+            outlines.placeBar(bounds.bar, found.area);
             bar.setVisibility(sheet == null ? View.VISIBLE : View.GONE);
             outlines.setVisibility(sheet == null && picker.isUp() ? View.GONE : View.VISIBLE);
             picker.place(sheet != null);

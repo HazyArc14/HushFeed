@@ -30,6 +30,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -171,7 +172,7 @@ final class ScreenElements {
     }
 
     @SuppressWarnings("deprecation")
-    private static boolean paints(View view) {
+    static boolean paints(View view) {
         Drawable background = view.getBackground();
         return background != null && !(background instanceof RippleDrawable)
                 && background.getOpacity() != PixelFormat.TRANSPARENT;
@@ -329,6 +330,18 @@ final class ScreenElements {
         return places;
     }
 
+    /** The same without the empty parts of a view, or of a button around it. */
+    List<Rect> drawn() {
+        Set<View> views = new LinkedHashSet<>();
+        for (ScreenElement element : all) {
+            if (paints(element.view)) views.add(element.view);
+            views.addAll(element.leaves);
+        }
+        List<Rect> drawn = new ArrayList<>();
+        for (View view : views) drawn.add(DrawnPart.of(view, seen.get(view).at));
+        return drawn;
+    }
+
     boolean showsVideoAt(int x, int y) {
         for (Rect at : video) if (at.contains(x, y)) return true;
         return false;
@@ -406,10 +419,23 @@ final class ScreenElements {
                 if (closest == null || away(sections.get(part), element.at) < away(sections.get(closest), element.at)) closest = part;
             }
             if (closest == null || away(sections.get(closest), element.at) > found.dp(BESIDE_DP)) continue;
+            int line = found.dp(SectionOutlines.WIDTH_DP);
             Rect grown = new Rect(element.at);
-            grown.inset(-found.dp(SectionOutlines.WIDTH_DP), -found.dp(SectionOutlines.WIDTH_DP));
+            grown.inset(-line, -line);
             grown.union(closest.wanted);
-            if (grown.intersect(closest.pane) && isFree(grown, closest, sections.keySet())) closest.wanted.set(grown);
+            if (grown.intersect(closest.pane) && isFree(grown, closest, sections.keySet())) closest.add(element.at, line);
+        }
+        for (SectionBounds.Part part : found.rest) if (part.section == Section.VIDEO) addLoose(part);
+    }
+
+    /** What's in no other section, but for what's too large for the outline to go around. */
+    private void addLoose(SectionBounds.Part video) {
+        for (ScreenElement element : all) {
+            boolean loose = element.at.width() * 2 <= video.pane.width() && element.at.height() * 2 <= video.pane.height();
+            for (SectionBounds.Part part : found.all()) {
+                if (part.wanted != null && Rect.intersects(part.wanted, element.at)) loose = false;
+            }
+            if (loose) video.elements.add(new Rect(element.at));
         }
     }
 

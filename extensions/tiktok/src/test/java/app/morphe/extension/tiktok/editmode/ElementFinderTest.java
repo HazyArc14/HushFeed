@@ -149,7 +149,7 @@ public class ElementFinderTest {
     }
 
     private static Map<Section, Rect> outlines(ElementFinder found) {
-        return new SectionBounds(found.edges, found.rest, 52, 6, 48).outlines;
+        return SectionBoundsTest.of(found).outlines;
     }
 
     @Test public void aShortListStillLeavesTheBoxAtTheFoot() {

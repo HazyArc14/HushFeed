@@ -9,6 +9,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.os.Build;
+import android.util.Size;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -22,12 +23,16 @@ import app.morphe.extension.tiktok.blockauthor.OverlayGlyphDrawable;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** The bar along the top of edit mode: its name, the picker, the settings with no place on the screen, and Done. */
 final class EditModeBar extends LinearLayout {
     private static final int ICON_INSET_DP = 4;
 
     /** Where the keyboard goes when the picker is turned off. */
     final View finger;
+    private final TitleRow row;
     private final TextView notice;
 
     EditModeBar(Context context, Runnable onPick, Runnable onMore, Runnable onDone) {
@@ -36,10 +41,11 @@ final class EditModeBar extends LinearLayout {
         setBackground(SettingsUi.overlayBanner(context));
         setPaddingRelative(SettingsUi.dp(context, 16), 0, SettingsUi.dp(context, 4), 0);
         finger = finger(context, false, onPick);
-        addView(new TitleRow(context, SettingsUi.text(context, L10n.t(context, "Edit mode"),
+        row = new TitleRow(context, SettingsUi.text(context, L10n.t(context, "Edit mode"),
                 SettingsUi.TEXT_TITLE, SettingsUi.OVERLAY_TEXT, Typeface.BOLD), finger,
                 action(context, L10n.t(context, "More settings"), onMore),
-                action(context, L10n.t(context, "Done"), onDone)));
+                action(context, L10n.t(context, "Done"), onDone));
+        addView(row);
         notice = SettingsUi.text(context, L10n.t(context, "Nothing here has a Hushfeed setting yet"),
                 SettingsUi.TEXT_BODY_SMALL, SettingsUi.OVERLAY_TEXT, Typeface.NORMAL);
         notice.setPaddingRelative(0, 0, SettingsUi.dp(context, 12), SettingsUi.dp(context, 12));
@@ -59,10 +65,18 @@ final class EditModeBar extends LinearLayout {
         return true;
     }
 
-    int heightFor(int width) {
-        measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-        return getMeasuredHeight();
+    /** All in one row if that fits, then with its name on top, each no wider than the words take. */
+    List<Size> sizes(int most) {
+        List<Size> sizes = new ArrayList<>();
+        for (boolean beside : new boolean[] {true, false}) {
+            int width = row.widthOf(beside) + getPaddingLeft() + getPaddingRight();
+            if (beside && width > most) continue;
+            width = Math.min(width, most);
+            measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            sizes.add(new Size(width, getMeasuredHeight()));
+        }
+        return sizes;
     }
 
     /** The picker's button, in a light box while it's on. */

@@ -57,7 +57,7 @@ public class ScreenElementsTest {
     private List<ScreenElement> find(Section section, Element... withoutSettings) {
         EditModeTestScreen.idle(50);
         ElementFinder found = new ElementFinder(tikTok.activity);
-        SectionBounds bounds = new SectionBounds(found.edges, found.rest, 48, SectionBounds.GAP_DP, SectionBounds.LEAST_DP);
+        SectionBounds bounds = SectionBoundsTest.of(found);
         Set<Element> offered = EnumSet.allOf(Element.class);
         offered.removeAll(Arrays.asList(withoutSettings));
         found.elements.name(tikTok.activity, Collections.emptyMap());
@@ -205,6 +205,38 @@ public class ScreenElementsTest {
         assertTrue(wanted(Section.TOP_BAR).contains(316, 86, 352, 122));
         tikTok.tag(cell, "Recap", 6, 100);
         assertEquals("the sticker beside it isn't one of the bar's", bottom, wanted(Section.TOP_BAR).bottom);
+    }
+
+    private List<Rect> drawn() {
+        EditModeTestScreen.idle(50);
+        return new ElementFinder(tikTok.activity).elements.drawn();
+    }
+
+    @Test public void onlyWhatShowsIsInTheWay() {
+        List<Rect> before = drawn();
+        add(new View(tikTok.activity), View.NO_ID, 0, 400, 360, 332).setBackgroundColor(0x80000000);
+        add(tappable(tikTok.box()), View.NO_ID, 20, 200, 200, 200);
+        assertEquals("a shade over the video, and a frame around nothing", before, drawn());
+
+        tikTok.autoScroll(316, 86);
+        assertTrue("its picture and not the frame", drawn().contains(new Rect(322, 92, 346, 116)));
+        add(tikTok.box(), View.NO_ID, 20, 150, 100, 40).setBackgroundColor(Color.BLACK);
+        assertTrue("a box that's painted", drawn().contains(new Rect(20, 150, 120, 190)));
+    }
+
+    private List<Rect> loose() {
+        EditModeTestScreen.idle(50);
+        for (SectionBounds.Part part : new ElementFinder(tikTok.activity).rest) if (part.section == Section.VIDEO) return part.elements;
+        throw new AssertionError();
+    }
+
+    @Test public void theVideoGoesAroundWhatsInNoOtherSection() {
+        assertEquals(Collections.emptyList(), loose());
+        tikTok.tag(cell, "Recap", 6, 140);
+        tikTok.tag(cell, "Playlist", 140, 600);
+        assertEquals("and not what's in the video's info", Collections.singletonList(new Rect(6, 140, 126, 168)), loose());
+        add(tappable(tikTok.picture()), View.NO_ID, 20, 250, 220, 100);
+        assertEquals("nor what's too wide to go around", 1, loose().size());
     }
 
     @Test public void aRowThatHoldsAnotherElementDoesntStandForIt() {

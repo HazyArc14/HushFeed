@@ -270,7 +270,7 @@ final class FakeTikTok implements AutoCloseable {
     /** As Hushfeed's own setting for it does. */
     void moveActionsToTheLeft(FrameLayout cell) {
         for (String button : new String[] {"AVATAR", "LIKE", "COMMENT", "FAVORITE", "SHARE", "MUSIC"}) {
-            cell.findViewById(feedId(button + "_BUTTON_IDS")).setTranslationX(-280);
+            cell.findViewById(feedId(button + "_BUTTON_IDS")).setTranslationX(80 - cell.getLayoutParams().width);
         }
         cell.findViewById(feedId("ANCHOR_IDS")).setTranslationX(76);
     }
