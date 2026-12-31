@@ -6,12 +6,14 @@ package app.morphe.extension.tiktok.editmode;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.Context;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.settings.AccountProfiles;
 import app.morphe.extension.shared.settings.HushfeedPause;
 import app.morphe.extension.tiktok.cleardisplay.RememberClearDisplayPatch;
 import app.morphe.extension.tiktok.privacy.AppLock;
@@ -115,6 +117,13 @@ public final class EditMode {
             if (window != null) window.close(false);
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not close edit mode", ex);
+        }
+    }
+
+    /** An account got its own settings, and they started as a copy of the ones in use. */
+    public static void onAccountSettingsCopied(Context context, String uid) {
+        for (String copy : new String[] {AccountProfiles.GLOBAL_COPY_NAME, AccountProfiles.COPY_PREFIX + uid}) {
+            guard(() -> EditRecovery.leaveOutOf(context.getSharedPreferences(copy, Context.MODE_PRIVATE)));
         }
     }
 

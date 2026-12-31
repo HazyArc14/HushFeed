@@ -11,6 +11,8 @@ package app.morphe.extension.shared.settings;
 import static app.morphe.extension.shared.StringRef.str;
 
 
+import android.content.SharedPreferences;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -572,13 +574,17 @@ public abstract class Setting<T> {
         var editor = preferences.preferences.edit();
         for (var entry : values.entrySet()) {
             Setting setting = entry.getKey();
-            Object next = entry.getValue();
-            setting.value = next;
-            if (setting.defaultValue.equals(next)) editor.remove(setting.key);
-            else if (next instanceof Boolean) editor.putBoolean(setting.key, (Boolean) next);
-            else editor.putString(setting.key, next instanceof Enum ? ((Enum) next).name() : next.toString());
+            setting.value = entry.getValue();
+            put(editor, setting, entry.getValue());
         }
         return editor.commit();
+    }
+
+    /** Puts {@code value} in {@code editor} the way settings are stored, where a default isn't. */
+    public static void put(SharedPreferences.Editor editor, Setting<?> setting, Object value) {
+        if (setting.defaultValue.equals(value)) editor.remove(setting.key);
+        else if (value instanceof Boolean) editor.putBoolean(setting.key, (Boolean) value);
+        else editor.putString(setting.key, value instanceof Enum ? ((Enum<?>) value).name() : value.toString());
     }
 
     /**

@@ -237,7 +237,7 @@ public class SectionSheetTest {
                 dialog.getWindow().getDecorView(), "Save your changes?") != null ? dialog : null;
     }
 
-    private static void answer(int button, String label) throws Exception {
+    static void answer(int button, String label) throws Exception {
         TextView answer = question().getButton(button);
         assertEquals(label, answer.getText().toString());
         answer.performClick();

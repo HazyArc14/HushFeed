@@ -15,6 +15,7 @@ import app.morphe.extension.shared.settings.AccountProfiles;
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
 import app.morphe.extension.tiktok.SignedInUser;
 import app.morphe.extension.tiktok.Utils;
+import app.morphe.extension.tiktok.editmode.EditMode;
 import app.morphe.extension.tiktok.settings.L10n;
 
 /**
@@ -70,6 +71,7 @@ public final class AccountSettingsPreference extends SwitchPreference {
             SettingsActionBanner.showNotice(context, L10n.t(context, FAILED));
             return false;
         }
+        if (on) EditMode.onAccountSettingsCopied(context, uid);
         // Off while this account's settings are live owes the restart that loads the shared ones.
         if (owes(context)) {
             TikTokPreferenceFragment.noteFileRestartPending(RESTART_KEY);

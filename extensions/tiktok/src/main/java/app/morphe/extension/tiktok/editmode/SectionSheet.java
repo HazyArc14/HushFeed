@@ -25,11 +25,13 @@ import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.Setting;
+import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
 import app.morphe.extension.tiktok.blockauthor.BlockAuthorOverlay;
 import app.morphe.extension.tiktok.editmode.SettingMatch.Element;
 import app.morphe.extension.tiktok.feed.VideoOverlayHider;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.SystemBarInsets;
+import app.morphe.extension.tiktok.settings.preference.AccountSettingsPreference;
 import app.morphe.extension.tiktok.settings.preference.EditModeRows;
 import app.morphe.extension.tiktok.settings.preference.RestartPendingPreference;
 import app.morphe.extension.tiktok.settings.preference.SettingsActionBanner;
@@ -69,6 +71,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private final Runnable readPictures = () -> EditMode.guard(this::readPictures);
     private final TitleRow top;
     private final TextView save;
+    /** Up while the settings that Save changes belong to another account than the one signed in. */
+    private final TextView otherAccount;
     private final PinnedPreview preview;
     private final LinearLayout head;
     private final TileStrip strip;
@@ -98,6 +102,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     @Nullable private AlertDialog saveQuestion;
     /** Something is being written, and the sheet closes after it. */
     private boolean busy;
+    /** TikTok starts again once the sheet is closed. */
+    private boolean restarting;
 
     /**
      * {@code start} is what the picker chose, or null from a section's outline. {@code onChange} runs
@@ -123,6 +129,13 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         top = TitleRow.inSheet(context, EditScreens.title(context, section),
                 save, TitleRow.action(context, L10n.t(context, "Close"), false, this::close));
         addView(top);
+        otherAccount = RestartPendingPreference.button(context, pressed -> EditMode.guard(this::restartForAccount));
+        otherAccount.setForeground(SettingsUi.focusRing(context, SettingsUi.RADIUS_SETTINGS_CARD));
+        otherAccount.setVisibility(GONE);
+        LayoutParams room = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        int side = SettingsUi.dp(context, 16);
+        room.setMargins(side, 0, side, SettingsUi.dp(context, 8));
+        addView(otherAccount, room);
         preview = new PinnedPreview(context);
         addView(preview);
 
@@ -145,6 +158,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         showTiles();
         addView(list, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         at = places();
+        showAccount();
         reportOnly = start != null && start.isReport();
         if (reportOnly) {
             openReport(start.element, start.picture);
@@ -300,7 +314,20 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         top.setVisibility(show ? VISIBLE : GONE);
         preview.setVisibility(show ? VISIBLE : GONE);
         rows.getView().setVisibility(show ? VISIBLE : GONE);
+        showAccount();
         onChange.run();
+    }
+
+    private void showAccount() {
+        AccountSettingsPreference.refreshOwed(activity);
+        boolean owed = AbstractPreferenceFragment.restartPending.contains(AccountSettingsPreference.RESTART_KEY);
+        if (owed) RestartPendingPreference.refresh(otherAccount);
+        otherAccount.setVisibility(owed && report == null ? VISIBLE : GONE);
+    }
+
+    private void restartForAccount() {
+        restarting = true;
+        close();
     }
 
     /** Along the bottom of a phone, or where there's room, on the side that covers less of the section. */
@@ -347,9 +374,14 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         int most = (int) (MeasureSpec.getSize(heightSpec) * (beside ? 1 : MOST_OF_HEIGHT));
-        measureChildWithMargins(top, widthSpec, 0, heightSpec, 0);
+        int above = getPaddingTop();
+        for (View view : new View[] {top, otherAccount}) {
+            if (view.getVisibility() == GONE) continue;
+            measureChildWithMargins(view, widthSpec, 0, heightSpec, 0);
+            above += view.getMeasuredHeight() + ((LayoutParams) view.getLayoutParams()).bottomMargin;
+        }
         // The settings keep half of the sheet, and what's above them shares the rest.
-        preview.setMost(most / 2 - getPaddingTop() - top.getMeasuredHeight());
+        preview.setMost(most / 2 - above);
         if (beside) {
             super.onMeasure(widthSpec, heightSpec);
             return;
@@ -431,7 +463,9 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     @Override
     protected void onWindowVisibilityChanged(int visibility) {
         super.onWindowVisibilityChanged(visibility);
-        if (visibility == VISIBLE && !reportOnly) readPicturesSoon(SHOWN_MS);
+        if (visibility != VISIBLE) return;
+        EditMode.guard(this::showAccount);
+        if (!reportOnly) readPicturesSoon(SHOWN_MS);
     }
 
     /** Changes that keep coming don't put off the reading that's due already. They get one after it. */
@@ -542,17 +576,14 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     }
 
     private String saveLabel() {
-        return session.needsRestart() ? L10n.t(getContext(), "Save and restart") : L10n.t(getContext(), "Save");
+        return restarting || session.needsRestart() ? L10n.t(getContext(), "Save and restart") : L10n.t(getContext(), "Save");
     }
 
     private void save() {
         if (busy) return;
         busy = true;
-        boolean needsRestart = session.needsRestart();
-        rows.save(all -> {
-            finish(all);
-            if (all && needsRestart) restart();
-        });
+        restarting |= session.needsRestart();
+        rows.save(this::finish);
     }
 
     private void restart() {
@@ -576,6 +607,9 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
                 .setPositiveButton(saveLabel(), (dialog, which) -> EditMode.guard(this::save))
                 .setNegativeButton(L10n.t(activity, "Discard"), (dialog, which) -> EditMode.guard(this::discard))
                 .setNeutralButton(L10n.t(activity, "Keep editing"), null)
+                .setOnDismissListener(gone -> {
+                    if (!busy) restarting = false;
+                })
                 .show();
         SettingsUi.styleStandardAlertDialog(saveQuestion);
     }
@@ -592,13 +626,16 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     }
 
     private void finish(boolean all) {
+        boolean restarts = restarting;
         busy = false;
+        restarting = false;
         if (!all) {
             SettingsActionBanner.showNotice(activity, L10n.t(activity, "Couldn't save the change. Try again."));
             return;
         }
         refreshScreen();
         onClosed.run();
+        if (restarts) restart();
     }
 
     /** Gives the list back, for the next sheet. */

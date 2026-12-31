@@ -56,18 +56,42 @@ final class EditRecovery {
             String noted = Setting.preferences.preferences.getString(KEY, null);
             // One that couldn't be removed would undo the user's later changes on every start.
             if (noted == null || !forget()) return;
-            Settings.EDIT_MODE.get(); // Loads every setting.
-            JSONObject values = new JSONObject(noted);
-            Map<Setting<?>, Object> before = new HashMap<>();
-            for (Iterator<String> keys = values.keys(); keys.hasNext(); ) {
-                String key = keys.next();
-                Setting<?> setting = Setting.getSettingFromPath(key);
-                Object value = setting == null ? null : FeedPresets.typed(setting, values.opt(key));
-                if (value != null) before.put(setting, value);
-            }
-            Setting.saveAll(before, true);
+            Setting.saveAll(read(noted), true);
         } catch (IOException | JSONException | RuntimeException ex) {
             Logger.printException(() -> "Could not put back what edit mode changed", ex);
         }
+    }
+
+    /**
+     * Puts the values from before in {@code copy}, if it was made of the settings with the changes that
+     * aren't saved yet. Those stay an edit of the settings in use, and of no others.
+     */
+    @SuppressLint("ApplySharedPref")
+    static void leaveOutOf(SharedPreferences copy) {
+        String noted = Setting.preferences.preferences.getString(KEY, null);
+        if (noted == null || !noted.equals(copy.getString(KEY, null))) return;
+        try {
+            SharedPreferences.Editor editor = copy.edit().remove(KEY);
+            for (Map.Entry<Setting<?>, Object> each : read(noted).entrySet()) {
+                Setting.put(editor, each.getKey(), each.getValue());
+            }
+            // With the note still in it, the start that loads it puts them back.
+            if (!editor.commit()) Logger.printException(() -> "Could not take edit mode's changes out of a copy");
+        } catch (JSONException | RuntimeException ex) {
+            Logger.printException(() -> "Could not take edit mode's changes out of a copy", ex);
+        }
+    }
+
+    private static Map<Setting<?>, Object> read(String noted) throws JSONException {
+        Settings.EDIT_MODE.get(); // Loads every setting.
+        JSONObject values = new JSONObject(noted);
+        Map<Setting<?>, Object> before = new HashMap<>();
+        for (Iterator<String> keys = values.keys(); keys.hasNext(); ) {
+            String key = keys.next();
+            Setting<?> setting = Setting.getSettingFromPath(key);
+            Object value = setting == null ? null : FeedPresets.typed(setting, values.opt(key));
+            if (value != null) before.put(setting, value);
+        }
+        return before;
     }
 }
