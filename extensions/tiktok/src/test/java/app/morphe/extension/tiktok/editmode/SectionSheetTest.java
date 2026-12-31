@@ -592,6 +592,7 @@ public class SectionSheetTest {
         assertEquals(next, later(PLAYBACK, "Landscape", "Full screen button on vertical videos"));
         assertNull("this isn't about the button", later(PLAYBACK, "Landscape", "Keep the next videos in full screen"));
         assertNull("only a hold shows it", later(PLAYBACK, "Speed", "Speed while you hold the video"));
+        assertNull("a gesture never shows", later(INTERFACE, "Gestures", "Confirm before liking"));
         assertNull(later(DOWNLOADS, "Video", "Video download quality"));
         assertNull("no video brings it", later(INTERFACE, "Clear display", "Pill corners"));
         assertNull(later(INTERFACE, "Captions", "Caption height in Clear display"));

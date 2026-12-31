@@ -99,6 +99,53 @@ public class EditScreensTest {
         assertPlaced(Section.LIVE_ROOM, row(PLAYBACK, "Staying on a video", "Pinch to zoom in LIVEs"));
     }
 
+    @Test public void whatAsksBeforeOrCountsLikesAndFollowsIsBesideTheirButtons() {
+        assertPlaced(Section.VIDEO_ACTIONS, row(INTERFACE, "Gestures", "Confirm before liking"), Element.LIKE);
+        assertPlaced(Section.VIDEO_ACTIONS, row(INTERFACE, "Gestures", "Confirm before following"), Element.AVATAR);
+        assertPlaced(Section.VIDEO_ACTIONS, row(INTERFACE, "Gestures", "Count my likes and follows"),
+                Element.LIKE, Element.AVATAR);
+        assertPlaced(Section.VIDEO_ACTIONS, row(INTERFACE, "Gestures", "Hourly like limit"), Element.LIKE);
+        assertPlaced(Section.VIDEO_ACTIONS, row(INTERFACE, "Gestures", "Daily follow limit"), Element.AVATAR);
+        assertPlaced(Section.VIDEO_ACTIONS, row(INTERFACE, "Gestures", "Keep long press from quick sharing"), Element.SHARE);
+        assertPlaced(Section.VIDEO_ACTIONS, row(INTERFACE, "Gestures", "Keep long press from reposting"), Element.LIKE);
+        assertPlaced(Section.VIDEO_ACTIONS, row(INTERFACE, "Around the video", "Hide the Report button on videos"));
+        assertPlaced(Section.COMMENT_LIST, row(INTERFACE, "Gestures", "Confirm before liking a comment"), Element.COMMENT_LIKE);
+        assertPlaced(Section.COMMENT_BOX, row(INTERFACE, "Gestures", "Daily comment limit"));
+        assertPlaced(Section.VIDEO, row(INTERFACE, "Gestures", "Confirm before liking a story"));
+        assertPlaced(Section.VIDEO, row(INTERFACE, "Popups", "Hide the share prompt after a like"));
+        assertPlaced(Section.TOP_BAR, row(INTERFACE, "Around the video", "Hide the LIVE row on Following"), Element.FOLLOWING_ROW);
+    }
+
+    @Test public void aSettingIsWhereItsTitleSaysAndNotWhereItsPageIs() {
+        assertPlaced(Section.VIDEO_INFO, row(INTERFACE, "Clear display", "Keep the caption in sight"), Element.CAPTION);
+        assertPlaced(Section.VIDEO_INFO, row(COMMENTS, "Reading", "Don't auto translate videos"));
+        assertPlaced(Section.VIDEO, row(INTERFACE, "Around the video", "Hide the event badge"));
+        assertPlaced(Section.PROFILE_HEADER, row(DOWNLOADS, "Video", "Export button on Followers and Following"));
+        assertPlaced(Section.PROFILE_HEADER, row(DOWNLOADS, "Video", "Accounts in a list export"));
+        assertPlaced(Section.PROFILE_VIDEOS, row(DOWNLOADS, "Video", "Whole profile video quality"));
+        assertPlaced(Section.PROFILE_VIDEOS, row(DOWNLOADS, "Video", "Pick posts to save from grids and playlists"));
+        assertPlaced(Section.PROFILE_HEADER, row(INBOX, "Rows", "Keep suggestions on profiles"));
+        assertPlaced(Section.INBOX_MESSAGES, row(INBOX, "Rows", "Hide suggested accounts"));
+        assertPlaced(Section.BOTTOM_BAR, row(INBOX, "", "Leave out of the Inbox badge"), Element.INBOX_TAB);
+        assertPlaced(Section.INBOX_TOP, row(INBOX, "Activity status", "Keep an activity log"), Element.ACTIVITY_STATUS);
+        assertPlaced(Section.CHAT_MESSAGES, row(INBOX, "", "Received message translation"));
+        assertPlaced(Section.CHAT_BOX, row(INBOX, "", "DM translation preview"));
+        assertPlaced(Section.CHAT_MESSAGES, row(INBOX, "Unsent messages", "Mark with a bin instead"));
+        assertPlaced(Section.LIVE_ROOM, row(BEHAVIOR, "Search", "Show search in LIVE"));
+        assertPlaced(Section.LIVE_ROOM, row(BEHAVIOR, "System", "Hide the status bar in LIVE rooms"));
+        assertPlaced(Section.LIVE_ROOM, row(BEHAVIOR, "System", "Show a LIVE under the status bar"));
+        assertNull("this one is about a LIVE of your own",
+                EditScreens.place(row(BEHAVIOR, "System", "Keep your LIVE's quality up")));
+        assertPlaced(Section.PROFILE_HEADER, row(DOWNLOADS, "Long press", "Save a profile picture on a long press"),
+                Element.PROFILE_PHOTO);
+        assertPlaced(Section.PROFILE_HEADER, row(DOWNLOADS, "Long press", "Show the picture before saving"),
+                Element.PROFILE_PHOTO);
+        assertPlaced(Section.VIDEO, row(DOWNLOADS, "Long press", "Save a story on a long press"));
+        assertPlaced(Section.CHAT_MESSAGES, row(DOWNLOADS, "Photos and stickers", "Save box for chat stickers"));
+        assertNull(EditScreens.place(row(DOWNLOADS, "Photos and stickers", "Animated sticker format")));
+        assertPlaced(Section.LIVE_ROOM, row(PLAYBACK, "Staying on a video", "The small window's button opens"));
+    }
+
     @Test public void aNewRowIsPlacedByItsHeadingAndMatchedByItsTitle() {
         assertPlaced(Section.VIDEO_ACTIONS, row(INTERFACE, "Right column", "Shrink the Like button"), Element.LIKE);
         assertPlaced(Section.VIDEO_ACTIONS, row(INTERFACE, "Right column", "Something else entirely"));

@@ -19,11 +19,11 @@ import java.util.Locale;
  */
 final class SettingMatch {
     enum Element {
-        AVATAR(EditScreens.Section.VIDEO_ACTIONS, "avatar", "follow", "ring", "rings"),
-        LIKE(EditScreens.Section.VIDEO_ACTIONS, "like"),
+        AVATAR(EditScreens.Section.VIDEO_ACTIONS, "avatar", "follow", "following", "follows", "ring", "rings"),
+        LIKE(EditScreens.Section.VIDEO_ACTIONS, "like", "likes", "liking", "reposting"),
         COMMENT(EditScreens.Section.VIDEO_ACTIONS, "comments", "comment"),
         FAVORITES(EditScreens.Section.VIDEO_ACTIONS, "favorites", "save", "saves", "collection", "collections"),
-        SHARE(EditScreens.Section.VIDEO_ACTIONS, "share"),
+        SHARE(EditScreens.Section.VIDEO_ACTIONS, "share", "sharing"),
         DISC(EditScreens.Section.VIDEO_ACTIONS, "disc"),
         COUNTS(EditScreens.Section.VIDEO_ACTIONS, "counts"),
         TAKO(EditScreens.Section.VIDEO_ACTIONS, "tako"),
@@ -65,7 +65,7 @@ final class SettingMatch {
         COMMENT_DISLIKE(EditScreens.Section.COMMENT_LIST, "thumbs down"),
         COMMENT_REPLIES(EditScreens.Section.COMMENT_LIST, "replies", "reply"),
 
-        PROFILE_PHOTO(EditScreens.Section.PROFILE_HEADER, "profile photo", "change photo", "rings"),
+        PROFILE_PHOTO(EditScreens.Section.PROFILE_HEADER, "profile photo", "change photo", "a profile picture", "the picture", "rings"),
         PROFILE_COUNTS(EditScreens.Section.PROFILE_HEADER, "counts", "count", "followers tab", "following tab"),
         PROFILE_BIO(EditScreens.Section.PROFILE_HEADER, "bio", "bios"),
         PROFILE_TABS(EditScreens.Section.PROFILE_HEADER, "profile tabs", "tabs", "favorites tab"),
@@ -126,7 +126,7 @@ final class SettingMatch {
         EditScreens.Section section = EditScreens.place(row);
         boolean video = section == EditScreens.Section.VIDEO;
         if (!video && section != EditScreens.Section.VIDEO_INFO && section != EditScreens.Section.VIDEO_ACTIONS
-                || names(row.heading + " " + row.title, "clear display")) return null;
+                || names(row.heading + " " + row.title, "clear display", "gestures")) return null;
         // TikTok draws these as the video runs, and it stands still under edit mode.
         if (video && (names(row.heading, "captions") || names(row.title, "progress bar", "the time"))) {
             return L10n.t(context, "Shows when the video plays");
