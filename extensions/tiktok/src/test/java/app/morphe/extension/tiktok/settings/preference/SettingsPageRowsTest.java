@@ -17,9 +17,9 @@ import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.SettingsRegistryRule;
+import app.morphe.extension.tiktok.editmode.EditModeTestScreen;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
-import app.morphe.extension.tiktok.settings.SettingsStatus;
 
 import org.junit.After;
 import org.junit.Before;
@@ -32,10 +32,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -46,32 +43,31 @@ import java.util.Map;
 public class SettingsPageRowsTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
     @Rule public final SettingsRegistryRule settingsRegistry = new SettingsRegistryRule();
-    private final Map<Field, Boolean> patches = new LinkedHashMap<>();
     private ActivityController<Host> owner;
     private Host activity;
 
     public static class Host extends PreferenceActivity { }
 
     @Before public void openAScreenWithEveryPatch() throws Exception {
-        for (Field field : SettingsStatus.class.getDeclaredFields()) {
-            if (field.getType() != boolean.class || !Modifier.isStatic(field.getModifiers())) continue;
-            field.setAccessible(true);
-            patches.put(field, field.getBoolean(null));
-            field.setBoolean(null, true);
-        }
+        EditModeTestScreen.withEveryPatch();
         owner = Robolectric.buildActivity(Host.class).setup();
         activity = owner.get();
         Utils.setContext(activity);
     }
 
-    @After public void restore() throws Exception {
+    @After public void restore() {
         owner.close();
-        for (Map.Entry<Field, Boolean> patch : patches.entrySet()) patch.getKey().setBoolean(null, patch.getValue());
+        EditModeTestScreen.reset();
+    }
+
+    private List<SettingsPageRows.Row> read() {
+        SettingsPageRows.resetForTests();
+        return SettingsPageRows.all(activity.getPreferenceManager(), activity);
     }
 
     private List<String> titles() {
         List<String> titles = new ArrayList<>();
-        for (SettingsPageRows.Row row : SettingsPageRows.read(activity.getPreferenceManager(), activity)) {
+        for (SettingsPageRows.Row row : read()) {
             titles.add(row.page + " > " + row.heading + " > " + row.title);
         }
         return titles;

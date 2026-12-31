@@ -571,6 +571,7 @@ Bold,Bold
 Bold italic,Bold italic
 Bold without serifs,Bold without serifs
 Both,Both
+Bottom bar,Bottom bar
 Bottom bar appearance,Bottom bar appearance
 Bottom bar height,Bottom bar height
 Bottom bar icons,Bottom bar icons
@@ -622,6 +623,7 @@ Changed so far: %1$d,Changed so far: %1$d
 Changes in Hushfeed %1$s,Changes in Hushfeed %1$s
 Changes to %1$s at %2$s,Changes to %1$s at %2$s
 Chat is off while you watch unseen.,Chat is off while you watch unseen.
+Chat messages,Chat messages
 "Check actions to hide them. Press and hold one to drag it to a new place, or use the arrows.","Check actions to hide them. Press and hold one to drag it to a new place, or use the arrows."
 Check for Hushfeed updates,Check for Hushfeed updates
 Check for already-saved videos,Check for already-saved videos
@@ -705,6 +707,7 @@ Colors and language,Colors and language
 "Colors the text drawn on the card itself. Automatic picks white or black, whichever stands out from the card.","Colors the text drawn on the card itself. Automatic picks white or black, whichever stands out from the card."
 Colors these settings and Hushfeed's own pop-ups.,Colors these settings and Hushfeed's own pop-ups.
 "Comma separated names exactly as the row under a profile's bio shows them, such as TikTok Studio or Your orders. Restart TikTok to apply this.","Comma separated names exactly as the row under a profile's bio shows them, such as TikTok Studio or Your orders. Restart TikTok to apply this."
+Comment box,Comment box
 Comment export failed,Comment export failed
 Comment font,Comment font
 Comment media filename,Comment media filename
@@ -719,6 +722,7 @@ Comment translation languages,Comment translation languages
 Comments,Comments
 Comments aren't available for this video,Comments aren't available for this video
 Comments beside the video,Comments beside the video
+Comments header,Comments header
 Comments range,Comments range
 Comments removed: %1$d,Comments removed: %1$d
 Comments removed: %1$d of %2$d,Comments removed: %1$d of %2$d
@@ -2050,6 +2054,7 @@ Medium,Medium
 Mentions,Mentions
 Menu on a held bottom tab,Menu on a held bottom tab
 Message,Message
+Message box,Message box
 "Message bubble colors, Inbox archive and sharing to more chats","Message bubble colors, Inbox archive and sharing to more chats"
 Message search isn't on for this account,Message search isn't on for this account
 Message text,Message text
@@ -2070,6 +2075,7 @@ More hashtags per post,More hashtags per post
 More opens the comments,More opens the comments
 More options,More options
 More see-through,More see-through
+More settings,More settings
 "More than %1$d comments were loaded, so the rest aren't in the file.","More than %1$d comments were loaded, so the rest aren't in the file."
 Most liked first,Most liked first
 Most see-through,Most see-through
@@ -2228,6 +2234,7 @@ Nothing has been changed,Nothing has been changed
 "Nothing has been checked yet, so there's nothing to report.","Nothing has been checked yet, so there's nothing to report."
 Nothing has been kept,Nothing has been kept
 "Nothing has been looked up yet. Use the app for a moment, then come back.","Nothing has been looked up yet. Use the app for a moment, then come back."
+Nothing here has a Hushfeed setting yet,Nothing here has a Hushfeed setting yet
 Nothing hidden.,Nothing hidden.
 Nothing in that preset can be changed here,Nothing in that preset can be changed here
 Nothing in the menu.,Nothing in the menu.
@@ -2990,6 +2997,7 @@ Search hidden creators,Search hidden creators
 Search in Add to collection,Search in Add to collection
 Search is unavailable on this screen,Search is unavailable on this screen
 Search loaded activity,Search loaded activity
+Search results,Search results
 Search settings,Search settings
 Search share actions,Search share actions
 Search stopped at %1$s followers.,Search stopped at %1$s followers.
@@ -3924,6 +3932,7 @@ Too late to put the saved videos back,Too late to put the saved videos back
 Too many saves running. Try again soon.,Too many saves running. Try again soon.
 Top,Top
 Top (the first tab),Top (the first tab)
+Top bar,Top bar
 Top left double tap,Top left double tap
 Top right double tap,Top right double tap
 Tracking,Tracking
@@ -4107,6 +4116,7 @@ Video,Video
 Video (MP4),Video (MP4)
 Video ID,Video ID
 Video ID copied,Video ID copied
+Video actions,Video actions
 Video and details saved to %1$s,Video and details saved to %1$s
 Video bitrate limit,Video bitrate limit
 Video destination,Video destination

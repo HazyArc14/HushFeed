@@ -5,6 +5,7 @@
 package app.morphe.extension.tiktok.comment;
 
 import android.app.Activity;
+import android.content.Context;
 import android.os.Build;
 import android.text.Layout;
 import android.text.TextUtils;
@@ -120,6 +121,13 @@ public final class CommentHeaderButtons {
         View close = id == 0 ? null : findIn(sheet, id);
         if (close == null || !close.callOnClick()) activity.onBackPressed();
         return true;
+    }
+
+    /** The ids of the close and expand buttons for edit mode, 0 for one this build lacks. */
+    public static int[] buttonIds(Context context) {
+        return new int[] {
+                RESOURCE_IDS.resolve(context.getResources(), context.getPackageName(), CLOSE_BUTTON_ID, false),
+                RESOURCE_IDS.resolve(context.getResources(), context.getPackageName(), EXPAND_BUTTON_ID, false)};
     }
 
     static void resolveForTests(String name, int id) {

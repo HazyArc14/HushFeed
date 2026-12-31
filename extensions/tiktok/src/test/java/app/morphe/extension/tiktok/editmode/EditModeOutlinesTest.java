@@ -1,0 +1,217 @@
+/*
+ * Copyright 2026 Hushfeed contributors
+ * https://github.com/SysAdminDoc/hushfeed
+ */
+package app.morphe.extension.tiktok.editmode;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.graphics.Rect;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import app.morphe.extension.tiktok.SettingsContextRule;
+import app.morphe.extension.tiktok.editmode.EditScreens.Section;
+import app.morphe.extension.tiktok.settings.L10n;
+import app.morphe.extension.tiktok.settings.Settings;
+import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
+import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
+
+import com.ss.android.ugc.aweme.live.LivePlayActivity;
+import com.ss.android.ugc.aweme.main.MainActivity;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlertDialog;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** What edit mode shows first: an outline around each section, and the bar with the way to the rest. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = {23, 35}, qualifiers = "w360dp-h780dp-mdpi")
+public class EditModeOutlinesTest {
+    private static final Set<Section> FEED = EnumSet.of(Section.VIDEO_ACTIONS, Section.VIDEO_INFO, Section.TOP_BAR,
+            Section.BOTTOM_BAR, Section.VIDEO);
+    @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+    private FakeTikTok tikTok;
+
+    @Before public void setUp() throws Exception {
+        EditModeTestScreen.withEveryPatch();
+    }
+
+    @After public void tearDown() {
+        if (tikTok != null) tikTok.close();
+        EditModeTestScreen.reset();
+        Settings.HUSHFEED_LANGUAGE.resetToDefault();
+    }
+
+    private void show(Class<? extends Activity> screen) {
+        tikTok = new FakeTikTok(EditModeTestScreen.show(screen).get());
+    }
+
+    private void open() {
+        EditModeTestScreen.idle(50);
+        assertTrue(EditModeTestScreen.open(tikTok.activity));
+        EditModeTestScreen.idle(200);
+    }
+
+    private static View window() {
+        return EditModeWindow.shown().getDialog().getWindow().getDecorView();
+    }
+
+    private static Rect at(View view) {
+        Rect rect = new Rect();
+        return view.isShown() && view.getGlobalVisibleRect(rect) ? rect : null;
+    }
+
+    private Map<Section, Rect> outlines() {
+        View view = bar();
+        SectionOutlines drawn = (SectionOutlines) ((ViewGroup) view.getParent()).getChildAt(0);
+        Map<Section, Rect> outlines = new EnumMap<>(Section.class);
+        for (Map.Entry<Section, FrameLayout> each : drawn.views.entrySet()) {
+            Rect outline = at(each.getValue());
+            if (outline == null) continue;
+            TextView name = EditModeWindowTest.withText(each.getValue(), EditScreens.title(tikTok.activity, each.getKey()));
+            assertTrue(each.getKey() + " has its name inside", outline.contains(at(name)));
+            outlines.put(each.getKey(), outline);
+        }
+        return outlines;
+    }
+
+    private static View bar() {
+        View bar = EditModeWindowTest.withText(window(), L10n.t(window().getContext(), "Edit mode"));
+        while (!(bar instanceof EditModeBar)) bar = (View) bar.getParent();
+        return bar;
+    }
+
+    @Test public void eachSectionOfTheFeedIsOutlinedOnceAndTheBarCoversNone() {
+        show(MainActivity.class);
+        tikTok.feed(360, 780);
+        open();
+        Map<Section, Rect> outlines = outlines();
+        assertEquals(FEED, outlines.keySet());
+        Rect bar = at(bar());
+        List<Rect> all = new ArrayList<>(outlines.values());
+        all.add(bar);
+        for (int i = 0; i < all.size(); i++) {
+            assertTrue(all.get(i).toString(), all.get(i).width() >= 48 && all.get(i).height() >= 48);
+            for (int j = 0; j < i; j++) assertFalse(all.get(i) + " " + all.get(j), Rect.intersects(all.get(i), all.get(j)));
+        }
+        assertTrue("Around TikTok's own bar", outlines.get(Section.BOTTOM_BAR).contains(0, 732, 360, 780));
+        assertTrue("Under TikTok's top row", bar.top >= outlines.get(Section.TOP_BAR).bottom);
+    }
+
+    @Test public void theOutlinesFollowTheScreen() {
+        show(MainActivity.class);
+        FrameLayout cell = tikTok.feed(360, 780);
+        open();
+        Rect before = outlines().get(Section.VIDEO_ACTIONS);
+        for (String button : new String[] {"AVATAR", "LIKE", "COMMENT", "FAVORITE", "SHARE", "MUSIC"}) {
+            cell.findViewById(tikTok.feedId(button + "_BUTTON_IDS")).setTranslationX(-280);
+        }
+        cell.findViewById(tikTok.feedId("ANCHOR_IDS")).setVisibility(View.GONE);
+        cell.requestLayout();
+        EditModeTestScreen.idle(100);
+        Rect after = outlines().get(Section.VIDEO_ACTIONS);
+        assertEquals(before.left - 280, after.left);
+        assertNull(outlines().get(Section.VIDEO_INFO));
+        assertTrue(outlines().get(Section.VIDEO).left > after.right);
+    }
+
+    @Test public void longNamesStayInsideTheirOutlines() {
+        for (String language : new String[] {"de", "ru", "bg", "ar", "zh-Hans"}) {
+            Settings.HUSHFEED_LANGUAGE.save(language);
+            show(MainActivity.class);
+            tikTok.feed(360, 780);
+            open();
+            assertEquals(language, FEED, outlines().keySet());
+            EditModeWindow.shown().close();
+            tikTok.close();
+        }
+    }
+
+    @Test public void moreSettingsOpensThePagesWithNoPlaceOnTheScreen() {
+        show(MainActivity.class);
+        tikTok.feed(360, 780);
+        open();
+        EditModeWindowTest.withText(window(), "More settings").performClick();
+        EditModeTestScreen.idle(0);
+        AlertDialog pages = ShadowAlertDialog.getLatestAlertDialog();
+        List<String> titles = new ArrayList<>();
+        for (int i = 0; i < pages.getListView().getCount(); i++) {
+            titles.add(String.valueOf(pages.getListView().getItemAtPosition(i)));
+        }
+        for (String page : new String[] {"Feed filter", "Privacy", "Region", "Screen time", "Pause and diagnostics",
+                "Backup and restore", "Share sheet", "Colors and language"}) {
+            assertTrue(page + " in " + titles, titles.contains(page));
+        }
+        assertFalse("All of it is on the screen", titles.contains("Comments"));
+
+        Shadows.shadowOf(pages).clickOnItem(titles.indexOf("Privacy"));
+        EditModeTestScreen.idle(0);
+        Intent settings = Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity();
+        assertNotNull(settings);
+        assertEquals("PRIVACY", settings.getStringExtra("hushfeed_settings_page"));
+        assertTrue("The settings open over it", EditMode.isOpen());
+    }
+
+    @Test public void onlyAScreenWithNothingToChangeSaysSo() {
+        String nothing = "Nothing here has a Hushfeed setting yet";
+        show(MainActivity.class);
+        tikTok.feed(360, 780);
+        open();
+        assertFalse(EditModeWindowTest.withText(window(), nothing).isShown());
+        EditModeWindow.shown().close();
+        tikTok.close();
+
+        show(LivePlayActivity.class);
+        FakeTikTok.add(tikTok.window, tikTok.text("A shop"), View.NO_ID, 100, 30, 160, 30);
+        open();
+        assertTrue(EditModeWindowTest.withText(window(), nothing).isShown());
+        assertEquals(EnumSet.of(Section.OTHER_CONTENT), outlines().keySet());
+    }
+
+    @Test public void everyRowHasASectionOrAPageInMoreSettings() {
+        show(MainActivity.class);
+        open();
+        android.preference.PreferenceManager manager = ((android.preference.PreferenceFragment)
+                EditModeWindow.shown().getChildFragmentManager().findFragmentByTag("rows")).getPreferenceManager();
+        List<SettingsPageRows.Row> rows = SettingsPageRows.all(manager, tikTok.activity);
+        assertTrue(rows.size() > 500);
+        List<TikTokPreferenceFragment.Section> offered = EditScreens.pagesOffScreen(rows);
+        Set<TikTokPreferenceFragment.Section> read = EnumSet.noneOf(TikTokPreferenceFragment.Section.class);
+        for (SettingsPageRows.Row row : rows) {
+            read.add(row.page);
+            assertTrue(row.page + " > " + row.title, EditScreens.place(row) != null || offered.contains(row.page));
+        }
+        for (TikTokPreferenceFragment.Section page : TikTokPreferenceFragment.Section.values()) {
+            assertTrue(page.name(), read.contains(page) || offered.contains(page));
+        }
+    }
+
+    @Test public void everySectionHasAName() {
+        show(MainActivity.class);
+        for (Section section : Section.values()) assertFalse(EditScreens.title(tikTok.activity, section).isEmpty());
+    }
+}

@@ -6,6 +6,7 @@
  */
 package app.morphe.extension.tiktok.comment;
 
+import android.content.Context;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.view.HapticFeedbackConstants;
@@ -1457,6 +1458,14 @@ public final class CommentTools {
             }
         }
         return false;
+    }
+
+    /** The ids of a comment's picture, heart and thumbs down for edit mode, 0 for one this build lacks. */
+    public static int[] controlIds(Context context) {
+        return new int[] {
+                RESOURCE_IDS.resolve(context.getResources(), context.getPackageName(), AVATAR_IDS[0], false),
+                RESOURCE_IDS.resolve(context.getResources(), context.getPackageName(), LIKE_BUTTON_IDS[0], false),
+                RESOURCE_IDS.resolve(context.getResources(), context.getPackageName(), DISLIKE_BUTTON_IDS[0], false)};
     }
 
     /** Chooses the newest candidate that actually occurs in this comment cell. */

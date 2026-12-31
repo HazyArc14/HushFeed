@@ -1,0 +1,304 @@
+/*
+ * Copyright 2026 Hushfeed contributors
+ * https://github.com/SysAdminDoc/hushfeed
+ */
+package app.morphe.extension.tiktok.editmode;
+
+import android.app.Activity;
+import android.graphics.Rect;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.view.ViewStub;
+import android.widget.ImageView;
+import android.widget.Space;
+import android.widget.TextView;
+
+import androidx.annotation.Nullable;
+
+import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
+import app.morphe.extension.tiktok.comment.CommentHeaderButtons;
+import app.morphe.extension.tiktok.comment.CommentTools;
+import app.morphe.extension.tiktok.editmode.EditScreens.Section;
+import app.morphe.extension.tiktok.editmode.SettingMatch.Element;
+import app.morphe.extension.tiktok.feed.PageUnderBar;
+import app.morphe.extension.tiktok.feed.VideoOverlayHider;
+import app.morphe.extension.tiktok.feed.VideoOverlayHider.Part;
+import app.morphe.extension.tiktok.settings.SystemBarInsets;
+import app.morphe.extension.tiktok.settings.preference.SettingsUi;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The sections of the TikTok screen under edit mode and the views that are their elements, read off
+ * the screen as it is now. Every position is in the coordinates of the screen's window.
+ */
+final class ElementFinder {
+    /** The disc's own frame is twice as wide, for the notes that float off it. */
+    private static final int DISC_DP = 64;
+    /** Rows of one screen may overlap by a hairline. */
+    private static final int SLOP_DP = 2;
+
+    /** What {@link SectionBounds} places along the edges of its panes, then between them. */
+    final List<SectionBounds.Part> edges = new ArrayList<>();
+    final List<SectionBounds.Part> rest = new ArrayList<>();
+    /** Only elements in sight are in here. */
+    final Map<Element, List<View>> views = new EnumMap<>(Element.class);
+    /** The window without the system bars. */
+    final Rect area;
+    private final Activity activity;
+
+    ElementFinder(Activity activity) {
+        this.activity = activity;
+        View window = activity.getWindow().getDecorView();
+        Rect bars = SystemBarInsets.current(window);
+        area = new Rect(bars.left, bars.top, window.getWidth() - bars.right, window.getHeight() - bars.bottom);
+        Map<Part, List<View>> parts = VideoOverlayHider.parts(activity);
+        View panel = commentPanel();
+        Rect comments = panel == null ? null : seenIn(panel, area);
+        int least = dp(SectionBounds.LEAST_DP);
+        Rect pane = comments == null ? area
+                : SectionBounds.largestFree(area, Collections.singletonList(comments), 0, least);
+        if (pane != null && (comments == null || pane.width() >= least && pane.height() >= least)) {
+            if (showsVideo()) addVideo(parts, pane);
+            else addAround(window, pane, Section.OTHER_TOP, Section.OTHER_CONTENT, Section.OTHER_BOTTOM);
+        }
+        if (comments != null) addComments(parts, panel, comments);
+    }
+
+    /** Every section on the screen, whether or not there's room for its outline. */
+    List<SectionBounds.Part> all() {
+        List<SectionBounds.Part> parts = new ArrayList<>(edges);
+        parts.addAll(rest);
+        return parts;
+    }
+
+    private boolean showsVideo() {
+        return FeedVisibility.isFeedWindow(activity) && FeedVisibility.isOnFeed(activity)
+                && !FeedVisibility.onTopTabWithoutVideos(activity);
+    }
+
+    /** The sheet spans the whole window, with a plain view over the video and the comments in the rest. */
+    @Nullable
+    private View commentPanel() {
+        View sheet = FeedVisibility.openCommentSheet(activity);
+        if (!(sheet instanceof ViewGroup)) return sheet;
+        View panel = sheet;
+        long largest = 0;
+        for (int i = 0; i < ((ViewGroup) sheet).getChildCount(); i++) {
+            View child = ((ViewGroup) sheet).getChildAt(i);
+            Rect at = child instanceof ViewGroup ? seenIn(child, area) : null;
+            if (at == null || size(at) <= largest) continue;
+            largest = size(at);
+            panel = child;
+        }
+        return panel;
+    }
+
+    private void addVideo(Map<Part, List<View>> parts, Rect pane) {
+        for (Part part : new Part[] {Part.AVATAR, Part.LIKE, Part.COMMENT, Part.FAVORITES, Part.SHARE}) {
+            put(Element.valueOf(part.name()), parts.get(part));
+        }
+        List<View> disc = new ArrayList<>();
+        for (View leaf : leaves(parts.get(Part.DISC), null)) {
+            if (Math.max(leaf.getWidth(), leaf.getHeight()) <= dp(DISC_DP)) disc.add(leaf);
+        }
+        put(Element.DISC, disc);
+        List<View> counts = new ArrayList<>(parts.get(Part.LIKE_COUNT));
+        counts.addAll(parts.get(Part.COMMENT_COUNT));
+        counts.addAll(parts.get(Part.FAVORITES_COUNT));
+        counts.addAll(parts.get(Part.SHARE_COUNT));
+        put(Element.COUNTS, counts);
+
+        List<View> info = parts.get(Part.INFO);
+        List<View> names = within(info, parts.get(Part.TITLE));
+        // A photo post's own title comes after the name and has the same id.
+        put(Element.CREATOR, names.subList(0, Math.min(1, names.size())));
+        put(Element.DATE, within(info, parts.get(Part.DATE)));
+        put(Element.CAPTION, within(info, parts.get(Part.CAPTION)));
+        put(Element.MUSIC, parts.get(Part.MUSIC));
+
+        put(Element.TABS, parts.get(Part.TABS));
+        put(Element.LIVE_BUTTON, parts.get(Part.LIVE_BUTTON));
+        put(Element.SEARCH, parts.get(Part.OPENED_TOP_BAR));
+        List<View> following = new ArrayList<>(parts.get(Part.STORIES));
+        following.addAll(parts.get(Part.STORY_COUNT));
+        put(Element.FOLLOWING_ROW, following);
+
+        put(Element.HOME_TAB, Collections.singletonList(FeedVisibility.homeTabView(activity)));
+        put(Element.INBOX_TAB, Collections.singletonList(FeedVisibility.inboxTabView(activity)));
+        List<View> bars = new ArrayList<>(parts.get(Part.COMMENT_BAR));
+        bars.addAll(parts.get(Part.MESSAGE_BAR));
+        put(Element.COMMENT_BAR, bars);
+        put(Element.SEARCH_BAR, parts.get(Part.SEARCH_BAR));
+
+        List<View> bottom = new ArrayList<>(bars);
+        bottom.addAll(parts.get(Part.BOTTOM_TABS));
+        bottom.addAll(parts.get(Part.SOUND_BAR));
+        bottom.addAll(parts.get(Part.SEARCH_BAR));
+        add(edges, Section.BOTTOM_BAR, pane, bottom);
+        List<View> top = new ArrayList<>(parts.get(Part.TABS));
+        top.addAll(parts.get(Part.LIVE_BUTTON));
+        top.addAll(parts.get(Part.OPENED_TOP_BAR));
+        top.addAll(following);
+        add(edges, Section.TOP_BAR, pane, top);
+        List<View> actions = new ArrayList<>();
+        for (Element element : Element.values()) {
+            if (element.section == Section.VIDEO_ACTIONS && views.containsKey(element)) actions.addAll(views.get(element));
+        }
+        add(rest, Section.VIDEO_ACTIONS, pane, actions);
+        // The info's frame is as wide as the screen, so only what's written in it counts.
+        add(rest, Section.VIDEO_INFO, pane, leaves(info, null));
+        rest.add(new SectionBounds.Part(Section.VIDEO, pane, null));
+    }
+
+    private void addComments(Map<Part, List<View>> parts, View panel, Rect pane) {
+        addAround(panel, pane, Section.COMMENT_HEADER, Section.COMMENT_LIST, Section.COMMENT_BOX);
+        List<View> sheet = Collections.singletonList(panel);
+        int[] buttons = CommentHeaderButtons.buttonIds(activity), controls = CommentTools.controlIds(activity);
+        put(Element.COMMENT_CLOSE, withId(panel, buttons[0]));
+        put(Element.COMMENT_EXPAND, withId(panel, buttons[1]));
+        put(Element.COMMENT_AVATAR, withId(panel, controls[0]));
+        put(Element.COMMENT_LIKE, withId(panel, controls[1]));
+        put(Element.COMMENT_DISLIKE, withId(panel, controls[2]));
+        put(Element.COMMENT_NAME, within(sheet, parts.get(Part.TITLE)));
+    }
+
+    /** Splits a pane by its largest list: what's above it, the list, and what's below. */
+    private void addAround(View root, Rect pane, Section top, Section content, Section bottom) {
+        ViewGroup list = largestList(root, pane);
+        if (list != null) {
+            Rect middle = seenIn(list, pane);
+            int above = pane.top, below = pane.bottom, slop = dp(SLOP_DP);
+            for (View leaf : leaves(Collections.singletonList(root), list)) {
+                Rect at = seenIn(leaf, pane);
+                if (at == null) continue;
+                if (at.bottom <= middle.top + slop) above = Math.max(above, at.bottom);
+                else if (at.top >= middle.bottom - slop) below = Math.min(below, at.top);
+            }
+            if (below < pane.bottom) {
+                edges.add(new SectionBounds.Part(bottom, pane, new Rect(pane.left, below, pane.right, pane.bottom)));
+            }
+            if (above > pane.top) {
+                edges.add(new SectionBounds.Part(top, pane, new Rect(pane.left, pane.top, pane.right, above)));
+            }
+        }
+        rest.add(new SectionBounds.Part(content, pane, null));
+    }
+
+    private void put(Element element, List<View> found) {
+        List<View> shown = new ArrayList<>();
+        for (View view : found) if (view != null && seenIn(view, area) != null) shown.add(view);
+        if (!shown.isEmpty()) views.put(element, shown);
+    }
+
+    private void add(List<SectionBounds.Part> parts, Section section, Rect pane, List<View> covered) {
+        Rect wanted = new Rect();
+        for (View view : covered) {
+            Rect at = seenIn(view, pane);
+            if (at == null) continue;
+            if (at.height() <= pane.height() / 2) {
+                wanted.union(at);
+                continue;
+            }
+            // An opened video's comment bar is laid out over the whole page, with the bar at its foot.
+            for (View leaf : leaves(Collections.singletonList(view), null)) {
+                Rect drawn = seenIn(leaf, pane);
+                if (drawn != null) wanted.union(drawn);
+            }
+        }
+        if (wanted.isEmpty()) return;
+        // The outline goes around what it holds, not over its edge.
+        int line = dp(SectionOutlines.WIDTH_DP);
+        wanted.inset(-line, -line);
+        if (wanted.intersect(pane)) parts.add(new SectionBounds.Part(section, pane, wanted));
+    }
+
+    /** The part of {@code view} in sight within {@code pane}, or null. */
+    @Nullable
+    static Rect seenIn(View view, Rect pane) {
+        for (ViewParent at = view.getParent(); at instanceof View; at = at.getParent()) if (hidden((View) at)) return null;
+        Rect rect = new Rect();
+        return !hidden(view) && view.getGlobalVisibleRect(rect) && rect.intersect(pane) ? rect : null;
+    }
+
+    private static boolean hidden(View view) {
+        return view.getVisibility() != View.VISIBLE || view.getAlpha() == 0;
+    }
+
+    /** The views under {@code roots} that draw something of their own, without those in {@code except}. */
+    private static List<View> leaves(List<View> roots, @Nullable View except) {
+        List<View> found = new ArrayList<>();
+        for (View root : roots) collectLeaves(root, except, found);
+        return found;
+    }
+
+    private static void collectLeaves(View view, @Nullable View except, List<View> found) {
+        if (view == except || hidden(view)) return;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) collectLeaves(group.getChildAt(i), except, found);
+        } else if (draws(view)) {
+            found.add(view);
+        }
+    }
+
+    private static boolean draws(View view) {
+        if (view instanceof TextView) return ((TextView) view).length() > 0 || ((TextView) view).getHint() != null;
+        if (view instanceof ImageView) return ((ImageView) view).getDrawable() != null || view.getBackground() != null;
+        return view.getClass() != View.class && !(view instanceof Space) && !(view instanceof ViewStub);
+    }
+
+    /** The list that covers the most of {@code pane}. One in a page that scrolls beats the page from half its size. */
+    @Nullable
+    private static ViewGroup largestList(View view, Rect pane) {
+        if (!(view instanceof ViewGroup) || hidden(view)) return null;
+        Rect own = seenIn(view, pane);
+        if (own == null) return null;
+        ViewGroup group = (ViewGroup) view, largest = null;
+        long most = 0;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            ViewGroup list = largestList(group.getChildAt(i), pane);
+            if (list == null || size(seenIn(list, pane)) <= most) continue;
+            largest = list;
+            most = size(seenIn(list, pane));
+        }
+        return most * 2 < size(own) && PageUnderBar.isList(group) ? group : largest;
+    }
+
+    private static long size(Rect rect) {
+        return (long) rect.width() * rect.height();
+    }
+
+    private static List<View> within(List<View> roots, List<View> views) {
+        List<View> inside = new ArrayList<>();
+        for (View view : views) {
+            for (ViewParent at = view.getParent(); at instanceof View; at = at.getParent()) {
+                if (!roots.contains(at)) continue;
+                inside.add(view);
+                break;
+            }
+        }
+        return inside;
+    }
+
+    private static List<View> withId(View root, int id) {
+        List<View> found = new ArrayList<>();
+        if (id != 0) collectId(root, id, found);
+        return found;
+    }
+
+    private static void collectId(View view, int id, List<View> found) {
+        if (view.getId() == id) found.add(view);
+        if (!(view instanceof ViewGroup)) return;
+        for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) collectId(((ViewGroup) view).getChildAt(i), id, found);
+    }
+
+    private int dp(int dp) {
+        return SettingsUi.dp(activity, dp);
+    }
+}

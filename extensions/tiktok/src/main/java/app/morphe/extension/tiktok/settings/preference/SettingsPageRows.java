@@ -10,13 +10,13 @@ import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceGroup;
 import android.preference.PreferenceManager;
-import android.preference.PreferenceScreen;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.settings.L10n;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** The rows of the settings pages as edit mode places them: by page, heading and English title. */
@@ -46,26 +46,49 @@ public final class SettingsPageRows {
         }
     }
 
+    private static final List<Row> READ = new ArrayList<>();
+    private static int pagesRead;
+
     private SettingsPageRows() {
     }
 
-    public static List<Row> read(PreferenceManager manager, Context context) {
-        List<Row> rows = new ArrayList<>();
-        Context english = L10n.inEnglish(context);
-        PreferenceScreen scratch = manager.createPreferenceScreen(context);
-        for (TikTokPreferenceFragment.Section page : TikTokPreferenceFragment.Section.values()) {
-            // Colors and language builds its rows itself, and none of them is about a TikTok screen.
-            if (page == TikTokPreferenceFragment.Section.LOOK) continue;
+    /** Every row. They stay the same until TikTok restarts, so each page is read once. */
+    public static List<Row> all(PreferenceManager manager, Context context) {
+        boolean more = true;
+        while (more) more = readNext(manager, context);
+        return Collections.unmodifiableList(READ);
+    }
+
+    /** Reads one more page, for a caller that can't hold up a frame. False when that was the last one. */
+    public static boolean readNext(PreferenceManager manager, Context context) {
+        TikTokPreferenceFragment.Section[] pages = TikTokPreferenceFragment.Section.values();
+        if (pagesRead == pages.length) return false;
+        TikTokPreferenceFragment.Section page = pages[pagesRead++];
+        // Colors and language builds its rows itself, and none of them is about a TikTok screen.
+        if (page != TikTokPreferenceFragment.Section.LOOK) {
             try {
-                PreferenceCategory category = SettingsPageIndex.createCategory(english, scratch, page);
-                if (category == null) continue;
-                collect(category, page, rows);
-                scratch.removePreference(category);
+                PreferenceCategory category = SettingsPageIndex.createCategory(
+                        L10n.inEnglish(context), manager.createPreferenceScreen(context), page);
+                if (category != null) collect(category, page, READ);
             } catch (RuntimeException unreadable) {
                 Logger.printException(() -> "Couldn't read the rows on " + page + " for edit mode", unreadable);
             }
         }
-        return rows;
+        return pagesRead < pages.length;
+    }
+
+    /** Whether the bundle carries the patches behind {@code page}. */
+    public static boolean isAvailable(TikTokPreferenceFragment.Section page) {
+        return SettingsPageIndex.isAvailable(page);
+    }
+
+    public static String title(Context context, TikTokPreferenceFragment.Section page) {
+        return L10n.t(context, page.title);
+    }
+
+    public static void resetForTests() {
+        READ.clear();
+        pagesRead = 0;
     }
 
     static void collect(PreferenceGroup page, TikTokPreferenceFragment.Section section, List<Row> rows) {

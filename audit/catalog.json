@@ -4911,10 +4911,15 @@
   "source": [
    "patches/src/main/kotlin/app/morphe/patches/tiktok/misc/editmode/EditModePatch.kt",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditMode.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditModeBar.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditModeGesture.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditModeWindow.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditScreens.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/ElementFinder.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/SectionBounds.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/SectionOutlines.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/SettingMatch.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/settings/preference/EditModeRows.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/settings/preference/OpenEditModePreference.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/settings/preference/SettingsPageRows.java"
   ],

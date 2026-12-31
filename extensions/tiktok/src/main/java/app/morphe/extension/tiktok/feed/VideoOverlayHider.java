@@ -54,6 +54,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -4325,6 +4326,45 @@ public final class VideoOverlayHider {
     /** TikTok's right column for the running build, or 0 where it has none (#433). */
     public static int rightColumnId(Activity activity) {
         return firstIdentifier(activity, ACTION_BAR_IDS);
+    }
+
+    /** What edit mode finds on the feed and in an opened video: {@link #PART_IDS} in order, then two by name. */
+    public enum Part {
+        AVATAR, LIKE, COMMENT, FAVORITES, SHARE, DISC,
+        LIKE_COUNT, COMMENT_COUNT, FAVORITES_COUNT, SHARE_COUNT,
+        INFO, CAPTION, MUSIC,
+        TABS, LIVE_BUTTON, OPENED_TOP_BAR, STORY_COUNT, STORIES,
+        BOTTOM_TABS, COMMENT_BAR, MESSAGE_BAR, SOUND_BAR, SEARCH_BAR,
+        TITLE, DATE
+    }
+
+    private static final String[][] PART_IDS = {
+            AVATAR_BUTTON_IDS, LIKE_BUTTON_IDS, COMMENT_BUTTON_IDS, FAVORITE_BUTTON_IDS, SHARE_BUTTON_IDS,
+            MUSIC_BUTTON_IDS,
+            LIKE_COUNT_ROW_IDS, COMMENT_COUNT_ROW_IDS, FAVORITE_COUNT_ROW_IDS, SHARE_COUNT_ROW_IDS,
+            ANCHOR_IDS, CAPTION_IDS, MUSIC_IDS,
+            TAB_STRIP_IDS, LIVE_ENTRANCE_IDS, TOP_SEARCH_BAR_IDS, FOLLOWING_STORY_IDS, SKYLIGHT_IDS,
+            BOTTOM_TABS_IDS, DETAIL_COMMENT_BAR_IDS, DETAIL_MESSAGE_BAR_IDS, DETAIL_SOUND_BAR_IDS, SEARCH_BAR_IDS
+    };
+
+    /**
+     * Each part's views in {@code activity}, shown or not, without those of the videos above and
+     * below. {@link Part#TITLE} is an id other layouts use too, the comments' names among them.
+     */
+    public static Map<Part, List<View>> parts(Activity activity) {
+        int[] ids = new int[Part.values().length];
+        for (int i = 0; i < PART_IDS.length; i++) ids[i] = firstIdentifier(activity, PART_IDS[i]);
+        ids[Part.TITLE.ordinal()] = identifier(activity, activity.getPackageName(), CAPTION_TITLE_ID);
+        ids[Part.DATE.ordinal()] = AuthorRegion.postTimeId();
+        List<List<View>> found = viewsWithIds(activity.getWindow().getDecorView(), ids);
+        int cellId = identifier(activity, activity.getPackageName(), CELL_ROOT_ID);
+        Map<Part, List<View>> parts = new EnumMap<>(Part.class);
+        for (Part part : Part.values()) {
+            List<View> views = new ArrayList<>();
+            for (View view : found.get(part.ordinal())) if (inSettledCell(view, cellId)) views.add(view);
+            parts.put(part, views);
+        }
+        return parts;
     }
 
     private static int firstIdentifier(Activity activity, String[] names) {

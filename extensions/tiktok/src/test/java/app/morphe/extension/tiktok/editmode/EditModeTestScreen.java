@@ -10,16 +10,33 @@ import android.os.SystemClock;
 import android.view.MotionEvent;
 
 import app.morphe.extension.tiktok.settings.SettingsStatus;
+import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 
 import org.robolectric.Robolectric;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /** A TikTok screen in front, fingers for it, and edit mode over it, for the tests of every package. */
 public final class EditModeTestScreen {
+    private static final Map<Field, Boolean> PATCHES = new LinkedHashMap<>();
+
     private EditModeTestScreen() {
+    }
+
+    /** As if every patch in the bundle were picked, so every settings page has its rows. */
+    public static void withEveryPatch() throws ReflectiveOperationException {
+        for (Field field : SettingsStatus.class.getDeclaredFields()) {
+            if (field.getType() != boolean.class || !Modifier.isStatic(field.getModifiers())) continue;
+            field.setAccessible(true);
+            PATCHES.putIfAbsent(field, field.getBoolean(null));
+            field.setBoolean(null, true);
+        }
     }
 
     /** A screen that's shown and has the window focus, with the Edit mode patch in. */
@@ -39,7 +56,14 @@ public final class EditModeTestScreen {
     public static void reset() {
         EditMode.resetForTests();
         idle(0);
+        SettingsPageRows.resetForTests();
         SettingsStatus.editModeEnabled = false;
+        try {
+            for (Map.Entry<Field, Boolean> patch : PATCHES.entrySet()) patch.getKey().setBoolean(null, patch.getValue());
+        } catch (IllegalAccessException ex) {
+            throw new AssertionError(ex);
+        }
+        PATCHES.clear();
     }
 
     static void idle(long millis) {

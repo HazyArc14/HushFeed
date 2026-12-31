@@ -52,7 +52,7 @@ import java.util.WeakHashMap;
  * looked for from the frame down, since there are no tabs left to run in under. It goes back with
  * the bar, but for a page that Pages under the bar has under it anyway.
  */
-final class PageUnderBar {
+public final class PageUnderBar {
     private static final int MAX_DEPTH = 24;
     /** How far down a list is looked into for a feed cell, which rules it out. */
     private static final int CELL_DEPTH = 4;
@@ -917,7 +917,7 @@ final class PageUnderBar {
      * short one still has to keep its last row clear of the bar. A web page scrolls inside
      * itself, so padding gives its last line no room.
      */
-    private static boolean isList(ViewGroup view) {
+    public static boolean isList(ViewGroup view) {
         for (Class<?> type = view.getClass(); type != null && type != View.class; type = type.getSuperclass()) {
             if (type.getSimpleName().contains("WebView")) return false;
         }

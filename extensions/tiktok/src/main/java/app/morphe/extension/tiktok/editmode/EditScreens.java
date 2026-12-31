@@ -13,10 +13,18 @@ import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFr
 import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.Section.PLAYBACK;
 import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.Section.SHARE;
 
+import android.content.Context;
+
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * The sections of TikTok's screens, and the one each settings row belongs to. A row under a heading
@@ -30,7 +38,9 @@ final class EditScreens {
         INBOX_TOP, INBOX_STORIES, INBOX_MESSAGES,
         CHAT_TOP, CHAT_MESSAGES, CHAT_BOX,
         SEARCH_TOP, SEARCH_RESULTS,
-        LIVE_ROOM
+        LIVE_ROOM,
+        /** A screen nobody planned for. */
+        OTHER_TOP, OTHER_CONTENT, OTHER_BOTTOM
     }
 
     private static final class Rule {
@@ -118,5 +128,41 @@ final class EditScreens {
     static Section place(SettingsPageRows.Row row) {
         for (Rule rule : RULES) if (rule.fits(row)) return rule.section;
         return null;
+    }
+
+    /** The pages with something that belongs to no section, or with nothing for edit mode to place. */
+    static List<TikTokPreferenceFragment.Section> pagesOffScreen(List<SettingsPageRows.Row> rows) {
+        Set<TikTokPreferenceFragment.Section> placed = EnumSet.noneOf(TikTokPreferenceFragment.Section.class);
+        Set<TikTokPreferenceFragment.Section> unplaced = EnumSet.noneOf(TikTokPreferenceFragment.Section.class);
+        for (SettingsPageRows.Row row : rows) (place(row) == null ? unplaced : placed).add(row.page);
+        List<TikTokPreferenceFragment.Section> pages = new ArrayList<>();
+        for (TikTokPreferenceFragment.Section page : TikTokPreferenceFragment.Section.values()) {
+            if ((unplaced.contains(page) || !placed.contains(page)) && SettingsPageRows.isAvailable(page)) pages.add(page);
+        }
+        return pages;
+    }
+
+    static String title(Context context, Section section) {
+        switch (section) {
+            case VIDEO_ACTIONS: return L10n.t(context, "Video actions");
+            case VIDEO_INFO: return L10n.t(context, "Video info");
+            case VIDEO: return L10n.t(context, "Video");
+            case BOTTOM_BAR:
+            case OTHER_BOTTOM: return L10n.t(context, "Bottom bar");
+            case COMMENT_HEADER: return L10n.t(context, "Comments header");
+            case COMMENT_LIST: return L10n.t(context, "Comments");
+            case COMMENT_BOX: return L10n.t(context, "Comment box");
+            case PROFILE_HEADER: return L10n.t(context, "Profile");
+            case PROFILE_VIDEOS: return L10n.t(context, "Videos");
+            case INBOX_STORIES: return L10n.t(context, "Stories");
+            case INBOX_MESSAGES: return L10n.t(context, "Inbox");
+            case CHAT_MESSAGES: return L10n.t(context, "Chat messages");
+            case CHAT_BOX: return L10n.t(context, "Message box");
+            case SEARCH_TOP: return L10n.t(context, "Search");
+            case SEARCH_RESULTS: return L10n.t(context, "Search results");
+            case LIVE_ROOM: return L10n.t(context, "LIVE");
+            case OTHER_CONTENT: return L10n.t(context, "Content");
+            default: return L10n.t(context, "Top bar");
+        }
     }
 }
