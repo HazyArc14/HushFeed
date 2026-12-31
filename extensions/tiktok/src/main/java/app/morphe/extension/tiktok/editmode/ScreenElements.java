@@ -111,7 +111,7 @@ final class ScreenElements {
 
     /** @return whether anything in {@code view} shows */
     private boolean walk(View view) {
-        if (ElementFinder.hidden(view) || !known.containsKey(view) && isOurs(view)) return false;
+        if (ElementFinder.hidden(view) || !known.containsKey(view) && !around.contains(view) && isOurs(view)) return false;
         if (view == found.panel) side = found.comments;
         Rect at = side == null ? null : ElementFinder.shownIn(view, side);
         Seen self = at == null ? null : new Seen(at, side, layers++);
@@ -433,7 +433,7 @@ final class ScreenElements {
         for (ScreenElement element : all) {
             boolean loose = element.at.width() * 2 <= video.pane.width() && element.at.height() * 2 <= video.pane.height();
             for (SectionBounds.Part part : found.all()) {
-                if (part.wanted != null && Rect.intersects(part.wanted, element.at)) loose = false;
+                if (part.core != null && Rect.intersects(part.core, element.at)) loose = false;
             }
             if (loose) video.elements.add(new Rect(element.at));
         }

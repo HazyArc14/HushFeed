@@ -385,7 +385,7 @@ public final class BlockAuthorOverlay {
     }
 
     /** Every control, in the order they stand over TikTok's column, the block button lowest. */
-    private static View[] controls() {
+    public static View[] controls() {
         return new View[]{buttonReference.get(), localHideReference.get(), soundButtonReference.get(),
                 notInterestedReference.get(), muteReference.get(), downloadReference.get()};
     }

@@ -10,6 +10,7 @@ import android.view.ViewParent;
 import android.widget.RelativeLayout;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -38,6 +39,13 @@ final class FullScreenEntry {
 
     static void note(View entry) {
         if (entry != null) NOTED.put(entry, Boolean.TRUE);
+    }
+
+    /** The buttons noted in {@code window}, one for each cell in it. */
+    static List<View> in(View window) {
+        List<View> entries = new ArrayList<>();
+        for (View entry : NOTED.keySet()) if (entry != null && entry.getRootView() == window) entries.add(entry);
+        return entries;
     }
 
     /**

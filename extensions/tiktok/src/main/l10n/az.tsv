@@ -5010,6 +5010,8 @@ Nothing here has a Hushfeed setting yet	Burada hələ heç nəyin Hushfeed ayar�
 Edit mode couldn't open here. Use Hushfeed settings.	Düzəliş rejimi burada açılmadı. Hushfeed ayarlarını açın.
 # context: Edit mode: a notice when it closed by itself, because of the app lock or another TikTok screen, and the old settings are back
 Edit mode closed. Your changes weren't saved.	Düzəliş rejimi bağlandı. Dəyişiklikləriniz saxlanılmadı.
+# context: Edit mode: the name of the line at the bottom of a video that shows how far it has played
+Progress bar	Gedişat zolağı
 # context: Edit mode: a notice after TikTok crashed or was closed during an edit, once it has started again and the old settings are back
 TikTok closed in edit mode. Unsaved changes were undone.	TikTok düzəliş zamanı bağlandı. Dəyişikliklər geri qaytarıldı.
 # context: Edit mode: a notice when it closed without saving and the old settings couldn't be put back, so the new ones are still there

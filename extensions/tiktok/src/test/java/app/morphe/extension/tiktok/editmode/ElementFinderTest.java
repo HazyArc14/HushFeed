@@ -14,12 +14,17 @@ import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import app.morphe.extension.tiktok.SettingsContextRule;
+import app.morphe.extension.tiktok.blockauthor.BlockAuthorOverlay;
 import app.morphe.extension.tiktok.editmode.EditScreens.Section;
 import app.morphe.extension.tiktok.editmode.SettingMatch.Element;
+import app.morphe.extension.tiktok.feed.VideoOverlayHider;
+import app.morphe.extension.tiktok.interaction.PausedVideoButtons;
+import app.morphe.extension.tiktok.settings.Settings;
 
 import com.ss.android.ugc.aweme.detail.ui.DetailActivity;
 import com.ss.android.ugc.aweme.main.MainActivity;
@@ -32,8 +37,11 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -47,6 +55,8 @@ public class ElementFinderTest {
     @After public void tearDown() {
         if (tikTok != null) tikTok.close();
         EditModeTestScreen.reset();
+        Settings.PAUSED_FIND_SONG.resetToDefault();
+        Settings.INVISIBLE_CONTROLS_BUTTON.resetToDefault();
     }
 
     private ElementFinder read(Class<? extends Activity> screen, Layout layout) {
@@ -98,6 +108,75 @@ public class ElementFinderTest {
         assertEquals(4, found.views.get(Element.COUNTS).size());
         assertFalse("An empty search bar isn't on the screen", found.views.containsKey(Element.SEARCH_BAR));
         assertFalse(found.views.containsKey(Element.SIDE_MENU));
+    }
+
+    @Test public void whatLiesOverTheVideoIsFoundWhereverItIsKept() {
+        View[] added = new View[6];
+        ElementFinder found = read(MainActivity.class, tikTok -> {
+            FrameLayout cell = tikTok.feed(360, 780);
+            FrameLayout next = (FrameLayout) ((ViewGroup) cell.getParent()).getChildAt(0);
+            added[0] = tikTok.captions(cell, "Hello", 440);
+            added[1] = tikTok.progressBar(714);
+            added[2] = tikTok.fullScreen(cell, 125, 500);
+            added[3] = tikTok.blockButton();
+            added[4] = tikTok.captions(next, "Of the next video", 440);
+            added[5] = tikTok.fullScreen(next, 125, 500);
+        });
+        assertEquals(Collections.singletonList(added[0]), found.views.get(Element.CAPTIONS));
+        assertEquals(Collections.singletonList(added[1]), found.views.get(Element.PROGRESS_BAR));
+        assertEquals(Collections.singletonList(added[2]), found.views.get(Element.FULL_SCREEN));
+        assertEquals("the ones that are switched off don't count", Collections.singletonList(added[3]),
+                found.views.get(Element.VIDEO_BUTTONS));
+        assertNull("The video still gets the room the others leave", wanted(found, Section.VIDEO));
+
+        ((TextView) ((ViewGroup) added[0]).getChildAt(0)).setText("");
+        Settings.BLOCK_AUTHOR_BUTTON.save(false);
+        BlockAuthorOverlay.refresh();
+        found = again();
+        assertFalse("nothing is said now", found.views.containsKey(Element.CAPTIONS));
+        assertFalse(found.views.containsKey(Element.VIDEO_BUTTONS));
+        assertTrue(found.views.containsKey(Element.PROGRESS_BAR) && found.views.containsKey(Element.FULL_SCREEN));
+    }
+
+    @Test public void theButtonsBesideThePlayIconAndTheEyeAreHushfeedsOwn() throws Exception {
+        EditModeTestScreen.withEveryPatch();
+        ElementFinder found = read(MainActivity.class, tikTok -> {
+            FrameLayout cell = tikTok.feed(360, 780);
+            ImageView icon = FakeTikTok.add(cell, tikTok.picture(), View.NO_ID, 150, 330, 60, 60);
+            Settings.PAUSED_FIND_SONG.save(true);
+            Settings.INVISIBLE_CONTROLS_BUTTON.save(true);
+            PausedVideoButtons.shown(icon);
+            EditModeTestScreen.idle(50);
+            VideoOverlayHider.refreshFor(tikTok.activity);
+        });
+        List<String> names = new ArrayList<>();
+        for (View view : found.views.get(Element.VIDEO_BUTTONS)) names.add(String.valueOf(view.getContentDescription()));
+        assertEquals("Translate is off, and its place stays empty", Arrays.asList("Find song", "Make the controls invisible"), names);
+        for (View view : found.views.get(Element.VIDEO_BUTTONS)) {
+            boolean picked = false;
+            for (ScreenElement element : found.elements.all) picked |= element.view == view && element.known == Element.VIDEO_BUTTONS;
+            assertTrue("the picker has " + view.getContentDescription(), picked);
+        }
+    }
+
+    @Test public void buttonsLeftOnAnotherScreenArentOnThisOne() {
+        ElementFinder found = read(MainActivity.class, tikTok -> {
+            FrameLayout cell = tikTok.feed(360, 780);
+            tikTok.fullScreen(cell, 125, 500);
+            ImageView icon = FakeTikTok.add(cell, tikTok.picture(), View.NO_ID, 150, 330, 60, 60);
+            Settings.PAUSED_FIND_SONG.save(true);
+            PausedVideoButtons.shown(icon);
+        });
+        assertEquals(1, found.views.get(Element.VIDEO_BUTTONS).size());
+        FakeTikTok feed = tikTok;
+        found = read(DetailActivity.class, tikTok -> {
+            FrameLayout cell = FakeTikTok.add(tikTok.window, tikTok.box(), tikTok.feedId("CELL_ROOT_ID"), 0, 0, 360, 730);
+            tikTok.fill(cell, 360, 730);
+        });
+        assertTrue("still there, on the screen behind this one", PausedVideoButtons.buttons()[0].isShown());
+        assertFalse(found.views.containsKey(Element.VIDEO_BUTTONS));
+        assertFalse(found.views.containsKey(Element.FULL_SCREEN));
+        feed.close();
     }
 
     @Test public void whatCantBeSeenDoesntCount() {

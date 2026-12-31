@@ -161,6 +161,10 @@ public class EverythingCanBePickedTest {
             tikTok.autoScroll(316, 76);
             tikTok.searchIcon(312, 24);
             tikTok.tag(cell, "Recap", 12, 90);
+            tikTok.captions(cell, "Hello", 440);
+            tikTok.progressBar(714);
+            tikTok.fullScreen(cell, 125, 500);
+            tikTok.blockButton();
         });
         everythingCanBePicked("feed with the actions on the left", MainActivity.class, tikTok -> {
             FrameLayout cell = tikTok.feed(360, 780);

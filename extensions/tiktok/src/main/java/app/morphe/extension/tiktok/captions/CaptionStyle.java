@@ -439,6 +439,15 @@ public final class CaptionStyle {
         return id == 0 ? null : root.findViewById(id);
     }
 
+    /** The caption strip's id, or 0. Edit mode only points at it, so a miss isn't reported. */
+    public static int stripId(View view) {
+        for (String name : BACKGROUND_IDS) {
+            int id = RESOURCE_IDS.resolve(view.getResources(), view.getContext().getPackageName(), name, false);
+            if (id != 0) return id;
+        }
+        return 0;
+    }
+
     /** The progress bar's id, or 0. Only placement depends on it, so a miss isn't reported. */
     static int seekBarId(View view) {
         return RESOURCE_IDS.resolve(view.getResources(), view.getContext().getPackageName(), SEEK_BAR_IDS[0], false);

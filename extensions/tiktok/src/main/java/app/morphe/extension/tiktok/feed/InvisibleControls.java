@@ -192,6 +192,11 @@ public final class InvisibleControls {
         buttonReference = new WeakReference<>(null);
     }
 
+    /** The eye, shown or not, or null. */
+    public static View button() {
+        return buttonReference.get();
+    }
+
     static View buttonForTests() {
         return buttonReference.get();
     }

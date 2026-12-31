@@ -239,6 +239,15 @@ public class ScreenElementsTest {
         assertEquals("nor what's too wide to go around", 1, loose().size());
     }
 
+    @Test public void itGoesAroundAButtonThatOnlyTouchesTheActionsToo() {
+        Rect block = new Rect();
+        tikTok.blockButton().getGlobalVisibleRect(block);
+        for (SectionBounds.Part part : new ElementFinder(tikTok.activity).rest) {
+            if (part.section == Section.VIDEO_ACTIONS) assertTrue("the line around them", Rect.intersects(part.wanted, block));
+        }
+        assertEquals(Collections.singletonList(block), loose());
+    }
+
     @Test public void aRowThatHoldsAnotherElementDoesntStandForIt() {
         FrameLayout row = (FrameLayout) cell.findViewById(tikTok.feedId("ANCHOR_IDS"));
         tappable(row);

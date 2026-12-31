@@ -175,13 +175,18 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private void addElements() {
         Context context = getContext();
         int side = SettingsUi.dp(context, 16), gap = SettingsUi.dp(context, 8);
+        boolean everythingFirst = isMostlyAboutNoElement();
+        if (!settings.isEmpty()) {
+            everything = new ElementTile(context, L10n.t(context, "Everything in this section"), () -> pick(null));
+        }
+        if (everythingFirst) strip.add(everything);
         for (boolean inSight : new boolean[] {true, false}) {
             for (Element element : Element.values()) {
                 if (element.section != section || found.views.containsKey(element) != inSight || settingsOf(element).isEmpty()) continue;
                 ElementTile tile = new ElementTile(context, SettingMatch.title(context, element), () -> pick(element));
                 tiles.put(element, tile);
                 strip.add(tile);
-                if (inSight && picked == null) picked = element;
+                if (inSight && picked == null && !everythingFirst) picked = element;
             }
         }
         if (settings.isEmpty()) {
@@ -190,11 +195,17 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
             none.setPaddingRelative(side, gap, side, gap);
             head.addView(none);
             save.setVisibility(GONE);
-        } else {
-            everything = new ElementTile(context, L10n.t(context, "Everything in this section"), () -> pick(null));
+        } else if (!everythingFirst) {
             strip.add(everything);
         }
         head.addView(strip);
+    }
+
+    /** Then it opens on all of its settings, since starting at one element would leave most of them out. */
+    private boolean isMostlyAboutNoElement() {
+        List<SettingsPageRows.Row> others = new ArrayList<>(settings);
+        for (Element element : Element.values()) if (element.section == section) others.removeAll(settingsOf(element));
+        return others.size() * 2 > settings.size();
     }
 
     /** The list takes what's above it for an item of its own only while there's something in it to go to. */
@@ -439,8 +450,10 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         if (alone != null) places.add(alone);
         int line = SettingsUi.dp(getContext(), ElementMarks.WIDTH_DP);
         for (Rect at : places) {
+            boolean within = outline != null && outline.contains(at);
             at.inset(-line, -line);
-            if (outline != null) at.intersect(inside(outline));
+            // One that reaches out of the outline, such as the progress bar, keeps all of its line.
+            if (within) at.intersect(inside(outline));
         }
         return places;
     }
@@ -455,7 +468,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     /** Whether Save hides {@code element}, or the section it's in. Null asks about the section alone. */
     private boolean isGoing(@Nullable Element element) {
         for (SettingsPageRows.Row row : settings) {
-            if (session.hides(row.setting()) && (SettingMatch.takesAway(row, section.names)
+            if (session.hides(row.setting()) && (SettingMatch.isAbout(row, section.names)
                     || element != null && element.isHiddenBy(row))) return true;
         }
         return false;

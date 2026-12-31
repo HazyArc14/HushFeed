@@ -41,6 +41,7 @@ import app.morphe.extension.tiktok.editmode.EditScreens.Section;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.preference.SettingsMenuPreference;
 
+import com.ss.android.ugc.aweme.im.sdk.chat.ui.singleactivity.ChatRootFragment;
 import com.ss.android.ugc.aweme.main.MainActivity;
 
 import org.junit.After;
@@ -212,7 +213,9 @@ public class PinnedPreviewTest {
     }
 
     @Test public void aSectionWithoutElementsHasItsPictureToo() {
-        open(Section.VIDEO);
+        cell = tikTok.listPage(new ChatRootFragment(tikTok.activity), 360, 780, 80, 56);
+        ((ViewGroup) cell.getChildAt(1)).removeAllViews();
+        open(Section.CHAT_MESSAGES);
         assertEquals(List.of("Everything in this section"), tiles());
         assertFalse("nothing to choose from", tile("Everything").isShown());
         assertEquals(PinnedPreview.HEIGHT_DP + 8, at(preview()).height());

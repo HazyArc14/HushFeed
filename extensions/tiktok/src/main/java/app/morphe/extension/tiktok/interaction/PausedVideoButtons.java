@@ -83,6 +83,12 @@ public final class PausedVideoButtons {
         }
     }
 
+    /** The two on each side of the play icon, shown or not, or none. */
+    public static View[] buttons() {
+        Row row = showing.get();
+        return row == null ? new View[0] : new View[] {row.getChildAt(0), row.getChildAt(row.getChildCount() - 1)};
+    }
+
     private static Activity activityOf(View view) {
         Context context = view.getContext();
         while (context instanceof ContextWrapper wrapper) {

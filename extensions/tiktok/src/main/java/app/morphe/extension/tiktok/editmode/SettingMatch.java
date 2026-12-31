@@ -34,6 +34,12 @@ final class SettingMatch {
         CAPTION(EditScreens.Section.VIDEO_INFO, "caption", "captions", "description"),
         MUSIC(EditScreens.Section.VIDEO_INFO, "music"),
 
+        CAPTIONS(EditScreens.Section.VIDEO, "captions"),
+        PROGRESS_BAR(EditScreens.Section.VIDEO, "progress bar", "seek bar", "the time"),
+        FULL_SCREEN(EditScreens.Section.VIDEO, "full screen"),
+        /** Hushfeed's own. The eye is one of them, though its settings are under another heading. */
+        VIDEO_BUTTONS(EditScreens.Section.VIDEO, "buttons on videos", "invisible controls", "the eye"),
+
         TABS(EditScreens.Section.TOP_BAR, "tab", "tabs", "for you", "friends"),
         LIVE_BUTTON(EditScreens.Section.TOP_BAR, "live button"),
         SIDE_MENU(EditScreens.Section.TOP_BAR, "side menu"),
@@ -74,13 +80,13 @@ final class SettingMatch {
             this.words = words;
         }
 
-        /** For a row placed in this element's own section. */
+        /** For a row placed in this element's own section. A page can have a heading for one as well. */
         boolean isNamedBy(SettingsPageRows.Row row) {
-            return names(row.title, words);
+            return names(row.title, words) || names(row.heading, words);
         }
 
         boolean isHiddenBy(SettingsPageRows.Row row) {
-            return takesAway(row, words[0]);
+            return isAbout(row, words[0]);
         }
     }
 
@@ -94,8 +100,8 @@ final class SettingMatch {
         return false;
     }
 
-    /** Whether a hide is about the named thing itself. "Hide hashtags in captions" leaves the caption. */
-    static boolean takesAway(SettingsPageRows.Row row, String... names) {
+    /** Whether a row is about the named thing itself. "Hide hashtags in captions" leaves the caption. */
+    static boolean isAbout(SettingsPageRows.Row row, String... names) {
         return names(row.title.split(" (in|on|under|above|below|from|to) ")[0], names);
     }
 
@@ -107,11 +113,12 @@ final class SettingMatch {
         if (!video && section != EditScreens.Section.VIDEO_INFO && section != EditScreens.Section.VIDEO_ACTIONS
                 || names(row.heading + " " + row.title, "clear display")) return null;
         // TikTok draws these as the video runs, and it stands still under edit mode.
-        if (names(row.heading, "captions") || names(row.title, "progress bar")) {
+        if (video && (names(row.heading, "captions") || names(row.title, "progress bar", "the time"))) {
             return L10n.t(context, "Shows when the video plays");
         }
         // Most of the video's own settings are about what it does, which never shows.
-        if (video && !(names(row.heading, "speed") && names(row.title, "default", "last"))) return null;
+        boolean onStart = names(row.heading, "speed") && names(row.title, "default", "last");
+        if (video && !onStart && !isAbout(row, "full screen")) return null;
         return L10n.t(context, "Shows on the next video");
     }
 
@@ -132,6 +139,10 @@ final class SettingMatch {
             case COUNTRY: return L10n.t(context, "Country");
             case CAPTION: return L10n.t(context, "Caption");
             case MUSIC: return L10n.t(context, "Music");
+            case CAPTIONS: return L10n.t(context, "Captions");
+            case PROGRESS_BAR: return L10n.t(context, "Progress bar");
+            case FULL_SCREEN: return L10n.t(context, "Full screen");
+            case VIDEO_BUTTONS: return L10n.t(context, "Buttons on videos");
             case TABS: return L10n.t(context, "Feed tabs");
             case LIVE_BUTTON: return L10n.t(context, "LIVE button");
             case SIDE_MENU: return L10n.t(context, "Side menu");

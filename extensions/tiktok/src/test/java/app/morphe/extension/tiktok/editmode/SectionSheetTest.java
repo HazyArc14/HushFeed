@@ -44,6 +44,7 @@ import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragmen
 import app.morphe.extension.tiktok.DocumentExportProvider;
 import app.morphe.extension.tiktok.PreferenceCommitFailure;
 import app.morphe.extension.tiktok.SettingsContextRule;
+import app.morphe.extension.tiktok.blockauthor.BlockAuthorOverlay;
 import app.morphe.extension.tiktok.editmode.EditScreens.Section;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsReturn;
@@ -263,6 +264,49 @@ public class SectionSheetTest {
         }
         assertTrue(outline(Section.VIDEO_ACTIONS).isShown());
         assertFalse("it only marks the section now", outline(Section.VIDEO_ACTIONS).isEnabled());
+    }
+
+    @Test public void theVideoOpensOnAllOfItsSettingsWithItsPartsBesideThem() {
+        cell = tikTok.feed(360, 780);
+        View captions = tikTok.captions(cell, "Hello", 440), bar = tikTok.progressBar(714);
+        openOver(Section.VIDEO);
+        assertEquals(List.of("Everything in this section", "Captions", "Progress bar", "Full screen", "Buttons on videos"), tiles());
+        assertTrue(tile("Everything").isSelected());
+        assertTrue("the headings of all of them", titles().size() > 10 && titles().contains("Speed"));
+
+        pick("Captions");
+        assertTrue(titles().toString(), titles().contains("Caption height") && !titles().contains("Full-width progress bar"));
+        assertTrue(marks().picked.get(0).contains(at(captions)));
+        pick("Progress bar");
+        assertTrue(titles().toString(), titles().contains("Full-width progress bar") && !titles().contains("Caption height"));
+        assertFalse("partly outside of the outline", at(outline(Section.VIDEO)).contains(at(bar)));
+        assertTrue("and still all marked", marks().picked.get(0).contains(at(bar)));
+        pick("Buttons on videos");
+        assertTrue(titles().toString(), titles().contains("Show the block button on videos"));
+        assertTrue("none is on", marks().picked.isEmpty());
+    }
+
+    @Test public void soDoTheCommentsWhoseSettingsAreMostlyAboutOtherThings() {
+        cell = tikTok.feed(360, 780);
+        tikTok.comments(0, 230, 360, 550, 4);
+        openOver(Section.COMMENT_LIST);
+        assertTrue(tiles().toString(), tiles().size() > 3 && tiles().get(0).equals("Everything in this section"));
+        assertTrue(tile("Everything").isSelected());
+    }
+
+    @Test public void aButtonOfHushfeedsOwnShowsOnTheVideoOnceItsOn() {
+        cell = tikTok.feed(360, 780);
+        tikTok.blockButton();
+        Settings.BLOCK_AUTHOR_BUTTON.save(false);
+        BlockAuthorOverlay.refresh();
+        openOver(Section.VIDEO);
+        pick("Buttons on videos");
+        assertTrue(marks().picked.isEmpty());
+        tap(Settings.NOT_INTERESTED_BUTTON);
+        EditModeTestScreen.idle(600);
+        assertEquals(1, marks().picked.size());
+        assertTrue(marks().picked.get(0).contains(at(BlockAuthorOverlay.controls()[3])));
+        assertNotNull(((BitmapDrawable) all(tile("Buttons on videos"), ImageView.class).get(0).getDrawable()).getBitmap());
     }
 
     @Test public void aPickedElementShowsItsPictureItsSettingsAndWhereItIs() {
@@ -542,6 +586,10 @@ public class SectionSheetTest {
         assertEquals(next, later(INTERFACE, "Video info", "Username text size"));
         assertEquals("this one is only standing still", playing, later(INTERFACE, "Captions", "Caption boldness"));
         assertEquals(playing, later(PLAYBACK, "Player", "Bigger progress bar handle"));
+        assertEquals(playing, later(PLAYBACK, "Player", "Where the time goes"));
+        assertEquals("the time it was posted", next, later(INTERFACE, "Video info", "Show the time zone"));
+        assertEquals(next, later(PLAYBACK, "Landscape", "Full screen button on vertical videos"));
+        assertNull("this isn't about the button", later(PLAYBACK, "Landscape", "Keep the next videos in full screen"));
         assertNull("only a hold shows it", later(PLAYBACK, "Speed", "Speed while you hold the video"));
         assertNull(later(DOWNLOADS, "Video", "Video download quality"));
         assertNull("no video brings it", later(INTERFACE, "Clear display", "Pill corners"));

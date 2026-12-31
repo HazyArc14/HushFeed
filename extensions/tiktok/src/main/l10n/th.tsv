@@ -5013,6 +5013,8 @@ Nothing here has a Hushfeed setting yet	ยังไม่มีสิ่งใ�
 Edit mode couldn't open here. Use Hushfeed settings.	เปิดโหมดแก้ไขที่นี่ไม่ได้ ใช้การตั้งค่า Hushfeed แทน
 # context: Edit mode: a notice when it closed by itself, because of the app lock or another TikTok screen, and the old settings are back
 Edit mode closed. Your changes weren't saved.	โหมดแก้ไขปิดแล้ว ไม่ได้บันทึกการเปลี่ยนแปลง
+# context: Edit mode: the name of the line at the bottom of a video that shows how far it has played
+Progress bar	แถบความคืบหน้า
 # context: Edit mode: a notice after TikTok crashed or was closed during an edit, once it has started again and the old settings are back
 TikTok closed in edit mode. Unsaved changes were undone.	TikTok ปิดไปในโหมดแก้ไข เลิกทำการเปลี่ยนแปลงแล้ว
 # context: Edit mode: a notice when it closed without saving and the old settings couldn't be put back, so the new ones are still there

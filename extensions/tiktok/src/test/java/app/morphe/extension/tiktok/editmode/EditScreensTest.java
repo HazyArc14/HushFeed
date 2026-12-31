@@ -56,7 +56,12 @@ public class EditScreensTest {
         assertPlaced(Section.VIDEO_ACTIONS, row(FEED_NAVIGATION, "", "Hide the Tako bubble"), Element.TAKO);
         assertPlaced(Section.TOP_BAR, row(PLAYBACK, "Auto-advance", "Hide the Auto scroll icon on videos"), Element.AUTO_SCROLL);
         assertPlaced(Section.VIDEO, row(PLAYBACK, "Auto-advance", "Show Auto scroll in the hold menu"));
-        assertPlaced(Section.VIDEO, row(INTERFACE, "Captions", "Caption height"));
+        assertPlaced(Section.VIDEO, row(INTERFACE, "Captions", "Caption height"), Element.CAPTIONS);
+        assertPlaced(Section.VIDEO, row(PLAYBACK, "Player", "Full-width progress bar"), Element.PROGRESS_BAR);
+        assertPlaced(Section.VIDEO, row(PLAYBACK, "Player", "Where the time goes"), Element.PROGRESS_BAR);
+        assertPlaced(Section.VIDEO, row(INTERFACE, "Around the video", "Hide the Full screen button"), Element.FULL_SCREEN);
+        assertPlaced(Section.VIDEO, row(INTERFACE, "Buttons on videos", "Also filter it"), Element.VIDEO_BUTTONS);
+        assertPlaced(Section.VIDEO, row(INTERFACE, "Clear display", "Fade out the eye"), Element.VIDEO_BUTTONS);
         assertPlaced(Section.VIDEO, row(PLAYBACK, "Speed", "Custom hold speed"));
         assertPlaced(Section.VIDEO, row(DOWNLOADS, "Video", "Video download quality"));
     }
@@ -87,6 +92,8 @@ public class EditScreensTest {
         assertPlaced(Section.VIDEO_ACTIONS, row(INTERFACE, "Right column", "Something else entirely"));
         assertPlaced(Section.VIDEO_INFO, row(INTERFACE, "Video info", "Put the date and music on one line"),
                 Element.DATE, Element.MUSIC);
+        assertPlaced(Section.VIDEO, row(INTERFACE, "Captions", "Something else entirely"), Element.CAPTIONS);
+        assertPlaced(Section.VIDEO, row(PLAYBACK, "Made-up heading", "Paint the progress bar"), Element.PROGRESS_BAR);
     }
 
     @Test public void aNewHeadingGoesToItsPagesMainSection() {

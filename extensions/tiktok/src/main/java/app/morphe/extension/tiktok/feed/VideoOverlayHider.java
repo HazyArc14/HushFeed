@@ -38,6 +38,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfeedPause;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
+import app.morphe.extension.tiktok.captions.CaptionStyle;
 import app.morphe.extension.tiktok.cleardisplay.RememberClearDisplayPatch;
 import app.morphe.extension.tiktok.interaction.VideoFit;
 import app.morphe.extension.tiktok.navigation.FrontWindow;
@@ -4336,15 +4337,15 @@ public final class VideoOverlayHider {
         return firstIdentifier(activity, ACTION_BAR_IDS);
     }
 
-    /** What edit mode finds on the feed and in an opened video: {@link #PART_IDS} in order, then two by name. */
+    /** What edit mode finds on the feed and in an opened video: {@link #PART_IDS} in order, then what's found another way. */
     public enum Part {
         AVATAR, LIKE, COMMENT, FAVORITES, SHARE, DISC,
         LIKE_COUNT, COMMENT_COUNT, FAVORITES_COUNT, SHARE_COUNT,
         INFO, CAPTION, MUSIC,
         TABS, LIVE_BUTTON, SEARCH_ICON, OPENED_TOP_BAR, OPENED_BACK, OPENED_SEARCH, STORY_COUNT, STORIES,
         BOTTOM_TABS, COMMENT_BAR, MESSAGE_BAR, SOUND_BAR, SEARCH_BAR,
-        TAKO, AUTO_SCROLL,
-        TITLE, DATE
+        TAKO, AUTO_SCROLL, SEEK_BAR,
+        TITLE, DATE, CAPTIONS, FULL_SCREEN
     }
 
     private static final String[][] PART_IDS = {
@@ -4355,7 +4356,7 @@ public final class VideoOverlayHider {
             TAB_STRIP_IDS, LIVE_ENTRANCE_IDS, SEARCH_ICON_IDS, TOP_SEARCH_BAR_IDS, DETAIL_BACK_BUTTON_IDS,
             DETAIL_SEARCH_BOX_IDS, FOLLOWING_STORY_IDS, SKYLIGHT_IDS,
             BOTTOM_TABS_IDS, DETAIL_COMMENT_BAR_IDS, DETAIL_MESSAGE_BAR_IDS, DETAIL_SOUND_BAR_IDS, SEARCH_BAR_IDS,
-            TAKO_IDS, AUTO_SCROLL_IDS
+            TAKO_IDS, AUTO_SCROLL_IDS, CLEAR_SEEK_BAR_IDS
     };
 
     /**
@@ -4367,7 +4368,10 @@ public final class VideoOverlayHider {
         for (int i = 0; i < PART_IDS.length; i++) ids[i] = firstIdentifier(activity, PART_IDS[i]);
         ids[Part.TITLE.ordinal()] = identifier(activity, activity.getPackageName(), CAPTION_TITLE_ID);
         ids[Part.DATE.ordinal()] = AuthorRegion.postTimeId();
-        List<List<View>> found = viewsWithIds(activity.getWindow().getDecorView(), ids);
+        View window = activity.getWindow().getDecorView();
+        ids[Part.CAPTIONS.ordinal()] = CaptionStyle.stripId(window);
+        List<List<View>> found = viewsWithIds(window, ids);
+        found.get(Part.FULL_SCREEN.ordinal()).addAll(FullScreenEntry.in(window));
         int cellId = identifier(activity, activity.getPackageName(), CELL_ROOT_ID);
         Map<Part, List<View>> parts = new EnumMap<>(Part.class);
         for (Part part : Part.values()) {

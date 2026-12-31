@@ -5167,6 +5167,8 @@ Nothing here has a Hushfeed setting yet	Nic tutaj nie ma jeszcze ustawienia w Hu
 Edit mode couldn't open here. Use Hushfeed settings.	Nie udało się tu otworzyć trybu edycji. Użyj ustawień Hushfeed.
 # context: Edit mode: a notice when it closed by itself, because of the app lock or another TikTok screen, and the old settings are back
 Edit mode closed. Your changes weren't saved.	Tryb edycji zamknięty. Nie zapisano zmian.
+# context: Edit mode: the name of the line at the bottom of a video that shows how far it has played
+Progress bar	Pasek postępu
 # context: Edit mode: a notice after TikTok crashed or was closed during an edit, once it has started again and the old settings are back
 TikTok closed in edit mode. Unsaved changes were undone.	TikTok zamknął się w trybie edycji. Cofnięto zmiany.
 # context: Edit mode: a notice when it closed without saving and the old settings couldn't be put back, so the new ones are still there

@@ -16,21 +16,25 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.tiktok.blockauthor.BlockAuthorOverlay;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.comment.CommentHeaderButtons;
 import app.morphe.extension.tiktok.comment.CommentTools;
 import app.morphe.extension.tiktok.editmode.EditScreens.Screen;
 import app.morphe.extension.tiktok.editmode.EditScreens.Section;
 import app.morphe.extension.tiktok.editmode.SettingMatch.Element;
+import app.morphe.extension.tiktok.feed.InvisibleControls;
 import app.morphe.extension.tiktok.feed.PageUnderBar;
 import app.morphe.extension.tiktok.feed.VideoOverlayHider;
 import app.morphe.extension.tiktok.feed.VideoOverlayHider.Part;
 import app.morphe.extension.tiktok.inbox.InboxFilter;
+import app.morphe.extension.tiktok.interaction.PausedVideoButtons;
 import app.morphe.extension.tiktok.profile.ProfileTopBar;
 import app.morphe.extension.tiktok.settings.SystemBarInsets;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -191,6 +195,25 @@ final class ElementFinder {
         // The info's frame is as wide as the screen, so only what's written in it counts.
         add(rest, Section.VIDEO_INFO, pane, leaves(info, null));
         rest.add(new SectionBounds.Part(Section.VIDEO, pane, null));
+        List<View> captions = new ArrayList<>();
+        // TikTok leaves their strip standing where nothing is said.
+        for (View strip : parts.get(Part.CAPTIONS)) {
+            if (!leaves(Collections.singletonList(strip), null).isEmpty()) captions.add(strip);
+        }
+        put(Element.CAPTIONS, captions);
+        put(Element.PROGRESS_BAR, parts.get(Part.SEEK_BAR));
+        put(Element.FULL_SCREEN, parts.get(Part.FULL_SCREEN));
+        List<View> buttons = new ArrayList<>(Arrays.asList(BlockAuthorOverlay.controls()));
+        buttons.addAll(Arrays.asList(PausedVideoButtons.buttons()));
+        buttons.add(InvisibleControls.button());
+        put(Element.VIDEO_BUTTONS, here(buttons));
+    }
+
+    /** Hushfeed remembers its own buttons from the last screen that had them, too. */
+    private List<View> here(List<View> views) {
+        List<View> here = new ArrayList<>();
+        for (View view : views) if (view != null && view.getRootView() == window) here.add(view);
+        return here;
     }
 
     private List<View> topBar(Map<Part, List<View>> parts) {

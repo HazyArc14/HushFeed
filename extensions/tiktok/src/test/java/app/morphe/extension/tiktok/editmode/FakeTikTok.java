@@ -18,18 +18,26 @@ import android.widget.TextView;
 
 import app.morphe.extension.shared.ResourceIdCache;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.tiktok.blockauthor.BlockAuthorOverlay;
+import app.morphe.extension.tiktok.blockauthor.BlockAuthorPatch;
+import app.morphe.extension.tiktok.blockauthor.CurrentVideoAuthor;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
+import app.morphe.extension.tiktok.captions.CaptionStyle;
 import app.morphe.extension.tiktok.comment.CommentHeaderButtons;
 import app.morphe.extension.tiktok.comment.CommentTools;
 import app.morphe.extension.tiktok.feed.AuthorRegion;
+import app.morphe.extension.tiktok.feed.FeedOverlayControls;
 import app.morphe.extension.tiktok.feed.VideoOverlayHider;
 import app.morphe.extension.tiktok.inbox.InboxFilter;
 import app.morphe.extension.tiktok.profile.ProfileTopBar;
+import app.morphe.extension.tiktok.settings.Settings;
 
 import com.ss.android.ugc.aweme.common.widget.ScrollingPage;
 import com.ss.android.ugc.aweme.common.widget.VerticalViewPager;
 import com.ss.android.ugc.aweme.feed.TagTap;
 import com.ss.android.ugc.profile.business.profile.tab.AwemeListFragmentImpl;
+
+import org.robolectric.util.ReflectionHelpers;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -99,6 +107,9 @@ final class FakeTikTok implements AutoCloseable {
     @Override public void close() {
         for (ResourceIdCache cache : caches) cache.clear();
         nameAndDate(0, 0);
+        Settings.BLOCK_AUTHOR_BUTTON.resetToDefault();
+        BlockAuthorOverlay.refresh();
+        ReflectionHelpers.callStaticMethod(CurrentVideoAuthor.class, "resetForTests");
     }
 
     private static void nameAndDate(int name, int date) {
@@ -265,6 +276,51 @@ final class FakeTikTok implements AutoCloseable {
         add(button, picture(), View.NO_ID, 6, 6, size - 12, size - 12);
         button.setOnClickListener(new TagTap());
         return button;
+    }
+
+    /** What's said in the video, in a strip as wide as the video that stays when nothing is said. */
+    FrameLayout captions(FrameLayout cell, String words, int top) {
+        FrameLayout strip = add(cell, box(), id(CaptionStyle.class, "BACKGROUND_IDS"), 0, top, cell.getLayoutParams().width, 32);
+        add(strip, text(words), View.NO_ID, 60, 4, 200, 24);
+        return strip;
+    }
+
+    /** How far the video has played. It lies in the window, not in the video's own cell. */
+    FrameLayout progressBar(int top) {
+        FrameLayout bar = add(window, box(), feedId("CLEAR_SEEK_BAR_IDS"), 0, top, ViewGroup.LayoutParams.MATCH_PARENT, 18);
+        add(bar, picture(), View.NO_ID, 12, 8, 336, 2);
+        return bar;
+    }
+
+    /** The button under a wide video, which TikTok hands to Hushfeed when it binds it. */
+    TextView fullScreen(FrameLayout cell, int left, int top) {
+        TextView button = add(cell, text("Full screen"), View.NO_ID, left, top, 110, 32);
+        button.setOnClickListener(new TagTap());
+        FeedOverlayControls.bindFullscreen(button);
+        return button;
+    }
+
+    public static final class Params {
+        public final Clip aweme = new Clip();
+    }
+
+    public static final class Clip {
+        public final String aid = "clip";
+        public final Author author = new Author();
+    }
+
+    public static final class Author {
+        public final String uid = "creator", uniqueId = "creator";
+    }
+
+    /** Hushfeed's own button to block the creator, once TikTok says whose video plays. */
+    View blockButton() {
+        Utils.setActivity(activity);
+        Settings.BLOCK_AUTHOR_BUTTON.save(true);
+        BlockAuthorPatch.setCurrentVideoParams(new Params());
+        BlockAuthorPatch.setPlayingAweme("clip");
+        EditModeTestScreen.idle(50);
+        return BlockAuthorOverlay.controls()[0];
     }
 
     /** As Hushfeed's own setting for it does. */
