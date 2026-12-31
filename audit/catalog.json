@@ -4913,7 +4913,10 @@
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditMode.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditModeGesture.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditModeWindow.java",
-   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/settings/preference/OpenEditModePreference.java"
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditScreens.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/SettingMatch.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/settings/preference/OpenEditModePreference.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/settings/preference/SettingsPageRows.java"
   ],
   "settings": [
    {

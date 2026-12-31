@@ -7,6 +7,7 @@
 package app.morphe.extension.tiktok.settings;
 
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Build;
@@ -259,8 +260,20 @@ public final class L10n {
         return tagsFor(selection(context));
     }
 
+    private static final class EnglishContext extends ContextWrapper {
+        EnglishContext(Context base) {
+            super(base);
+        }
+    }
+
+    /** {@code context} with Hushfeed's text in English, whatever language is picked. */
+    public static Context inEnglish(Context context) {
+        return new EnglishContext(context);
+    }
+
     /** The saved tag, or Android's immutable LocaleList (a single Locale on Android 6). */
     private static Object selection(Context context) {
+        if (context instanceof EnglishContext) return "en";
         String picked = pickedLanguage(context);
         if (picked != null) return picked;
         try {

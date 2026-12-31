@@ -207,7 +207,7 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
      * caption at the top of its own page. There used to be two, and they disagreed: the
      * Downloads row promised quality and subtitles while its page said path and watermark.
      */
-    enum Section {
+    public enum Section {
         FEED_FILTER("Feed filter", "Choose what reaches your feed", SettingsMenuPreference.Icon.FILTER),
         FEED_NAVIGATION("Feed tabs", "Arrange your feed and bottom tabs", SettingsMenuPreference.Icon.TABS),
         INTERFACE("Feed screen", "Captions, gestures and on-screen controls", SettingsMenuPreference.Icon.LAYOUT),
