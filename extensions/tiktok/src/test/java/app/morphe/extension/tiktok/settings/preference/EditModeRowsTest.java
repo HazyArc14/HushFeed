@@ -46,7 +46,9 @@ import org.robolectric.shadows.ShadowToast;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /** The settings rows inside edit mode: what they save, what they hold back, and what they say about it. */
@@ -351,6 +353,151 @@ public class EditModeRowsTest implements EditModeRows.Host {
         rows.show(many.subList(0, 1));
         idle();
         assertTrue(rows.getPreferenceScreen().getPreference(0) instanceof SectionHeadingPreference);
+    }
+
+    private List<SettingsPageRows.Row> of(TikTokPreferenceFragment.Section page) {
+        List<SettingsPageRows.Row> its = new ArrayList<>();
+        for (SettingsPageRows.Row row : rows.all()) if (row.page == page) its.add(row);
+        return its;
+    }
+
+    private int search(List<SettingsPageRows.Row> in, String query) {
+        int found = rows.search(in, query);
+        idle();
+        return found;
+    }
+
+    /** The titles in the list, with a dash before each heading. */
+    private List<String> listed() {
+        List<String> titles = new ArrayList<>();
+        ListView list = (ListView) rows.getView();
+        for (int i = 0; i < list.getAdapter().getCount(); i++) {
+            Preference row = (Preference) list.getAdapter().getItem(i);
+            titles.add((row.isSelectable() ? "" : "- ") + row.getTitle());
+        }
+        return titles;
+    }
+
+    @Test public void aSearchFindsWhatTheSettingsDoBestFirst() {
+        List<SettingsPageRows.Row> playback = of(TikTokPreferenceFragment.Section.PLAYBACK);
+        assertEquals(1, search(playback, "full-width"));
+        assertEquals(List.of("- Player", "Full-width progress bar"), listed());
+        assertEquals("accents and case don't matter", 1, search(playback, "FULL-W\u00cdDTH"));
+        assertEquals(0, search(playback, "streak pet"));
+        assertTrue(listed().isEmpty());
+        assertEquals(0, search(playback, "?!"));
+
+        int all = search(playback, "speed");
+        List<String> titles = listed();
+        assertTrue(all > 3);
+        assertTrue("a hit in the title comes first: " + titles, titles.get(1).toLowerCase(Locale.ROOT).contains("speed"));
+        assertEquals("nothing twice", titles.size(), new HashSet<>(titles).size());
+
+        search(playback, "viewers");
+        assertTrue("the hit in a title is further down on the page: " + listed(),
+                listed().indexOf("LIVE time and viewers in the small window") < listed().indexOf("Show exact LIVE battle scores"));
+        search(playback, "landscape");
+        assertTrue("by its heading: " + listed(), listed().contains("Keep the next videos in full screen"));
+        assertTrue(search(playback, "video") > EditModeRows.LONG_LIST);
+        assertEquals("what's found is never folded", 0, foldedHeadings());
+    }
+
+    private int foldedHeadings() {
+        int folded = 0;
+        for (int i = 0; i < rows.getPreferenceScreen().getPreferenceCount(); i++) {
+            if (rows.getPreferenceScreen().getPreference(i) instanceof SettingsMenuPreference) folded++;
+        }
+        return folded;
+    }
+
+    @Test public void aChecklistIsOneRowOfALongSection() {
+        List<SettingsPageRows.Row> boxes = new ArrayList<>();
+        Set<String> lists = new HashSet<>();
+        for (SettingsPageRows.Row row : rows.all()) {
+            if (row.box == null || lists.size() == 4 && !lists.contains(row.key)) continue;
+            lists.add(row.key);
+            boxes.add(row);
+        }
+        assertTrue(boxes.size() > EditModeRows.LONG_LIST);
+        assertFalse(EditModeRows.isLong(boxes));
+        assertTrue(EditModeRows.isLong(of(TikTokPreferenceFragment.Section.PLAYBACK)));
+    }
+
+    @Test public void aFoundRowBringsTheSwitchItDependsOn() {
+        List<SettingsPageRows.Row> playback = of(TikTokPreferenceFragment.Section.PLAYBACK);
+        assertEquals(1, search(playback, "where the time goes"));
+        assertEquals(List.of("- Player", row(Settings.SEEKBAR_TIME).getTitle().toString(), "Where the time goes"), listed());
+    }
+
+    @Test public void aMatchThatOnlyARowsDialogShowsIsNamedUnderIt() {
+        List<SettingsPageRows.Row> playback = of(TikTokPreferenceFragment.Section.PLAYBACK);
+        search(playback, "above the bar");
+        assertTrue(drawn(row(Settings.SEEKBAR_TIME_PLACEMENT)).endsWith("\nIncludes: Above the bar"));
+        search(playback, "where the time goes");
+        assertFalse(drawn(row(Settings.SEEKBAR_TIME_PLACEMENT)).contains("Includes"));
+
+        SettingsPageRows.Row like = likeBox();
+        List<SettingsPageRows.Row> actions = new ArrayList<>(List.of(like));
+        for (SettingsPageRows.Row row : rows.all()) if (like.key.equals(row.key) && row.title.startsWith("Music")) actions.add(row);
+        assertEquals(2, actions.size());
+        assertEquals("one row for its two boxes", 1, search(actions, "i"));
+        Preference list = rows.findPreference(like.key);
+        search(actions, "music");
+        assertTrue(drawn(list), drawn(list).endsWith("\nIncludes: Music disc"));
+        assertEquals("a box that belongs to another section", 0, search(actions, "avatar and follow"));
+        search(actions, list.getTitle().toString());
+        assertFalse(drawn(list), drawn(list).contains("Includes"));
+    }
+
+    @Test public void aFoundRowWorksAsItDoesInTheList() {
+        List<SettingsPageRows.Row> interfaces = of(TikTokPreferenceFragment.Section.INTERFACE);
+        search(interfaces, titleOf(Settings.HIDE_FEED_CAPTION));
+        tap(row(Settings.HIDE_FEED_CAPTION));
+        assertFalse(isSaved(Settings.HIDE_FEED_CAPTION));
+        assertTrue(drawn(row(Settings.HIDE_FEED_CAPTION)).endsWith("\nHidden when you save"));
+        rows.show(interfaces);
+        idle();
+        assertTrue("and all of them come back", foldedHeadings() > 1);
+        show(Settings.HIDE_FEED_CAPTION);
+        assertTrue(((TogglePreference) row(Settings.HIDE_FEED_CAPTION)).isChecked());
+    }
+
+    private String titleOf(Setting<?> setting) {
+        for (SettingsPageRows.Row row : rows.all()) if (row.setting() == setting) return row.title;
+        throw new AssertionError(setting.key);
+    }
+
+    @Test public void aRowThatNeedsItsOwnPageIsFoundByWhatThatPageHas() {
+        List<SettingsPageRows.Row> bar = new ArrayList<>();
+        for (SettingsPageRows.Row row : rows.all()) if (BottomBarEditorPreference.KEY.equals(row.key)) bar.add(row);
+        for (String words : new String[] {bar.get(0).title, "translucent", "Inbox", "Rename", "Block new bottom tabs"}) {
+            assertEquals(words, 1, search(bar, words));
+            Preference link = rows.getPreferenceScreen().getPreference(1);
+            assertSame(Preference.class, link.getClass());
+            assertEquals(bar.get(0).title, link.getTitle().toString());
+            assertEquals(words, words.startsWith("Block"), drawn(link).endsWith("\nIncludes: Block new bottom tabs"));
+            assertFalse(words, drawn(link).endsWith("Includes: "));
+        }
+    }
+
+    @Test public void theSettingsOpenWithTheSameSearchAndTheListIsReadAgainAfterIt() {
+        List<SettingsPageRows.Row> playback = of(TikTokPreferenceFragment.Section.PLAYBACK);
+        assertEquals(0, search(playback, "current: 2.7"));
+        search(playback, "smooth progress");
+        Preference before = row(Settings.SEEKBAR_SMOOTH);
+        rows.searchAll("smooth progress");
+        assertEquals("search=smooth progress", Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity()
+                .getStringExtra("hushfeed_settings_page"));
+        owner.pause().stop();
+        Settings.SEEKBAR_SMOOTH.save(!Settings.SEEKBAR_SMOOTH.defaultValue);
+        Settings.HOLD_SPEED_CUSTOM.save("2.7");
+        owner.restart().start().resume();
+        idle();
+        assertNotSame(before, row(Settings.SEEKBAR_SMOOTH));
+        assertEquals("still that search", List.of("- Player", "Smooth progress bar"), listed());
+        assertEquals("what it's set to now", 1, search(playback, "current: 2.7"));
+        Settings.SEEKBAR_SMOOTH.resetToDefault();
+        Settings.HOLD_SPEED_CUSTOM.resetToDefault();
     }
 
     @Test public void savingWritesWhatWaitedAndTheSettingsKnowOfTheRestart() throws Exception {

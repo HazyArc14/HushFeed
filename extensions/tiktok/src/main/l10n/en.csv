@@ -1760,6 +1760,7 @@ Include diagnostic events,Include diagnostic events
 Included diagnostics,Included diagnostics
 Includes all diagnostic events.,Includes all diagnostic events.
 Includes these events: %1$s,Includes these events: %1$s
+Includes: %1$s,Includes: %1$s
 Inserted cards,Inserted cards
 "Install one, then come back here.","Install one, then come back here."
 "Instead of TikTok's Watch history. A tap on Profile works as before. If holding Profile switches accounts for you, this takes that press.","Instead of TikTok's Watch history. A tap on Profile works as before. If holding Profile switches accounts for you, this takes that press."
@@ -3045,6 +3046,7 @@ Scrolling comments on videos,Scrolling comments on videos
 Search,Search
 Search Activity notifications already loaded on this screen. Loading more pauses while you search.,Search Activity notifications already loaded on this screen. Loading more pauses while you search.
 Search Liked and Favorites grids,Search Liked and Favorites grids
+Search all settings,Search all settings
 Search apps,Search apps
 Search bar,Search bar
 Search by name or gate key,Search by name or gate key
@@ -3064,6 +3066,7 @@ Search share actions,Search share actions
 Search stopped at %1$s followers.,Search stopped at %1$s followers.
 Search these comments,Search these comments
 Search this image,Search this image
+Search this section,Search this section
 Search up to %1$s followers on this phone by name or @username.,Search up to %1$s followers on this phone by name or @username.
 Search within comments,Search within comments
 Search your followers,Search your followers

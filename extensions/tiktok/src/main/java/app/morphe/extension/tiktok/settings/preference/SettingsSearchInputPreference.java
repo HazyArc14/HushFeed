@@ -37,6 +37,8 @@ public final class SettingsSearchInputPreference extends Preference {
     }
 
     private final QueryListener queryListener;
+    /** What the empty box says when it searches less than all of the settings, or null. */
+    private final String hint;
     /** The page is entered once; a recreation with a query in the box keeps the box. */
     private boolean focusedOnEntry;
     private EditText editText;
@@ -47,7 +49,13 @@ public final class SettingsSearchInputPreference extends Preference {
     private String query = "";
 
     public SettingsSearchInputPreference(Context context, QueryListener queryListener) {
+        this(context, null, queryListener);
+    }
+
+    /** A box inside something else, so it waits for a tap to open the keyboard, and keeps no history. */
+    public SettingsSearchInputPreference(Context context, String hint, QueryListener queryListener) {
         super(context);
+        this.hint = hint;
         this.queryListener = queryListener;
         // ListView keeps focus and scroll anchored to its selected row during result updates.
         setSelectable(true);
@@ -90,7 +98,7 @@ public final class SettingsSearchInputPreference extends Preference {
         editText.setTag("settings_search_input");
         editText.setSingleLine(true);
         editText.setTextSize(SettingsUi.TEXT_TITLE);
-        editText.setHint(L10n.t(context, "Search settings"));
+        editText.setHint(hint == null ? L10n.t(context, "Search settings") : hint);
         // No content description on a search box. On an editable view it replaces what was
         // typed in the announcement, so "cats" came back as the label. The hint names it.
         editText.setMinimumHeight(SettingsUi.dp(context, 48));
@@ -106,7 +114,7 @@ public final class SettingsSearchInputPreference extends Preference {
         editText.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         editText.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId != EditorInfo.IME_ACTION_SEARCH) return false;
-            app.morphe.extension.tiktok.settings.SettingsSearchHistory.add(editText.getText().toString());
+            if (hint == null) app.morphe.extension.tiktok.settings.SettingsSearchHistory.add(editText.getText().toString());
             // The results sit under the keyboard; the search key brings them into view.
             InputMethodManager manager = (InputMethodManager) view.getContext()
                     .getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -193,7 +201,7 @@ public final class SettingsSearchInputPreference extends Preference {
     @Override
     protected void onBindView(View view) {
         super.onBindView(view);
-        if (focusedOnEntry || editText == null || editText.length() > 0) return;
+        if (hint != null || focusedOnEntry || editText == null || editText.length() > 0) return;
         EditText input = editText;
         // After the list has laid the row out; a request on a view not yet in the window lands
         // nowhere, and the keyboard needs the focused view to be in the window as well.

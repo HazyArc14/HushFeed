@@ -83,7 +83,7 @@ final class ElementFinder {
     ElementFinder(Activity activity) {
         this.activity = activity;
         window = activity.getWindow().getDecorView();
-        Rect bars = SystemBarInsets.current(window);
+        Rect bars = SystemBarInsets.behindKeyboard(window);
         area = new Rect(bars.left, bars.top, window.getWidth() - bars.right, window.getHeight() - bars.bottom);
         Map<Part, List<View>> parts = VideoOverlayHider.parts(activity);
         discFrames = parts.get(Part.DISC);

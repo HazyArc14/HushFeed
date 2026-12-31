@@ -8,7 +8,9 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Insets;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
@@ -182,6 +184,37 @@ public class SystemBarInsetsTest {
         assertEquals(48, SystemBarInsets.underBottomBar(new WindowInsets.Builder()
                 .setSystemWindowInsets(Insets.of(0, 24, 0, 48))
                 .build()));
+    }
+
+    private static WindowInsets withKeyboard(int keyboard) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return new WindowInsets.Builder()
+                    .setInsets(WindowInsets.Type.systemBars(), Insets.of(0, 24, 0, 48))
+                    .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, keyboard)).build();
+        }
+        return new WindowInsets.Builder()
+                .setSystemWindowInsets(Insets.of(0, 24, 0, Math.max(48, keyboard)))
+                .setStableInsets(Insets.of(0, 24, 0, 48)).build();
+    }
+
+    /** Edit mode's window keeps its size under a keyboard, which Android 10 counts as a system bar. */
+    @Config(sdk = {29, 35})
+    @Test public void aKeyboardIsToldApartFromTheBarUnderIt() {
+        for (int keyboard : new int[] {0, 900}) {
+            WindowInsets insets = withKeyboard(keyboard);
+            View screen = new View(RuntimeEnvironment.getApplication()) {
+                @Override
+                public WindowInsets getRootWindowInsets() {
+                    return insets;
+                }
+            };
+            assertEquals(keyboard, SystemBarInsets.openKeyboard(insets));
+            assertEquals("the bar is still where it was", new Rect(0, 24, 0, 48), SystemBarInsets.behindKeyboard(screen));
+            WindowInsets above = SystemBarInsets.aboveKeyboard(insets);
+            assertEquals(keyboard == 0 ? 48 : 0, SystemBarInsets.underBottomBar(above));
+            assertEquals(24, SystemBarInsets.systemBarsAndCutout(above).top);
+        }
+        assertEquals(0, SystemBarInsets.openKeyboard(null));
     }
 
     @Test public void theSettingsScreenItselfMovesOutFromUnderTheBars() {

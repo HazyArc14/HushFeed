@@ -5165,6 +5165,12 @@ More settings	Więcej ustawień
 Nothing here has a Hushfeed setting yet	Nic tutaj nie ma jeszcze ustawienia w Hushfeed
 # context: Edit mode: shown once, until the first tap. The finger is a button with a pointing hand on it
 Tap a section, or use the finger to pick anything	Stuknij sekcję albo użyj palca, aby wybrać cokolwiek
+# context: Edit mode: what the empty search box over a long section's settings says
+Search this section	Szukaj w tej sekcji
+# context: Edit mode: the button under 'No matching settings', which does the same search in all of Hushfeed's settings
+Search all settings	Szukaj we wszystkich ustawieniach
+# context: Edit mode's search: under a list it found, the choices in that list which match
+Includes: %1$s	Zawiera: %1$s
 # context: Edit mode: a notice when it can't be used on the TikTok screen it was opened on
 Edit mode couldn't open here. Use Hushfeed settings.	Nie udało się tu otworzyć trybu edycji. Użyj ustawień Hushfeed.
 # context: Edit mode: a notice when it closed by itself, because of the app lock or another TikTok screen, and the old settings are back

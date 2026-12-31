@@ -77,9 +77,13 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private final LinearLayout head;
     private final TileStrip strip;
     final LooseTiles loose;
+    /** Null in a section that's short enough without it. */
+    @Nullable private final SectionSearch search;
     @Nullable private ElementTile everything;
     /** Whether a keyboard stops at what's above the settings. */
     private boolean hasTiles;
+    /** The list was laid out, and a keyboard has its place in it. */
+    private boolean started;
     @Nullable private Element picked;
     /** The screen as it was last read, and where things were on it then. */
     @Nullable private ElementPictures screen;
@@ -150,6 +154,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         strip = new TileStrip(context);
         addElements();
         hasTiles = !tiles.isEmpty();
+        search = EditModeRows.isLong(settings) ? new SectionSearch(context, new Finder()) : null;
+        if (search != null) list.addHeaderView(search);
         list.addHeaderView(head, null, hasTiles);
         loose = new LooseTiles(activity, strip, reader -> {
             ElementFinder now = this.found;
@@ -210,13 +216,37 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
 
     /** The list takes what's above it for an item of its own only while there's something in it to go to. */
     private void showTiles() {
-        boolean some = !tiles.isEmpty() || !loose.tiles.isEmpty();
+        boolean some = !isSearching() && !(tiles.isEmpty() && loose.tiles.isEmpty());
         strip.setVisibility(some ? VISIBLE : GONE);
         if (some == hasTiles) return;
         hasTiles = some;
         ListView list = (ListView) rows.getView();
         list.removeHeaderView(head);
         list.addHeaderView(head, null, some);
+    }
+
+    private boolean isSearching() {
+        return search != null && !search.isEmpty();
+    }
+
+    private final class Finder implements SectionSearch.Settings {
+        @Override
+        public int find(String query) {
+            showTiles();
+            int found = 0;
+            if (isSearching()) found = rows.search(settings, query);
+            else rows.show(settingsOf(picked));
+            ListView list = (ListView) rows.getView();
+            list.setSelection(0);
+            // New rows reach the list a moment later, and it would go back to where it was with them.
+            list.post(() -> list.setSelection(0));
+            return found;
+        }
+
+        @Override
+        public void findInAll(String query) {
+            rows.searchAll(query);
+        }
     }
 
     private List<SettingsPageRows.Row> settingsOf(@Nullable Element element) {
@@ -304,8 +334,12 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         return matches;
     }
 
-    /** From a report to the settings, and from there out of the sheet. */
+    /** From a report or a search to all of the settings, and from there out of the sheet. */
     void back() {
+        if (report == null && isSearching()) {
+            search.clear();
+            return;
+        }
         if (report == null || reportOnly) {
             close();
             return;
@@ -343,8 +377,11 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         close();
     }
 
-    /** Along the bottom of a phone, or where there's room, on the side that covers less of the section. */
-    void fit(View window, @Nullable Rect outline) {
+    /**
+     * Along the bottom of a phone, or where there's room, on the side that covers less of the section,
+     * and above {@code keyboard}, which is how much of the window that takes.
+     */
+    void fit(View window, @Nullable Rect outline, int keyboard) {
         int width = window.getWidth(), panel = SettingsUi.dp(getContext(), PANEL_DP);
         if (width != windowWidth || window.getHeight() != windowHeight) {
             windowWidth = width;
@@ -365,6 +402,11 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         }
         Rect bars = SystemBarInsets.current(window);
         setPadding(beside && !onLeft ? 0 : bars.left, beside ? bars.top : 0, onLeft ? 0 : bars.right, 0);
+        MarginLayoutParams place = (MarginLayoutParams) getLayoutParams();
+        if (place.bottomMargin == keyboard && place.topMargin == bars.top - getPaddingTop()) return;
+        place.bottomMargin = keyboard;
+        place.topMargin = bars.top - getPaddingTop();
+        setLayoutParams(place);
     }
 
     /** A tap between two rows stays here instead of reaching what's under the sheet. */
@@ -376,6 +418,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     /** A list lets go of the focus between a tile and a row, and it would end up on the buttons above. */
     @Override
     protected boolean onRequestFocusInDescendants(int direction, Rect from) {
+        // Only the search would take it from a finger, and nobody asked to type yet.
+        if (isInTouchMode()) return false;
         return report == null && rows.getView().requestFocus(direction, from)
                 || super.onRequestFocusInDescendants(direction, from);
     }
@@ -386,7 +430,9 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        int most = (int) (MeasureSpec.getSize(heightSpec) * (beside ? 1 : MOST_OF_HEIGHT));
+        int most = MeasureSpec.getSize(heightSpec);
+        // A keyboard lifts the sheet, and only takes from it what the screen hasn't got.
+        if (!beside) most = Math.min(most, (int) (windowHeight * MOST_OF_HEIGHT));
         int above = getPaddingTop();
         for (View view : new View[] {top, otherAccount}) {
             if (view.getVisibility() == GONE) continue;
@@ -405,6 +451,17 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         if (getMeasuredHeight() < tallest) {
             super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(tallest, MeasureSpec.EXACTLY));
         }
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        if (started) return;
+        started = true;
+        if (search == null || !hasTiles || isInTouchMode()) return;
+        // At the tiles, with the search in sight over them.
+        ListView list = (ListView) rows.getView();
+        list.post(() -> list.setSelectionFromTop(1, search.getHeight()));
     }
 
     /** TikTok laid its screen out again, maybe for another video. */
@@ -676,6 +733,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         ListView list = (ListView) rows.getView();
         if (list == null) return;
         list.setVisibility(VISIBLE);
+        if (search != null) list.removeHeaderView(search);
         list.removeHeaderView(head);
         removeView(list);
         rows.close();

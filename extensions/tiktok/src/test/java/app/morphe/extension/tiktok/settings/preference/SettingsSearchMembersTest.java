@@ -301,6 +301,46 @@ public class SettingsSearchMembersTest {
                 memberResult(search, "Sticker", "Profil-Tabs ausblenden oder umsortieren"));
     }
 
+    /** Edit mode opens the settings with what was typed there. */
+    @Test public void aSearchThatIsBroughtAlongIsTypedInAndAnswered() {
+        owner = Robolectric.buildActivity(Activity.class).setup().visible();
+        owner.get().getFragmentManager().beginTransaction()
+                .replace(android.R.id.content, TikTokPreferenceFragment.home("search=Music disc")).commit();
+        settle();
+        assertEquals("Music disc", box().getQuery());
+        assertTrue(isListed("Music disc"));
+
+        box().setQuery("Favorites");
+        settle();
+        owner.recreate();
+        settle();
+        assertEquals("what's typed since stays", "Favorites", box().getQuery());
+        assertFalse(isListed("Music disc"));
+
+        box().setQuery("");
+        settle();
+        owner.recreate();
+        settle();
+        assertEquals("and so does an empty box", "", box().getQuery());
+    }
+
+    private TikTokPreferenceFragment page() {
+        return (TikTokPreferenceFragment) owner.get().getFragmentManager().findFragmentById(android.R.id.content);
+    }
+
+    private SettingsSearchInputPreference box() {
+        return (SettingsSearchInputPreference) page().findPreference("action_search_settings");
+    }
+
+    private boolean isListed(String title) {
+        PreferenceScreen screen = page().getPreferenceScreen();
+        for (int i = 0; i < screen.getPreferenceCount(); i++) {
+            CharSequence listed = screen.getPreference(i).getTitle();
+            if (listed != null && title.contentEquals(listed)) return true;
+        }
+        return false;
+    }
+
     private static final String PROFILE_TABS_ROW = "Hide or reorder profile tabs";
 
     private static List<Boolean> values() {

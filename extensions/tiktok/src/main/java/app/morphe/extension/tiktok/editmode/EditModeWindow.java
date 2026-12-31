@@ -33,6 +33,7 @@ import app.morphe.extension.shared.GlobalLayoutHook;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.settings.L10n;
+import app.morphe.extension.tiktok.settings.SystemBarInsets;
 import app.morphe.extension.tiktok.settings.TikTokActivityHook;
 import app.morphe.extension.tiktok.settings.preference.EditModeRows;
 import app.morphe.extension.tiktok.settings.preference.SettingsActionBanner;
@@ -84,6 +85,8 @@ public final class EditModeWindow extends DialogFragment {
     @Nullable private AlertDialog moreSettings;
     /** Null until the rows are read. */
     @Nullable private SettingCounts counts;
+    /** How much of the window an open keyboard covers. */
+    private int keyboard;
 
     @Nullable
     static EditModeWindow shown() {
@@ -152,6 +155,8 @@ public final class EditModeWindow extends DialogFragment {
     /** Lays the window out over the whole screen, bars included, so both share one set of positions. */
     private static void cover(Window window, Window screen) {
         window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        // Its size stays, but it's told about the keyboard.
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
                 | WindowManager.LayoutParams.FLAG_DIM_BEHIND
                 // The sheet has pictures of the screen, so what's kept out of screenshots stays out.
@@ -223,6 +228,11 @@ public final class EditModeWindow extends DialogFragment {
             if (right - left == oldRight - oldLeft && bottom - top == oldBottom - oldTop) return;
             picker.closeList();
             placeSoon();
+        });
+        screen.setOnApplyWindowInsetsListener((view, insets) -> {
+            keyboard = SystemBarInsets.openKeyboard(insets);
+            EditMode.guard(this::fit);
+            return SystemBarInsets.aboveKeyboard(insets);
         });
         return screen;
     }
@@ -297,7 +307,7 @@ public final class EditModeWindow extends DialogFragment {
             picker.place(sheet != null);
             if (sheet != null) {
                 sheet.update(found, placed);
-                sheet.fit(getView(), placed.get(editing));
+                fit();
             }
             mark();
         } catch (Throwable ex) {
@@ -309,6 +319,10 @@ public final class EditModeWindow extends DialogFragment {
             close();
             EditMode.couldNotOpen(activity, ex);
         }
+    }
+
+    private void fit() {
+        if (sheet != null && getView() != null) sheet.fit(getView(), placed.get(editing), keyboard);
     }
 
     /** A page at a time, since all of them take longer than a frame and the outlines don't need them. */

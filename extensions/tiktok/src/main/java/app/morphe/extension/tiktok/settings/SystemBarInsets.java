@@ -124,9 +124,34 @@ public final class SystemBarInsets {
         return insets.getInsets(WindowInsets.Type.ime()).bottom;
     }
 
+    /** What an open keyboard covers of a window that's resized for it, the bar under it included. */
+    public static int openKeyboard(WindowInsets insets) {
+        if (insets == null || Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return keyboard(insets);
+        int bottom = insets.getSystemWindowInsetBottom();
+        return bottom > insets.getStableInsetBottom() ? bottom : 0;
+    }
+
+    /** For what sits on top of an open keyboard, and has nothing at its own bottom to stay clear of. */
+    public static WindowInsets aboveKeyboard(WindowInsets insets) {
+        // From Android 11 on underBottomBar knows without this.
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R || openKeyboard(insets) == 0 ? insets
+                : insets.replaceSystemWindowInsets(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                insets.getSystemWindowInsetRight(), 0);
+    }
+
     /** Current bars and cutout for an app-owned overlay attached to {@code view}'s window. */
     public static Rect current(View view) {
         return view == null ? new Rect() : systemBarsAndCutout(view.getRootWindowInsets());
+    }
+
+    /** {@link #current} for a screen that keeps its size behind an open keyboard. */
+    public static Rect behindKeyboard(View view) {
+        Rect bars = current(view);
+        // From Android 11 on the bars don't count the keyboard.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R && openKeyboard(view.getRootWindowInsets()) > 0) {
+            bars.bottom = view.getRootWindowInsets().getStableInsetBottom();
+        }
+        return bars;
     }
 
     /**

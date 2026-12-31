@@ -5269,6 +5269,12 @@ More settings	Другие настройки
 Nothing here has a Hushfeed setting yet	Здесь пока ни для чего нет настройки Hushfeed
 # context: Edit mode: shown once, until the first tap. The finger is a button with a pointing hand on it
 Tap a section, or use the finger to pick anything	Нажмите на раздел или выберите что угодно с помощью кнопки с пальцем
+# context: Edit mode: what the empty search box over a long section's settings says
+Search this section	Поиск здесь
+# context: Edit mode: the button under 'No matching settings', which does the same search in all of Hushfeed's settings
+Search all settings	Искать во всех настройках
+# context: Edit mode's search: under a list it found, the choices in that list which match
+Includes: %1$s	Содержит: %1$s
 # context: Edit mode: a notice when it can't be used on the TikTok screen it was opened on
 Edit mode couldn't open here. Use Hushfeed settings.	Здесь режим не открылся. Откройте настройки.
 # context: Edit mode: a notice when it closed by itself, because of the app lock or another TikTok screen, and the old settings are back

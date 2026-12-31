@@ -375,10 +375,15 @@ final class SettingsPageIndex {
         }
     }
 
-    private void indexRows(List<SearchResult> results, PreferenceGroup group, Section section,
+    private static void indexRows(List<SearchResult> results, PreferenceGroup group, Section section,
             String categoryTitle) {
-        for (int index = 0; index < group.getPreferenceCount(); index++) {
-            Preference preference = group.getPreference(index);
+        List<Preference> rows = new ArrayList<>();
+        for (int index = 0; index < group.getPreferenceCount(); index++) rows.add(group.getPreference(index));
+        indexRows(results, rows, section, categoryTitle);
+    }
+
+    static void indexRows(List<SearchResult> results, List<Preference> rows, Section section, String categoryTitle) {
+        for (Preference preference : rows) {
             if (!preference.hasKey() || !preference.isSelectable()) {
                 continue;
             }

@@ -33,6 +33,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ListView;
@@ -882,6 +883,7 @@ public class SectionSheetTest {
     /** What has the keyboard's focus, by the words on it. */
     private static String focused() {
         View on = window().findFocus();
+        if (on instanceof EditText) return ((EditText) on).getHint().toString();
         if (!(on instanceof ListView)) return String.valueOf(on instanceof TextView ? ((TextView) on).getText() : on.getContentDescription());
         Preference row = (Preference) ((ListView) on).getSelectedItem();
         return row == null ? "scrolled" : row.getTitle().toString();
@@ -950,10 +952,13 @@ public class SectionSheetTest {
         List<String> up = stops(KeyEvent.KEYCODE_DPAD_UP);
         Collections.reverse(down);
         assertEquals(down, up.subList(0, down.size()));
-        assertTrue(up.toString(), List.of("Save", "Close").contains(up.get(down.size())));
+        assertEquals("Search this section", up.get(down.size()));
+        assertTrue(up.toString(), List.of("Save", "Close").contains(up.get(down.size() + 1)));
+        EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_DOWN);
         EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_DOWN);
         List<String> across = stops(KeyEvent.KEYCODE_DPAD_RIGHT);
-        assertEquals(List.of("Caption", "Music", "Country", "Everything in this section", "LIVE event. No setting"), across.subList(0, 5));
+        assertEquals(List.of("Username", "Date", "Caption", "Music", "Country", "Everything in this section", "LIVE event. No setting"),
+                across.subList(0, 7));
     }
 
     @Test public void pickingATileKeepsTheKeyboardOnItAndClosingGoesBackToTheOutline() throws Exception {
@@ -962,6 +967,7 @@ public class SectionSheetTest {
         // Only a list that was scrolled asks the strip again which tile gets the focus.
         stops(KeyEvent.KEYCODE_DPAD_DOWN);
         stops(KeyEvent.KEYCODE_DPAD_UP);
+        EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_DOWN);
         EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_DOWN);
         for (int i = 0; i < 4 && !focused().equals("Country"); i++) EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_RIGHT);
         assertEquals("Country", focused());
@@ -1075,12 +1081,12 @@ public class SectionSheetTest {
         open(Section.VIDEO_ACTIONS);
         View window = new View(tikTok.activity);
         window.layout(0, 0, 900, 700);
-        sheet().fit(window, new Rect(780, 300, 900, 600));
+        sheet().fit(window, new Rect(780, 300, 900, 600), 0);
         FrameLayout.LayoutParams place = (FrameLayout.LayoutParams) sheet().getLayoutParams();
         assertEquals(400, place.width);
         assertEquals(Gravity.LEFT, place.gravity);
         window.layout(0, 0, 360, 780);
-        sheet().fit(window, new Rect(240, 300, 360, 600));
+        sheet().fit(window, new Rect(240, 300, 360, 600), 0);
         place = (FrameLayout.LayoutParams) sheet().getLayoutParams();
         assertEquals(ViewGroup.LayoutParams.MATCH_PARENT, place.width);
         assertEquals(Gravity.BOTTOM, place.gravity);

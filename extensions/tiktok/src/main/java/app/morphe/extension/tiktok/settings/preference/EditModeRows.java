@@ -7,11 +7,13 @@ package app.morphe.extension.tiktok.settings.preference;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
+import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.preference.TwoStatePreference;
+import android.text.TextUtils;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -28,6 +30,8 @@ import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.editmode.EditMode;
 import app.morphe.extension.tiktok.editmode.EditSession;
 import app.morphe.extension.tiktok.settings.L10n;
+import app.morphe.extension.tiktok.settings.SearchMatch;
+import app.morphe.extension.tiktok.settings.SearchText;
 import app.morphe.extension.tiktok.settings.TikTokActivityHook;
 
 import java.io.IOException;
@@ -37,6 +41,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -65,7 +70,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         void done(boolean all);
     }
 
-    /** Past this many rows, each heading folds its own. */
+    /** Past this many rows, each heading folds its own, and the section gets a search. */
     static final int LONG_LIST = 20;
 
     private final Map<TikTokPreferenceFragment.Section, Map<String, Preference>> pages =
@@ -76,7 +81,15 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     private final List<Preference> carded = new ArrayList<>();
     /** The headings the user folded open. */
     private final Set<String> opened = new HashSet<>();
+    /** The rows that need their own page, by the link to them here. */
+    private final Map<Preference, Preference> linked = new HashMap<>();
     private List<SettingsPageRows.Row> wanted = Collections.emptyList();
+    /** What the wanted rows are searched for, or null while all of them are listed. */
+    @Nullable private String query;
+    /** What the search reads, with the row it leads to. Null until the first letter. */
+    @Nullable private Map<SettingsPageIndex.SearchResult, SettingsPageRows.Row> index;
+    /** What the search found that only a row's own dialog shows, by row. */
+    private final Map<Preference, List<CharSequence>> inside = new HashMap<>();
     private SettingsListAdapter styled;
     private EditSession session;
     private Host host;
@@ -112,7 +125,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         super.onStart();
         if (!left) return;
         left = false;
-        pages.clear();
+        forget();
         EditMode.guard(this::fill);
     }
 
@@ -143,10 +156,16 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     public void open(EditSession session, Host host) {
         this.session = session;
         this.host = host;
-        pages.clear();
+        forget();
         listeners.clear();
         opened.clear();
         SettingsPageList.styleList(getActivity(), (ListView) getView());
+    }
+
+    private void forget() {
+        pages.clear();
+        linked.clear();
+        index = null;
     }
 
     /** Lets go of the rows, so what another page changes doesn't count as a change made here. */
@@ -212,8 +231,26 @@ public final class EditModeRows extends TikTokPreferenceBinding {
 
     /** Shows {@code rows}, each with the switches it depends on. */
     public void show(List<SettingsPageRows.Row> rows) {
+        list(rows, null);
+    }
+
+    /** Shows what the settings search finds among {@code rows}, best first, and answers how many rows that is. */
+    public int search(List<SettingsPageRows.Row> rows, String query) {
+        return list(rows, query);
+    }
+
+    private int list(List<SettingsPageRows.Row> rows, @Nullable String query) {
+        if (rows != wanted) index = null;
         wanted = rows;
-        fill();
+        this.query = query;
+        return fill();
+    }
+
+    /** Whether {@code rows} take up so many rows here that they're folded. */
+    public static boolean isLong(List<SettingsPageRows.Row> rows) {
+        Set<String> keys = new HashSet<>();
+        for (SettingsPageRows.Row row : rows) keys.add(row.page + row.key);
+        return keys.size() > LONG_LIST;
     }
 
     /** Has the notes under the rows read again. */
@@ -221,7 +258,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         if (styled != null) styled.notifyDataSetChanged();
     }
 
-    private void fill() {
+    private int fill() {
         PreferenceScreen screen = getPreferenceScreen();
         for (Preference row : SettingsPageIndex.allRows(screen)) {
             // A row can't move to another group while it's still in this one.
@@ -229,14 +266,16 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         }
         screen.removeAll();
         carded.clear();
-        if (session == null) return;
+        inside.clear();
+        if (session == null) return 0;
 
-        Set<SettingsPageRows.Row> shown = new HashSet<>();
-        for (SettingsPageRows.Row row : wanted) addWithParents(row, shown);
+        List<SettingsPageRows.Row> asked = query == null ? wanted : matches();
+        Set<SettingsPageRows.Row> shown = new LinkedHashSet<>();
+        for (SettingsPageRows.Row row : asked) addWithParents(row, shown);
         Map<String, List<Preference>> groups = new LinkedHashMap<>();
         Map<String, SettingsPageRows.Row> firsts = new HashMap<>();
         int count = 0;
-        for (SettingsPageRows.Row row : all()) {
+        for (SettingsPageRows.Row row : query == null ? all() : shown) {
             Preference preference = shown.contains(row) ? page(row.page).get(row.key) : null;
             if (preference == null) continue;
             String heading = row.page + row.heading;
@@ -253,7 +292,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         for (Map.Entry<String, List<Preference>> group : groups.entrySet()) {
             PreferenceGroup into = screen;
             SettingsPageRows.Row first = firsts.get(group.getKey());
-            Preference heading = count > LONG_LIST ? folded(group.getKey(), first)
+            Preference heading = count > LONG_LIST && query == null ? folded(group.getKey(), first)
                     : new SectionHeadingPreference(screen.getContext(), titleOf(first));
             heading.setOrder(order++);
             screen.addPreference(heading);
@@ -269,6 +308,57 @@ public final class EditModeRows extends TikTokPreferenceBinding {
             Setting<?> setting = settingOf(row);
             if (setting != null && session.waits(setting)) showUnsaved(row, session.valueOf(setting));
         }
+        return asked.size();
+    }
+
+    /** The wanted rows the settings search finds. A checklist found by several of its boxes comes once. */
+    private List<SettingsPageRows.Row> matches() {
+        if (index == null) index = index();
+        Set<SettingsPageRows.Row> matches = new LinkedHashSet<>();
+        Set<Preference> plain = new HashSet<>();
+        for (SettingsPageIndex.SearchResult result : SearchMatch.rank(new ArrayList<>(index.keySet()), query)) {
+            SettingsPageRows.Row row = index.get(result);
+            Preference here = page(row.page).get(row.key);
+            matches.add(row);
+            if (!inside.containsKey(here)) inside.put(here, new ArrayList<>());
+            if (result.member != null) inside.get(here).add(result.title);
+            else if (result.foundByChoiceOnly(query) && original(here) instanceof ListPreference) {
+                for (CharSequence choice : ((ListPreference) original(here)).getEntries()) {
+                    if (SearchText.normalize(choice.toString()).contains(SearchText.normalize(query))) inside.get(here).add(choice);
+                }
+            } else plain.add(here);
+        }
+        inside.keySet().removeAll(plain);
+        return new ArrayList<>(matches);
+    }
+
+    /** The settings page's own row where there's only a link to it here. */
+    private Preference original(Preference here) {
+        return linked.containsKey(here) ? linked.get(here) : here;
+    }
+
+    /** What the settings search knows of the wanted rows, in the user's language, with the heading they have here. */
+    private Map<SettingsPageIndex.SearchResult, SettingsPageRows.Row> index() {
+        Map<SettingsPageIndex.SearchResult, SettingsPageRows.Row> index = new LinkedHashMap<>();
+        Map<Preference, SettingsPageRows.Row> firsts = new LinkedHashMap<>();
+        Set<String> boxes = new HashSet<>();
+        for (SettingsPageRows.Row row : wanted) {
+            Preference here = page(row.page).get(row.key);
+            if (here != null && !firsts.containsKey(here)) firsts.put(here, row);
+            boxes.add(row.box);
+        }
+        for (Map.Entry<Preference, SettingsPageRows.Row> each : firsts.entrySet()) {
+            Preference here = each.getKey();
+            List<SettingsPageIndex.SearchResult> results = new ArrayList<>();
+            SettingsPageIndex.indexRows(results, Collections.singletonList(original(here)),
+                    each.getValue().page, L10n.t(getActivity(), titleOf(each.getValue())));
+            for (SettingsPageIndex.SearchResult result : results) {
+                // A checklist's other boxes can be about another section.
+                boolean elsewhere = here instanceof SwitchListPreference && result.member != null && !boxes.contains(result.member);
+                if (!elsewhere) index.put(result, each.getValue());
+            }
+        }
+        return index;
     }
 
     /** The heading {@code row} stands under, or its page above the first one. */
@@ -296,6 +386,9 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         for (Setting<?> parent : row.setting().getParentSettings()) {
             for (SettingsPageRows.Row each : all()) if (each.setting() == parent) addWithParents(each, shown);
         }
+        // Under them.
+        shown.remove(row);
+        shown.add(row);
     }
 
     /** The rows of a settings page by key, taken off it so they can go on this screen. */
@@ -345,6 +438,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     /** Leads to the row's own page. A picker or a list of its own needs more than this screen has. */
     private Preference link(Preference row, TikTokPreferenceFragment.Section page) {
         Preference link = new Preference(row.getContext());
+        linked.put(link, row);
         link.setPersistent(false);
         link.setTitle(row.getTitle());
         link.setSummary(row.getSummary());
@@ -359,6 +453,12 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     /** Opens the settings at a row of {@code page}. The rows here are read again after it. */
     public void openPage(TikTokPreferenceFragment.Section page, String key) {
         TikTokActivityHook.openSettingsRow(page.name(), key);
+        left = true;
+    }
+
+    /** Opens the settings with their own search on {@code query}. */
+    public void searchAll(String query) {
+        TikTokActivityHook.openSettingsPage(TikTokPreferenceFragment.PAGE_SEARCH_FOR + query);
         left = true;
     }
 
@@ -499,6 +599,14 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     @Nullable
     private CharSequence noteFor(Preference row) {
         if (session == null) return null;
+        CharSequence note = noteOf(row);
+        if (note != null || !inside.containsKey(row)) return note;
+        String found = TextUtils.join(", ", inside.get(row));
+        return L10n.f(getActivity(), "Includes: %1$s", found);
+    }
+
+    @Nullable
+    private CharSequence noteOf(Preference row) {
         if (!(row instanceof SwitchListPreference)) {
             Setting<?> setting = settingOf(row);
             return setting == null ? null : noteFor(setting);

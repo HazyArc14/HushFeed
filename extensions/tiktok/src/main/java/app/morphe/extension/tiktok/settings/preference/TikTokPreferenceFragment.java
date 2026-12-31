@@ -53,6 +53,7 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
     private static final String ARG_SECTION = "morphe_settings_section";
     private static final String ARG_HUB = "morphe_settings_hub";
     private static final String ARG_SEARCH = "morphe_settings_search";
+    private static final String ARG_SEARCH_QUERY = "morphe_settings_search_query";
     private static final String ARG_TARGET_KEY = "morphe_settings_target_key";
     /** A checklist row's one box: the setting key of the member search landed on. */
     private static final String ARG_TARGET_MEMBER = "morphe_settings_target_member";
@@ -71,6 +72,8 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
     static final String SUPPORT_KEY = "action_support_hushfeed";
     static final String SUPPORT_URL = "https://ko-fi.com/X8K126YVER";
     static final String PAGE_SEARCH = "search";
+    /** The search with what follows already typed in. */
+    static final String PAGE_SEARCH_FOR = PAGE_SEARCH + "=";
     private static final String PAGE_HUB = "hub:";
     private static final String PAGE_SECTION = "section:";
     // Volatile: a file read or write's worker looks it up to report in the page open now.
@@ -411,6 +414,11 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         if (restoringState ? restoredSearch
                 : arguments != null && arguments.getBoolean(ARG_SEARCH, false)) {
             createSearchMenu(context, preferenceScreen);
+            String query = restoringState ? null : arguments.getString(ARG_SEARCH_QUERY);
+            if (query != null) {
+                searchInput.setQuery(query);
+                updateSearchResults(query);
+            }
         }
         // The pane beside the list always holds a page: the one picked last, else the first.
         if (twoPane && openPage == null) {
@@ -1152,7 +1160,10 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
     public static TikTokPreferenceFragment home(String marker) {
         TikTokPreferenceFragment home = new TikTokPreferenceFragment();
         Bundle arguments = new Bundle();
-        if (marker != null) {
+        if (marker != null && marker.startsWith(PAGE_SEARCH_FOR)) {
+            arguments.putBoolean(ARG_SEARCH, true);
+            arguments.putString(ARG_SEARCH_QUERY, marker.substring(PAGE_SEARCH_FOR.length()));
+        } else if (marker != null) {
             int mark = marker.indexOf(ROW_MARK);
             String page = mark < 0 ? marker : marker.substring(0, mark);
             if (mark >= 0 && mark < marker.length() - 1)

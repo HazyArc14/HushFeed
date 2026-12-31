@@ -121,6 +121,16 @@ public class SettingsReturnTest {
         }
     }
 
+    @Test public void aSearchMarkerCarriesWhatIsTypedAsItIs() {
+        for (String typed : new String[]{"progress bar", "a:b#c", "="}) {
+            android.os.Bundle arguments = TikTokPreferenceFragment.home("search=" + typed).getArguments();
+            assertTrue(arguments.getBoolean("morphe_settings_search"));
+            assertEquals(typed, arguments.getString("morphe_settings_search_query"));
+            assertNull(arguments.getString("morphe_settings_return_row"));
+            assertNull(arguments.getStringArrayList("morphe_initial_expanded_settings"));
+        }
+    }
+
     @Test public void inlineMarkersCarryExpandedCategoriesAlongsideTheSavedRow() {
         for (String prefix : new String[]{"home", "search"}) {
             TikTokPreferenceFragment main = TikTokPreferenceFragment.home(prefix + ":PLAYBACK,COMMENTS#auto_advance");
