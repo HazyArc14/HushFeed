@@ -46,6 +46,8 @@ final class ElementFinder {
     /** What {@link SectionBounds} places along the edges of its panes, then between them. */
     final List<SectionBounds.Part> edges = new ArrayList<>();
     final List<SectionBounds.Part> rest = new ArrayList<>();
+    /** The sections a screen like this one has, even with nothing in sight in them now, each with its side of it. */
+    final Map<Section, Rect> panes = new EnumMap<>(Section.class);
     /** Only elements in sight are in here. */
     final Map<Element, List<View>> views = new EnumMap<>(Element.class);
     /** The window without the system bars. */
@@ -100,6 +102,8 @@ final class ElementFinder {
     }
 
     private void addVideo(Map<Part, List<View>> parts, Rect pane) {
+        for (Section section : new Section[] {Section.VIDEO_ACTIONS, Section.VIDEO_INFO, Section.TOP_BAR,
+                Section.BOTTOM_BAR, Section.VIDEO}) panes.put(section, pane);
         for (Part part : new Part[] {Part.AVATAR, Part.LIKE, Part.COMMENT, Part.FAVORITES, Part.SHARE}) {
             put(Element.valueOf(part.name()), parts.get(part));
         }
@@ -170,6 +174,7 @@ final class ElementFinder {
 
     /** Splits a pane by its largest list: what's above it, the list, and what's below. */
     private void addAround(View root, Rect pane, Section top, Section content, Section bottom) {
+        for (Section section : new Section[] {top, content, bottom}) panes.put(section, pane);
         ViewGroup list = largestList(root, pane);
         if (list != null) {
             Rect middle = seenIn(list, pane);
@@ -192,8 +197,19 @@ final class ElementFinder {
 
     private void put(Element element, List<View> found) {
         List<View> shown = new ArrayList<>();
-        for (View view : found) if (view != null && seenIn(view, area) != null) shown.add(view);
+        for (View view : found) if (view != null && seenIn(view, panes.get(element.section)) != null) shown.add(view);
         if (!shown.isEmpty()) views.put(element, shown);
+    }
+
+    /** Where {@code element} is now, once for each of its views still in sight. */
+    List<Rect> placesOf(Element element) {
+        List<Rect> places = new ArrayList<>();
+        if (!views.containsKey(element)) return places;
+        for (View view : views.get(element)) {
+            Rect at = seenIn(view, panes.get(element.section));
+            if (at != null) places.add(at);
+        }
+        return places;
     }
 
     private void add(List<SectionBounds.Part> parts, Section section, Rect pane, List<View> covered) {

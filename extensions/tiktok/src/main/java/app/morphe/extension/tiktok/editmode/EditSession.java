@@ -41,6 +41,20 @@ public final class EditSession {
         return true;
     }
 
+    /** What Save has to write. */
+    public Map<Setting<?>, Object> unsaved() {
+        return new LinkedHashMap<>(held);
+    }
+
+    /** The values that saved changes replaced, which closing without saving puts back. */
+    public Map<Setting<?>, Object> replaced() {
+        Map<Setting<?>, Object> replaced = new LinkedHashMap<>();
+        for (Map.Entry<Setting<?>, Object> each : before.entrySet()) {
+            if (!each.getKey().savedValue().equals(each.getValue())) replaced.put(each.getKey(), each.getValue());
+        }
+        return replaced;
+    }
+
     public boolean waits(Setting<?> setting) {
         return held.containsKey(setting);
     }

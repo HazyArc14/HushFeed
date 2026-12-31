@@ -4,16 +4,22 @@
  */
 package app.morphe.extension.tiktok.editmode;
 
+import android.content.Context;
+
+import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 
 import java.util.Locale;
 
-/** The elements inside a section, and the words that tell a settings row is about one of them. */
+/**
+ * The elements inside a section, and the words that tell a settings row is about one of them. The
+ * first word is the element's own name.
+ */
 final class SettingMatch {
     enum Element {
         AVATAR(EditScreens.Section.VIDEO_ACTIONS, "avatar", "follow", "ring", "rings"),
         LIKE(EditScreens.Section.VIDEO_ACTIONS, "like"),
-        COMMENT(EditScreens.Section.VIDEO_ACTIONS, "comment", "comments"),
+        COMMENT(EditScreens.Section.VIDEO_ACTIONS, "comments", "comment"),
         FAVORITES(EditScreens.Section.VIDEO_ACTIONS, "favorites", "save", "saves", "collection", "collections"),
         SHARE(EditScreens.Section.VIDEO_ACTIONS, "share"),
         DISC(EditScreens.Section.VIDEO_ACTIONS, "disc"),
@@ -32,7 +38,7 @@ final class SettingMatch {
         FOLLOWING_ROW(EditScreens.Section.TOP_BAR, "on following", "story rows"),
 
         HOME_TAB(EditScreens.Section.BOTTOM_BAR, "home"),
-        INBOX_TAB(EditScreens.Section.BOTTOM_BAR, "inbox"),
+        INBOX_TAB(EditScreens.Section.BOTTOM_BAR, "inbox tab", "inbox"),
         COMMENT_BAR(EditScreens.Section.BOTTOM_BAR, "comment bar"),
         SEARCH_BAR(EditScreens.Section.BOTTOM_BAR, "search bar"),
 
@@ -43,9 +49,9 @@ final class SettingMatch {
 
         COMMENT_AVATAR(EditScreens.Section.COMMENT_LIST, "profile pictures", "rings"),
         COMMENT_NAME(EditScreens.Section.COMMENT_LIST, "names", "handles", "commenter", "commenters", "username"),
-        COMMENT_LIKE(EditScreens.Section.COMMENT_LIST, "like", "likes", "liking", "heart", "counts"),
+        COMMENT_LIKE(EditScreens.Section.COMMENT_LIST, "heart", "like", "likes", "liking", "counts"),
         COMMENT_DISLIKE(EditScreens.Section.COMMENT_LIST, "thumbs down"),
-        COMMENT_REPLIES(EditScreens.Section.COMMENT_LIST, "reply", "replies");
+        COMMENT_REPLIES(EditScreens.Section.COMMENT_LIST, "replies", "reply");
 
         final EditScreens.Section section;
         private final String[] words;
@@ -59,6 +65,10 @@ final class SettingMatch {
         boolean isNamedBy(SettingsPageRows.Row row) {
             return names(row.title, words);
         }
+
+        boolean isHiddenBy(SettingsPageRows.Row row) {
+            return takesAway(row, words[0]);
+        }
     }
 
     private SettingMatch() {
@@ -69,5 +79,44 @@ final class SettingMatch {
         String words = " " + title.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim() + " ";
         for (String phrase : phrases) if (words.contains(" " + phrase + " ")) return true;
         return false;
+    }
+
+    /** Whether a hide is about the named thing itself. "Hide hashtags in captions" leaves the caption. */
+    static boolean takesAway(SettingsPageRows.Row row, String... names) {
+        return names(row.title.split(" (in|on|under|above|below|from|to) ")[0], names);
+    }
+
+    static String title(Context context, Element element) {
+        switch (element) {
+            case AVATAR: return L10n.t(context, "Avatar and follow button");
+            case LIKE:
+            case COMMENT_LIKE: return L10n.t(context, "Like");
+            case COMMENT: return L10n.t(context, "Comments");
+            case FAVORITES: return L10n.t(context, "Favorites");
+            case SHARE: return L10n.t(context, "Share");
+            case DISC: return L10n.t(context, "Music disc");
+            case COUNTS: return L10n.t(context, "Counts under the buttons");
+            case CREATOR:
+            case COMMENT_NAME: return L10n.t(context, "Username");
+            case DATE: return L10n.t(context, "Date");
+            case COUNTRY: return L10n.t(context, "Country");
+            case CAPTION: return L10n.t(context, "Caption");
+            case MUSIC: return L10n.t(context, "Music");
+            case TABS: return L10n.t(context, "Feed tabs");
+            case LIVE_BUTTON: return L10n.t(context, "LIVE button");
+            case SIDE_MENU: return L10n.t(context, "Side menu");
+            case FOLLOWING_ROW: return L10n.t(context, "Stories");
+            case HOME_TAB: return L10n.t(context, "Home");
+            case INBOX_TAB: return L10n.t(context, "Inbox");
+            case COMMENT_BAR: return L10n.t(context, "Comment bar");
+            case SEARCH_BAR: return L10n.t(context, "Search bar");
+            case COMMENT_SORT: return L10n.t(context, "Sorting");
+            case COMMENT_CLOSE: return L10n.t(context, "Close button");
+            case COMMENT_EXPAND: return L10n.t(context, "Expand button");
+            case COMMENT_AVATAR: return L10n.t(context, "Profile picture");
+            case COMMENT_DISLIKE: return L10n.t(context, "Thumbs down");
+            case COMMENT_REPLIES: return L10n.t(context, "Replies");
+            default: return L10n.t(context, "Search");
+        }
     }
 }

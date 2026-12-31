@@ -21,12 +21,15 @@ import android.widget.ListView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.editmode.EditSession;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.TikTokActivityHook;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -45,11 +48,19 @@ import java.util.Set;
 public final class EditModeRows extends TikTokPreferenceBinding {
     /** The screen the rows change. */
     public interface Host {
+        /** Comes before the change, while the screen still shows what was there. */
+        void changing();
+
         /** {@code setting} has another value now, saved or waiting. */
         void changed(Setting<?> setting);
 
         /** Whether the last change to {@code setting} didn't show on the video that's playing. */
         boolean showsLater(Setting<?> setting);
+    }
+
+    public interface Written {
+        /** @param all false when nothing was. On the main thread. */
+        void done(boolean all);
     }
 
     /** Past this many rows, each heading folds its own. */
@@ -122,6 +133,57 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         this.host = host;
         pages.clear();
         opened.clear();
+        SettingsPageList.styleList(getActivity(), (ListView) getView());
+    }
+
+    /** Lets go of the rows, so what another page changes doesn't count as a change made here. */
+    public void close() {
+        session = null;
+        host = null;
+        fill();
+    }
+
+    public void save(Written then) {
+        EditSession saving = session;
+        write(saving.unsaved(), all -> {
+            if (all) {
+                for (Map.Entry<Setting<?>, Object> each : saving.replaced().entrySet()) {
+                    super.noteRestartPending(each.getKey(), each.getValue());
+                }
+            }
+            then.done(all);
+        });
+    }
+
+    /** Puts back every value {@code session} saved something over. */
+    public static void undo(EditSession session, Written then) {
+        write(session.replaced(), then);
+    }
+
+    private static void write(Map<Setting<?>, Object> values, Written then) {
+        if (values.isEmpty()) {
+            then.done(true);
+            return;
+        }
+        settingImportInProgress = true;
+        boolean accepted = Utils.runOnBackgroundThread(() -> {
+            boolean saved = false;
+            try {
+                Setting.saveAll(values, true);
+                saved = true;
+            } catch (IOException | RuntimeException ex) {
+                Logger.printException(() -> "Could not save the changes from edit mode", ex);
+            }
+            boolean all = saved;
+            Utils.runOnMainThread(() -> written(values, all, then));
+        });
+        if (!accepted) written(values, false, then);
+    }
+
+    private static void written(Map<Setting<?>, Object> values, boolean all, Written then) {
+        settingImportInProgress = false;
+        if (all) for (Setting<?> setting : values.keySet()) refreshScreen(setting);
+        then.done(all);
     }
 
     /** Shows {@code rows}, each with the switches it depends on. */
@@ -167,9 +229,8 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         for (Map.Entry<String, List<Preference>> group : groups.entrySet()) {
             PreferenceGroup into = screen;
             SettingsPageRows.Row first = firsts.get(group.getKey());
-            String title = first.heading.isEmpty() ? first.page.title : first.heading;
-            Preference heading = count > LONG_LIST ? folded(group.getKey(), title, first.page)
-                    : new SectionHeadingPreference(screen.getContext(), title);
+            Preference heading = count > LONG_LIST ? folded(group.getKey(), first)
+                    : new SectionHeadingPreference(screen.getContext(), titleOf(first));
             heading.setOrder(order++);
             screen.addPreference(heading);
             if (heading instanceof PreferenceGroup) into = (PreferenceGroup) heading;
@@ -186,9 +247,14 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         }
     }
 
-    private SettingsMenuPreference folded(String key, String title, TikTokPreferenceFragment.Section page) {
-        SettingsMenuPreference group = new SettingsMenuPreference(
-                getPreferenceScreen().getContext(), title, page.title, page.icon, null);
+    /** The heading {@code row} stands under, or its page above the first one. */
+    private static String titleOf(SettingsPageRows.Row row) {
+        return row.heading.isEmpty() ? row.page.title : row.heading;
+    }
+
+    private SettingsMenuPreference folded(String key, SettingsPageRows.Row first) {
+        SettingsMenuPreference group = new SettingsMenuPreference(getPreferenceScreen().getContext(),
+                titleOf(first), first.heading.isEmpty() ? null : first.page.title, first.page.icon, null);
         group.setCompact(true);
         group.setExpandable(true);
         group.setExpanded(opened.contains(key));
@@ -274,6 +340,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
 
         @Override
         public boolean change(Map<Setting<?>, Object> changes) {
+            host.changing();
             boolean saved = true;
             for (Map.Entry<Setting<?>, Object> change : changes.entrySet()) {
                 BooleanSetting setting = (BooleanSetting) change.getKey();
@@ -291,6 +358,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
 
     private boolean onRowChanged(Preference row, @Nullable Preference.OnPreferenceChangeListener own, Object given) {
         if (session == null) return own == null || own.onPreferenceChange(row, given);
+        host.changing();
         if (own != null && !ask(own, row, given)) return false;
         Setting<?> setting = settingOf(row);
         Object value = setting.savedFormOf(setting.defaultValue instanceof Integer

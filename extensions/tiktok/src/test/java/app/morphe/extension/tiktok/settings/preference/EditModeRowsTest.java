@@ -18,6 +18,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
+import app.morphe.extension.tiktok.PreferenceCommitFailure;
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.SettingsRegistryRule;
 import app.morphe.extension.tiktok.editmode.EditModeTestScreen;
@@ -41,6 +42,7 @@ import org.robolectric.shadows.ShadowAlertDialog;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 /** The settings rows inside edit mode: what they save, what they hold back, and what they say about it. */
 @RunWith(RobolectricTestRunner.class)
@@ -71,6 +73,9 @@ public class EditModeRowsTest implements EditModeRows.Host {
         AbstractPreferenceFragment.restartPending.clear();
     }
 
+    @Override public void changing() {
+    }
+
     @Override public void changed(Setting<?> setting) {
         told.add(setting);
     }
@@ -94,6 +99,12 @@ public class EditModeRowsTest implements EditModeRows.Host {
 
     private static void idle() {
         Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /** Lets a save in the background land. */
+    private static void settle() throws Exception {
+        Utils.awaitBackgroundTasksForTests();
+        idle();
     }
 
     private Preference row(Setting<?> setting) {
@@ -303,6 +314,58 @@ public class EditModeRowsTest implements EditModeRows.Host {
         rows.show(many.subList(0, 1));
         idle();
         assertTrue(rows.getPreferenceScreen().getPreference(0) instanceof SectionHeadingPreference);
+    }
+
+    @Test public void savingWritesWhatWaitedAndTheSettingsKnowOfTheRestart() throws Exception {
+        show(Settings.HIDE_FEED_CAPTION, Settings.ENABLE_LONG_PRESS_SPEED_LOCK);
+        tap(row(Settings.HIDE_FEED_CAPTION));
+        tap(row(Settings.ENABLE_LONG_PRESS_SPEED_LOCK));
+        List<Boolean> answers = new ArrayList<>();
+        rows.save(answers::add);
+        assertTrue("not before it's on the disk", answers.isEmpty());
+        settle();
+        assertEquals(List.of(true), answers);
+        assertTrue(Settings.HIDE_FEED_CAPTION.savedValue());
+        assertTrue(Settings.ENABLE_LONG_PRESS_SPEED_LOCK.savedValue());
+        assertEquals(Set.of(Settings.ENABLE_LONG_PRESS_SPEED_LOCK.key), AbstractPreferenceFragment.restartPending);
+        assertFalse(AbstractPreferenceFragment.settingImportInProgress);
+    }
+
+    @Test public void undoingPutsBackWhatWasSavedAtOnce() throws Exception {
+        int before = Settings.FEED_AUTHOR_TEXT_SIZE.savedValue();
+        show(Settings.FEED_AUTHOR_TEXT_SIZE, Settings.HIDE_FEED_CAPTION);
+        Preference size = row(Settings.FEED_AUTHOR_TEXT_SIZE);
+        assertTrue(size.getOnPreferenceChangeListener().onPreferenceChange(size, String.valueOf(before + 20)));
+        ((NumberInputPreference) size).setValue(String.valueOf(before + 20));
+        idle();
+        tap(row(Settings.HIDE_FEED_CAPTION));
+        assertEquals(before + 20, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
+        List<Boolean> answers = new ArrayList<>();
+        EditModeRows.undo(session, answers::add);
+        settle();
+        assertEquals(List.of(true), answers);
+        assertEquals(before, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
+        assertFalse(isSaved(Settings.HIDE_FEED_CAPTION));
+    }
+
+    @Test public void aSaveThatFailsWritesNothingAndEverythingStillWaits() throws Exception {
+        show(Settings.HIDE_FEED_CAPTION, Settings.ENABLE_LONG_PRESS_SPEED_LOCK);
+        tap(row(Settings.HIDE_FEED_CAPTION));
+        tap(row(Settings.ENABLE_LONG_PRESS_SPEED_LOCK));
+        List<Boolean> answers = new ArrayList<>();
+        for (boolean throwsException : new boolean[] {false, true}) {
+            try (PreferenceCommitFailure failure = new PreferenceCommitFailure(
+                    keys -> keys.contains(Settings.HIDE_FEED_CAPTION.key), throwsException)) {
+                rows.save(answers::add);
+                settle();
+            }
+            assertFalse(Settings.HIDE_FEED_CAPTION.savedValue());
+            assertFalse(Settings.ENABLE_LONG_PRESS_SPEED_LOCK.savedValue());
+            assertTrue(session.waits(Settings.HIDE_FEED_CAPTION) && session.waits(Settings.ENABLE_LONG_PRESS_SPEED_LOCK));
+            assertTrue(AbstractPreferenceFragment.restartPending.isEmpty());
+            assertFalse(AbstractPreferenceFragment.settingImportInProgress);
+        }
+        assertEquals(List.of(false, false), answers);
     }
 
     @Test public void aChangeThatDidntShowSaysWhenItWill() {

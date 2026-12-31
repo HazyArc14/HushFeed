@@ -32,15 +32,22 @@ import java.util.Set;
  */
 final class EditScreens {
     enum Section {
-        VIDEO_ACTIONS, VIDEO_INFO, TOP_BAR, BOTTOM_BAR, VIDEO,
-        COMMENT_HEADER, COMMENT_LIST, COMMENT_BOX,
+        VIDEO_ACTIONS("right column", "video buttons"), VIDEO_INFO, TOP_BAR, BOTTOM_BAR, VIDEO,
+        COMMENT_HEADER, COMMENT_LIST, COMMENT_BOX("comment bar"),
         PROFILE_HEADER, PROFILE_VIDEOS,
-        INBOX_TOP, INBOX_STORIES, INBOX_MESSAGES,
+        INBOX_TOP, INBOX_STORIES("stories tray"), INBOX_MESSAGES,
         CHAT_TOP, CHAT_MESSAGES, CHAT_BOX,
         SEARCH_TOP, SEARCH_RESULTS,
         LIVE_ROOM,
         /** A screen nobody planned for. */
-        OTHER_TOP, OTHER_CONTENT, OTHER_BOTTOM
+        OTHER_TOP, OTHER_CONTENT, OTHER_BOTTOM;
+
+        /** What a settings title calls the whole section, where one can hide all of it. */
+        final String[] names;
+
+        Section(String... names) {
+            this.names = names;
+        }
     }
 
     private static final class Rule {

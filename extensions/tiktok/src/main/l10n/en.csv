@@ -601,6 +601,7 @@ Can't tell who wrote this. Block them on their profile.,Can't tell who wrote thi
 Cancel,Cancel
 Canceled,Canceled
 Cancelled,Cancelled
+Caption,Caption
 Caption above comments,Caption above comments
 Caption background,Caption background
 Caption boldness,Caption boldness
@@ -691,6 +692,7 @@ Close,Close
 Close Friends,Close Friends
 Close TikTok after,Close TikTok after
 "Close TikTok's Get Coins page and its coin package sheets as they open, so no coin packages or prices show. Your coins, gifts and Balance stay as they are.","Close TikTok's Get Coins page and its coin package sheets as they open, so no coin packages or prices show. Your coins, gifts and Balance stay as they are."
+Close button,Close button
 Close preview,Close preview
 Close the share sheet and try again,Close the share sheet and try again
 Close with Back or a tap outside,Close with Back or a tap outside
@@ -707,6 +709,7 @@ Colors and language,Colors and language
 "Colors the text drawn on the card itself. Automatic picks white or black, whichever stands out from the card.","Colors the text drawn on the card itself. Automatic picks white or black, whichever stands out from the card."
 Colors these settings and Hushfeed's own pop-ups.,Colors these settings and Hushfeed's own pop-ups.
 "Comma separated names exactly as the row under a profile's bio shows them, such as TikTok Studio or Your orders. Restart TikTok to apply this.","Comma separated names exactly as the row under a profile's bio shows them, such as TikTok Studio or Your orders. Restart TikTok to apply this."
+Comment bar,Comment bar
 Comment box,Comment box
 Comment export failed,Comment export failed
 Comment font,Comment font
@@ -868,6 +871,7 @@ Count my comments,Count my comments
 Count my likes and follows,Count my likes and follows
 "Counted from the last video you watched. After that, For You starts over.","Counted from the last video you watched. After that, For You starts over."
 "Countries that keep their two letters with Three letters picked. Separate codes with commas, like FJ, PNG.","Countries that keep their two letters with Three letters picked. Separate codes with commas, like FJ, PNG."
+Country,Country
 Country and date opacity,Country and date opacity
 Country and date text size,Country and date text size
 Country and network preferences,Country and network preferences
@@ -915,6 +919,7 @@ Dark LIVE panels in dark mode,Dark LIVE panels in dark mode
 Dark gray,Dark gray
 Dark mode,Dark mode
 Data Saver,Data Saver
+Date,Date
 Date instead of age,Date instead of age
 Date range,Date range
 Date saves by when they were posted,Date saves by when they were posted
@@ -1066,10 +1071,12 @@ Every message you changed on this phone shows its own text and side again.,Every
 "Every setting is at its default, so there's nothing to save.","Every setting is at its default, so there's nothing to save."
 Everyone you follow follows you back,Everyone you follow follows you back
 Everything,Everything
+Everything in this section,Everything in this section
 Excluded accounts,Excluded accounts
 Exit clear display,Exit clear display
 Exit with one Back,Exit with one Back
 Expand activity list,Expand activity list
+Expand button,Expand button
 Expanded,Expanded
 Explore or Community,Explore or Community
 Export CSV,Export CSV
@@ -1829,6 +1836,7 @@ Kept so far: %1$d,Kept so far: %1$d
 Kinds of post,Kinds of post
 LIVE,LIVE
 LIVE %1$d scheduled,LIVE %1$d scheduled
+LIVE button,LIVE button
 LIVE buttons in the long-press menu,LIVE buttons in the long-press menu
 LIVE chat auto-translate,LIVE chat auto-translate
 LIVE ended or dropped. Recording saved to %1$s,LIVE ended or dropped. Recording saved to %1$s
@@ -2753,6 +2761,7 @@ Replace values when TikTok asks for them,Replace values when TikTok asks for the
 Replay,Replay
 Replay a story from the start when it ends instead of moving to the next one. Tap or swipe to move on.,Replay a story from the start when it ends instead of moving to the next one. Tap or swipe to move on.
 Replay in the background,Replay in the background
+Replies,Replies
 Replies per tap,Replies per tap
 Reply only from the Reply button,Reply only from the Reply button
 Report a newer phone to effects,Report a newer phone to effects
@@ -2987,6 +2996,7 @@ Search,Search
 Search Activity notifications already loaded on this screen. Loading more pauses while you search.,Search Activity notifications already loaded on this screen. Loading more pauses while you search.
 Search Liked and Favorites grids,Search Liked and Favorites grids
 Search apps,Search apps
+Search bar,Search bar
 Search by name or gate key,Search by name or gate key
 "Search by name, description or category.","Search by name, description or category."
 Search collections,Search collections
@@ -3297,6 +3307,7 @@ Shows on the next video,Shows on the next video
 Shows the Duet and Stitch options even when the creator turned them off. TikTok may still refuse to accept the result.,Shows the Duet and Stitch options even when the creator turned them off. TikTok may still refuse to accept the result.
 "Shows the country's flag in place of its two letters, by the creator's name and by a commenter's time.","Shows the country's flag in place of its two letters, by the creator's name and by a commenter's time."
 "Shows the country's two letters next to its flag, so a flag you don't recognize still tells you where it is.","Shows the country's two letters next to its flag, so a flag you don't recognize still tells you where it is."
+Side menu,Side menu
 Sideways,Sideways
 Sign in to TikTok before importing watch history.,Sign in to TikTok before importing watch history.
 Sign in to TikTok before saving or restoring seen history.,Sign in to TikTok before saving or restoring seen history.
@@ -3360,6 +3371,7 @@ Sort loaded videos on sound pages,Sort loaded videos on sound pages
 Sort pinned videos with the rest,Sort pinned videos with the rest
 Sort the circles in the Inbox and the Following feed by each account's latest story. Your circle and LIVEs stay in place.,Sort the circles in the Inbox and the Following feed by each account's latest story. Your circle and LIVEs stay in place.
 Sort this grid,Sort this grid
+Sorting,Sorting
 "Sorts a profile or Liked grid with pinned videos first. While an order is on, the grid keeps loading by itself up to %1$s videos, so the order covers more than the first screen. A button in the grid's top corner changes the order right there.","Sorts a profile or Liked grid with pinned videos first. While an order is on, the grid keeps loading by itself up to %1$s videos, so the order covers more than the first screen. A button in the grid's top corner changes the order right there."
 "Sorts the videos on a sound's page the same way, loading up to %1$s of them while an order is on.","Sorts the videos on a sound's page the same way, loading up to %1$s of them while an order is on."
 Sound,Sound
@@ -3808,6 +3820,7 @@ This video is already saved,This video is already saved
 This video's sound has no title to look for,This video's sound has no title to look for
 Three at once,Three at once
 Three letters,Three letters
+Thumbs down,Thumbs down
 Thumbs down blocks the commenter,Thumbs down blocks the commenter
 "Tick one preset to fill the SIM details, or several to use a different one each time TikTok starts.","Tick one preset to fill the SIM details, or several to use a different one each time TikTok starts."
 TikTok,TikTok

@@ -1,0 +1,51 @@
+/*
+ * Copyright 2026 Hushfeed contributors
+ * https://github.com/SysAdminDoc/hushfeed
+ */
+package app.morphe.extension.tiktok.editmode;
+
+import android.content.Context;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import app.morphe.extension.tiktok.settings.preference.SettingsUi;
+
+/** A heading with its actions beside it, or under it where they don't fit. */
+final class TitleRow extends LinearLayout {
+    private final TextView title;
+    private final ViewGroup actions;
+
+    TitleRow(Context context, TextView title, TextView... actions) {
+        super(context);
+        this.title = title;
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        title.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
+        title.setMinimumHeight(SettingsUi.dp(context, 48));
+        SettingsUi.markHeading(title);
+        this.actions = SettingsUi.actionRow(context);
+        for (TextView action : actions) this.actions.addView(action);
+        setGravity(Gravity.CENTER_VERTICAL);
+        addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT));
+        addView(this.actions, new LayoutParams(0, LayoutParams.WRAP_CONTENT));
+    }
+
+    @Override
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        int any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+        title.measure(any, any);
+        int needed = title.getMeasuredWidth();
+        for (int i = 0; i < actions.getChildCount(); i++) {
+            actions.getChildAt(i).measure(any, any);
+            needed += actions.getChildAt(i).getMeasuredWidth();
+        }
+        boolean beside = needed <= MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
+        setOrientation(beside ? HORIZONTAL : VERTICAL);
+        LayoutParams first = (LayoutParams) title.getLayoutParams();
+        first.width = beside ? 0 : LayoutParams.MATCH_PARENT;
+        first.weight = beside ? 1 : 0;
+        actions.getLayoutParams().width = beside ? LayoutParams.WRAP_CONTENT : LayoutParams.MATCH_PARENT;
+        super.onMeasure(widthSpec, heightSpec);
+    }
+}

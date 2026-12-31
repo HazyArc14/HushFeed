@@ -19,28 +19,40 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 
 import java.util.EnumMap;
 import java.util.Map;
 
-/** The outlines over a TikTok screen: a view for each section, with its name in the corner. */
+/** The outlines over a TikTok screen: a button for each section, with its name in the corner. */
 final class SectionOutlines extends FrameLayout {
+    interface OnOpen {
+        void open(EditScreens.Section section);
+    }
+
     private static final int LINE_DP = 2;
     /** Dark on both sides of the line, so it shows on a red or white video too. */
-    private static final int EDGE_DP = 1;
+    static final int EDGE_DP = 1;
     static final int WIDTH_DP = LINE_DP + 2 * EDGE_DP;
 
     final Map<EditScreens.Section, FrameLayout> views = new EnumMap<>(EditScreens.Section.class);
+    private final OnOpen onOpen;
 
-    SectionOutlines(Context context) {
+    SectionOutlines(Context context, OnOpen onOpen) {
         super(context);
+        this.onOpen = onOpen;
     }
 
-    /** Moves each outline to where its section is now, and takes away those with no place on the screen. */
-    void place(Map<EditScreens.Section, Rect> outlines) {
+    /**
+     * Moves each outline to where its section is now, and takes away those with no place on the screen.
+     *
+     * @param open the section in the sheet, whose outline is the only one then and only marks it
+     */
+    void place(Map<EditScreens.Section, Rect> outlines, @Nullable EditScreens.Section open) {
         for (EditScreens.Section section : EditScreens.Section.values()) {
-            Rect at = outlines.get(section);
+            Rect at = open == null || open == section ? outlines.get(section) : null;
             FrameLayout view = views.get(section);
             if (at == null) {
                 if (view != null) view.setVisibility(GONE);
@@ -52,8 +64,10 @@ final class SectionOutlines extends FrameLayout {
                 addView(view);
             }
             view.setVisibility(VISIBLE);
+            view.setEnabled(open == null);
             move(view, at);
             TextView name = (TextView) view.getChildAt(0);
+            name.setVisibility(open == null ? VISIBLE : GONE);
             int room = at.height() - 2 * ((LayoutParams) name.getLayoutParams()).topMargin
                     - name.getPaddingTop() - name.getPaddingBottom();
             name.setMaxLines(Math.max(1, room / name.getLineHeight()));
@@ -75,7 +89,11 @@ final class SectionOutlines extends FrameLayout {
         Context context = getContext();
         FrameLayout view = new FrameLayout(context);
         view.setLayoutParams(new LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
-        view.setBackground(frame(context));
+        view.setBackground(frame(context, LINE_DP));
+        view.setForeground(SettingsUi.overlayAction(context, SettingsUi.RADIUS_OVERLAY));
+        view.setFocusable(true);
+        view.setOnClickListener(tapped -> onOpen.open(section));
+        SettingsUi.markAsButton(view);
         TextView name = SettingsUi.text(context, EditScreens.title(context, section),
                 SettingsUi.TEXT_CAPTION, SettingsUi.OVERLAY_TEXT, Typeface.BOLD);
         GradientDrawable chip = SettingsUi.overlayChip(context, SettingsUi.RADIUS_CONTROL);
@@ -94,8 +112,8 @@ final class SectionOutlines extends FrameLayout {
         return view;
     }
 
-    private static Drawable frame(Context context) {
-        int edge = SettingsUi.dp(context, EDGE_DP), line = SettingsUi.dp(context, LINE_DP);
+    static Drawable frame(Context context, int lineDp) {
+        int edge = SettingsUi.dp(context, EDGE_DP), line = SettingsUi.dp(context, lineDp);
         LayerDrawable frame = new LayerDrawable(new Drawable[] {
                 stroke(context, SettingsUi.OVERLAY_BANNER_SCRIM, line + 2 * edge, SettingsUi.RADIUS_OVERLAY),
                 stroke(context, SettingsUi.OVERLAY_ACCENT, line, SettingsUi.RADIUS_OVERLAY - EDGE_DP)});

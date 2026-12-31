@@ -1,0 +1,409 @@
+/*
+ * Copyright 2026 Hushfeed contributors
+ * https://github.com/SysAdminDoc/hushfeed
+ */
+package app.morphe.extension.tiktok.editmode;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.AlertDialog;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.graphics.drawable.BitmapDrawable;
+import android.os.Build;
+import android.preference.Preference;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.Setting;
+import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
+import app.morphe.extension.tiktok.PreferenceCommitFailure;
+import app.morphe.extension.tiktok.SettingsContextRule;
+import app.morphe.extension.tiktok.editmode.EditScreens.Section;
+import app.morphe.extension.tiktok.settings.Settings;
+import app.morphe.extension.tiktok.settings.preference.EditModeRows;
+import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
+import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
+
+import com.ss.android.ugc.aweme.main.MainActivity;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowToast;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** The sheet of a section: its elements with their pictures, the settings of one, and what a change does. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = {23, 35}, qualifiers = "w360dp-h780dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@SuppressWarnings("deprecation")
+public class SectionSheetTest {
+    @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+    private FakeTikTok tikTok;
+    private FrameLayout cell;
+
+    @Before public void setUp() throws Exception {
+        EditModeTestScreen.withEveryPatch();
+        tikTok = new FakeTikTok(EditModeTestScreen.show(MainActivity.class).get());
+        ShadowToast.reset();
+    }
+
+    @After public void tearDown() throws Exception {
+        tikTok.close();
+        EditModeTestScreen.reset();
+        settle();
+        Settings.HIDE_FEED_CAPTION.resetToDefault();
+        Settings.FEED_AUTHOR_TEXT_SIZE.resetToDefault();
+        AbstractPreferenceFragment.restartPending.clear();
+    }
+
+    private void open(Section section) {
+        View screen = tikTok.activity.getWindow().getDecorView();
+        cell = tikTok.feed(screen.getWidth(), screen.getHeight());
+        EditModeTestScreen.idle(50);
+        assertTrue(EditModeTestScreen.open(tikTok.activity));
+        EditModeTestScreen.idle(300);
+        outline(section).performClick();
+        EditModeTestScreen.idle(300);
+    }
+
+    /** Lets a save in the background land, and what follows it on the screen. */
+    private static void settle() throws Exception {
+        Utils.awaitBackgroundTasksForTests();
+        EditModeTestScreen.idle(300);
+    }
+
+    private static ViewGroup window() {
+        return (ViewGroup) EditModeWindow.shown().getView();
+    }
+
+    private static <V extends View> List<V> all(View view, Class<V> type) {
+        List<V> found = new ArrayList<>();
+        if (type.isInstance(view)) found.add(type.cast(view));
+        if (!(view instanceof ViewGroup)) return found;
+        for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) found.addAll(all(((ViewGroup) view).getChildAt(i), type));
+        return found;
+    }
+
+    private static SectionSheet sheet() {
+        List<SectionSheet> sheets = all(window(), SectionSheet.class);
+        return sheets.isEmpty() ? null : sheets.get(0);
+    }
+
+    private static View outline(Section section) {
+        return all(window(), SectionOutlines.class).get(0).views.get(section);
+    }
+
+    private static ElementMarks marks() {
+        return all(window(), ElementMarks.class).get(0);
+    }
+
+    private static List<String> tiles() {
+        List<String> names = new ArrayList<>();
+        for (ElementTile tile : all(sheet(), ElementTile.class)) names.add(String.valueOf(tile.getContentDescription()));
+        return names;
+    }
+
+    private static ElementTile tile(String name) {
+        for (ElementTile tile : all(sheet(), ElementTile.class)) {
+            if (String.valueOf(tile.getContentDescription()).startsWith(name)) return tile;
+        }
+        throw new AssertionError(name + " in " + tiles());
+    }
+
+    private static void pick(String name) {
+        tile(name).performClick();
+        EditModeTestScreen.idle(50);
+    }
+
+    private static Rect at(View view) {
+        Rect rect = new Rect();
+        assertTrue(view.getGlobalVisibleRect(rect));
+        return rect;
+    }
+
+    private static EditModeRows rows() {
+        return (EditModeRows) EditModeWindow.shown().getChildFragmentManager().findFragmentByTag("rows");
+    }
+
+    private static List<String> titles() {
+        List<String> titles = new ArrayList<>();
+        ListView list = (ListView) rows().getView();
+        for (int i = 0; i < list.getCount(); i++) {
+            Object row = list.getItemAtPosition(i);
+            if (row instanceof Preference && ((Preference) row).isSelectable()) titles.add(String.valueOf(((Preference) row).getTitle()));
+        }
+        return titles;
+    }
+
+    private static void tap(Setting<?> setting) {
+        tap(rows().findPreference(setting.key).getTitle().toString());
+    }
+
+    private static void tap(String title) {
+        ListView list = (ListView) rows().getView();
+        for (int i = 0; i < list.getCount(); i++) {
+            Object row = list.getItemAtPosition(i);
+            if (!(row instanceof Preference) || !title.contentEquals(((Preference) row).getTitle())) continue;
+            rows().getPreferenceScreen().onItemClick(list, null, i, 0);
+            EditModeTestScreen.idle(50);
+            return;
+        }
+        throw new AssertionError(title + " in " + titles());
+    }
+
+    private static void size(int points) {
+        Preference row = rows().findPreference(Settings.FEED_AUTHOR_TEXT_SIZE.key);
+        assertTrue(row.getOnPreferenceChangeListener().onPreferenceChange(row, String.valueOf(points)));
+        ((NumberInputPreference) row).setValue(String.valueOf(points));
+        EditModeTestScreen.idle(50);
+    }
+
+    private static TextView button(String label) {
+        return EditModeWindowTest.withText(sheet(), label);
+    }
+
+    private View view(String constant) {
+        return cell.findViewById(tikTok.feedId(constant));
+    }
+
+    @Test public void anOutlineOpensItsElementsWithTheFirstOnePicked() {
+        open(Section.VIDEO_ACTIONS);
+        assertEquals(List.of("Avatar and follow button", "Like", "Comments", "Favorites", "Share", "Music disc",
+                "Counts under the buttons", "Everything in this section"), tiles());
+        assertTrue(tile("Avatar").isSelected());
+        assertTrue(titles().toString(), titles().contains("Hide the follow button on the feed"));
+        assertFalse(titles().toString(), titles().contains("Spin the music disc"));
+
+        assertFalse("nothing to save yet", button("Save").isEnabled());
+        assertFalse(all(window(), EditModeBar.class).get(0).isShown());
+        for (Section section : new Section[] {Section.VIDEO, Section.VIDEO_INFO, Section.TOP_BAR, Section.BOTTOM_BAR}) {
+            assertFalse(section.name(), outline(section).isShown());
+        }
+        assertTrue(outline(Section.VIDEO_ACTIONS).isShown());
+        assertFalse("it only marks the section now", outline(Section.VIDEO_ACTIONS).isEnabled());
+    }
+
+    @Test public void aPickedElementShowsItsPictureItsSettingsAndWhereItIs() {
+        open(Section.VIDEO_ACTIONS);
+        pick("Music disc");
+        assertTrue(tile("Music disc").isSelected());
+        assertFalse(tile("Avatar").isSelected());
+        assertTrue(titles().toString(), titles().contains("Spin the music disc"));
+        assertFalse(titles().toString(), titles().contains("Hide the follow button on the feed"));
+
+        assertEquals(1, marks().picked.size());
+        Rect disc = at(((ViewGroup) view("MUSIC_BUTTON_IDS")).getChildAt(1)), marked = marks().picked.get(0);
+        assertTrue(marked + " around " + disc, marked.contains(disc));
+        assertTrue("inside the section", at(outline(Section.VIDEO_ACTIONS)).contains(marked));
+        List<ImageView> pictures = all(sheet(), ImageView.class);
+        ImageView larger = pictures.get(pictures.size() - 1);
+        for (ImageView picture : pictures) if (picture.getHeight() > larger.getHeight()) larger = picture;
+        assertTrue(larger.isShown());
+        Bitmap bitmap = ((BitmapDrawable) larger.getDrawable()).getBitmap();
+        assertEquals(disc.width(), bitmap.getWidth());
+        // The drawing isn't real below API 26 here.
+        if (Build.VERSION.SDK_INT >= 26) assertEquals("the disc and nothing else", Color.RED, bitmap.getPixel(24, 24));
+
+        pick("Everything");
+        assertTrue(marks().picked.isEmpty());
+        assertFalse(larger.isShown());
+        assertTrue(titles().size() > 5);
+    }
+
+    @Test public void aHiddenElementIsGrayUntilSaveTakesItAway() throws Exception {
+        open(Section.VIDEO_INFO);
+        pick("Caption");
+        tap(Settings.HIDE_FEED_CAPTION);
+        assertFalse(Settings.HIDE_FEED_CAPTION.savedValue());
+        assertEquals(List.of(at(view("CAPTION_IDS"))), marks().hidden);
+        assertEquals("Caption. Hidden when you save", tile("Caption").getContentDescription());
+        assertTrue("still in its place", view("CAPTION_IDS").isShown());
+
+        tap(Settings.HIDE_FEED_CAPTION);
+        assertTrue(marks().hidden.isEmpty());
+        assertEquals("Caption", tile("Caption").getContentDescription());
+        assertFalse(button("Save").isEnabled());
+
+        tap(Settings.HIDE_FEED_CAPTION);
+        button("Save").performClick();
+        settle();
+        assertTrue(Settings.HIDE_FEED_CAPTION.savedValue());
+        assertNull(sheet());
+        assertTrue("back to the outlines", EditMode.isOpen());
+        assertTrue(outline(Section.VIDEO).isShown() && outline(Section.VIDEO_INFO).isEnabled());
+        assertTrue(marks().hidden.isEmpty() && marks().picked.isEmpty());
+    }
+
+    @Test public void hidingTheWholeSectionGraysAllOfIt() {
+        open(Section.VIDEO_ACTIONS);
+        SettingsPageRows.Row whole = null;
+        for (SettingsPageRows.Row row : rows().all()) if (row.title.equals("Hide the right column")) whole = row;
+        assertNotNull(whole);
+        pick("Everything");
+        tap("Right column");
+        tap(whole.setting());
+        for (String name : tiles()) assertEquals(name, !name.startsWith("Everything"), name.endsWith(". Hidden when you save"));
+        assertTrue(marks().hidden.size() >= 7);
+    }
+
+    @Test public void closingAndBackPutEverythingBack() throws Exception {
+        int before = Settings.FEED_AUTHOR_TEXT_SIZE.savedValue();
+        open(Section.VIDEO_INFO);
+        size(before + 20);
+        tap(Settings.HIDE_FEED_AUTHOR);
+        assertEquals("shows at once", before + 20, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
+        button("Close").performClick();
+        settle();
+        assertNull(sheet());
+        assertEquals(before, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
+        assertFalse(Settings.HIDE_FEED_AUTHOR.savedValue());
+
+        outline(Section.VIDEO_INFO).performClick();
+        EditModeTestScreen.idle(300);
+        assertFalse("a new start", button("Save").isEnabled());
+        size(before + 10);
+        EditModeWindow.shown().getDialog().onBackPressed();
+        settle();
+        assertNull(sheet());
+        assertTrue("Back leaves the sheet first", EditMode.isOpen());
+        assertEquals(before, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
+        EditModeWindow.shown().getDialog().onBackPressed();
+        EditModeTestScreen.idle(50);
+        assertFalse(EditMode.isOpen());
+    }
+
+    @Test public void editModeGoingAwayPutsEverythingBackToo() throws Exception {
+        int before = Settings.FEED_AUTHOR_TEXT_SIZE.savedValue();
+        open(Section.VIDEO_INFO);
+        size(before + 20);
+        EditMode.close();
+        settle();
+        assertFalse(EditMode.isOpen());
+        assertEquals(before, (int) Settings.FEED_AUTHOR_TEXT_SIZE.savedValue());
+    }
+
+    @Test public void aSaveThatFailsKeepsTheSheetAndSaysSo() throws Exception {
+        open(Section.VIDEO_INFO);
+        pick("Caption");
+        tap(Settings.HIDE_FEED_CAPTION);
+        try (PreferenceCommitFailure failure = new PreferenceCommitFailure(keys -> keys.contains(Settings.HIDE_FEED_CAPTION.key), false)) {
+            button("Save").performClick();
+            settle();
+        }
+        assertFalse(Settings.HIDE_FEED_CAPTION.savedValue());
+        assertNotNull(sheet());
+        assertEquals("Couldn't save the change. Try again.", ShadowToast.getTextOfLatestToast());
+        assertEquals("Caption. Hidden when you save", tile("Caption").getContentDescription());
+        button("Save").performClick();
+        settle();
+        assertTrue(Settings.HIDE_FEED_CAPTION.savedValue());
+        assertNull(sheet());
+    }
+
+    private static String note(Setting<?> setting) {
+        ListView list = (ListView) rows().getView();
+        for (int i = 0; i < list.getCount(); i++) {
+            Object row = list.getItemAtPosition(i);
+            if (!(row instanceof Preference) || !setting.key.equals(((Preference) row).getKey())) continue;
+            TextView summary = list.getAdapter().getView(i, null, list).findViewById(android.R.id.summary);
+            String text = String.valueOf(summary.getText());
+            return text.substring(text.lastIndexOf('\n') + 1);
+        }
+        throw new AssertionError(setting.key);
+    }
+
+    @Test @Config(sdk = 35) public void aChangeThatDoesntShowSaysItWillOnTheNextVideo() {
+        open(Section.VIDEO_INFO);
+        String later = "Shows on the next video";
+        size(30);
+        assertFalse("not before TikTok had a moment", note(Settings.FEED_AUTHOR_TEXT_SIZE).equals(later));
+        EditModeTestScreen.idle(600);
+        assertEquals(later, note(Settings.FEED_AUTHOR_TEXT_SIZE));
+
+        size(31);
+        ((TextView) view("CAPTION_TITLE_ID")).setTextSize(31);
+        EditModeTestScreen.idle(600);
+        assertFalse(note(Settings.FEED_AUTHOR_TEXT_SIZE).equals(later));
+
+        size(32);
+        EditModeTestScreen.idle(600);
+        assertEquals(later, note(Settings.FEED_AUTHOR_TEXT_SIZE));
+        ViewGroup info = (ViewGroup) view("ANCHOR_IDS");
+        cell.removeView(info);
+        tikTok.fill(cell, tikTok.window.getWidth(), tikTok.window.getHeight() - FakeTikTok.BAR);
+        EditModeTestScreen.idle(200);
+        assertFalse("another video", note(Settings.FEED_AUTHOR_TEXT_SIZE).equals(later));
+    }
+
+    @Test public void theSheetStaysWhenTheVideoTakesItsSectionAway() {
+        open(Section.VIDEO_INFO);
+        pick("Caption");
+        view("ANCHOR_IDS").setVisibility(View.GONE);
+        cell.requestLayout();
+        EditModeTestScreen.idle(300);
+        assertNotNull(sheet());
+        assertFalse(outline(Section.VIDEO_INFO).isShown());
+        assertTrue(marks().picked.isEmpty());
+        assertTrue("with its last picture", all(tile("Caption"), ImageView.class).get(0).isShown());
+    }
+
+    @Test public void aSectionWithNothingInSightOpensFromMoreSettings() {
+        cell = tikTok.feed(360, 780);
+        for (String button : new String[] {"AVATAR", "LIKE", "COMMENT", "FAVORITE", "SHARE", "MUSIC"}) {
+            view(button + "_BUTTON_IDS").setVisibility(View.GONE);
+        }
+        EditModeTestScreen.idle(50);
+        EditModeTestScreen.open(tikTok.activity);
+        EditModeTestScreen.idle(300);
+        assertNull(outline(Section.VIDEO_ACTIONS));
+        EditModeWindowTest.withText(window(), "More settings").performClick();
+        EditModeTestScreen.idle(0);
+        AlertDialog more = ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("Video actions", more.getListView().getItemAtPosition(0));
+        Shadows.shadowOf(more).clickOnItem(0);
+        EditModeTestScreen.idle(300);
+        assertTrue(tiles().toString(), tiles().contains("Like"));
+        assertTrue("nothing to show a picture of", tile("Everything").isSelected());
+    }
+
+    @Test public void aPhoneKeepsTheTopOfItsScreen() {
+        open(Section.VIDEO_ACTIONS);
+        Rect sheet = at(sheet());
+        assertEquals(new Rect(0, 780 - 468, 360, 780), sheet);
+        for (String name : tiles()) {
+            pick(name);
+            assertEquals(name, sheet, at(sheet()));
+        }
+    }
+
+    @Test @Config(sdk = 35, qualifiers = "w900dp-h700dp-mdpi") public void aWideScreenKeepsTheSectionInSight() {
+        open(Section.VIDEO_ACTIONS);
+        assertEquals("the buttons are on the right", new Rect(0, 0, 400, 700), at(sheet()));
+        button("Close").performClick();
+        EditModeTestScreen.idle(300);
+        outline(Section.VIDEO).performClick();
+        EditModeTestScreen.idle(300);
+        assertEquals("the video is everywhere", 900, at(sheet()).right);
+    }
+}

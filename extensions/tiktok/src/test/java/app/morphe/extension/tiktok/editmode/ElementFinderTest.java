@@ -15,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ScrollView;
+import android.widget.TextView;
 
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.editmode.EditScreens.Section;
@@ -141,8 +142,9 @@ public class ElementFinderTest {
         assertTrue("Only the comments in sight: " + shown, shown > 3 && shown < 8);
         assertTrue(found.views.get(Element.COMMENT_NAME).size() >= shown);
         assertTrue(found.views.containsKey(Element.COMMENT_LIKE) && found.views.containsKey(Element.COMMENT_DISLIKE));
-        assertEquals("The creator's name isn't a commenter's", "creator",
-                ((android.widget.TextView) found.views.get(Element.CREATOR).get(0)).getText());
+        for (Element covered : new Element[] {Element.LIKE, Element.CREATOR, Element.CAPTION}) {
+            assertFalse(covered + " is under the comments", found.views.containsKey(covered));
+        }
     }
 
     private static java.util.Map<Section, Rect> outlines(ElementFinder found) {
@@ -173,8 +175,20 @@ public class ElementFinderTest {
             assertFalse(Rect.intersects(video, comments));
             assertTrue(outlines(found).containsKey(Section.VIDEO_ACTIONS));
             assertTrue(video.contains(outlines(found).get(Section.VIDEO_ACTIONS)));
+            assertEquals("The creator's name isn't a commenter's", "creator",
+                    ((TextView) found.views.get(Element.CREATOR).get(0)).getText());
             tearDown();
         }
+    }
+
+    @Test @Config(qualifiers = "w840dp-h780dp-mdpi") public void whatReachesUnderTheCommentsEndsAtThem() {
+        ElementFinder found = read(MainActivity.class, tikTok -> {
+            tikTok.feed(840, 780);
+            tikTok.comments(500, 0, 340, 780, 12);
+        });
+        assertEquals(500, found.placesOf(Element.CAPTION).get(0).right);
+        assertTrue(found.placesOf(Element.LIKE).isEmpty());
+        assertTrue(found.panes.get(Section.COMMENT_LIST).contains(found.placesOf(Element.COMMENT_AVATAR).get(0)));
     }
 
     @Test public void anOpenedVideosCommentBarIsAsTallAsWhatItShows() {

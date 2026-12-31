@@ -35,9 +35,11 @@ import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -60,8 +62,15 @@ public final class EditModeWindow extends DialogFragment {
     /** Holds what's drawn at the places it has in TikTok's window. */
     private FrameLayout layer;
     private SectionOutlines outlines;
+    private ElementMarks marks;
     private EditModeBar bar;
     private boolean placing;
+    private ElementFinder found;
+    /** The sections with room for an outline. */
+    private Map<EditScreens.Section, Rect> placed = Collections.emptyMap();
+    /** The section in the sheet, and the sheet, while one is open. */
+    private EditScreens.Section editing;
+    private SectionSheet sheet;
     /** The sections some setting belongs to, or null until the rows are read. */
     private Set<EditScreens.Section> withSettings;
 
@@ -101,7 +110,13 @@ public final class EditModeWindow extends DialogFragment {
 
     @Override
     public Dialog onCreateDialog(Bundle state) {
-        Dialog dialog = super.onCreateDialog(state);
+        Dialog dialog = new Dialog(getActivity(), getTheme()) {
+            @Override
+            public void onBackPressed() {
+                if (sheet == null) super.onBackPressed();
+                else sheet.close();
+            }
+        };
         dialog.setTitle(L10n.t(getActivity(), "Edit mode"));
         return dialog;
     }
@@ -134,8 +149,10 @@ public final class EditModeWindow extends DialogFragment {
         cover(getDialog().getWindow(), getActivity().getWindow());
         Context context = getDialog().getContext();
         layer = new FrameLayout(context);
-        outlines = new SectionOutlines(context);
+        outlines = new SectionOutlines(context, this::open);
         layer.addView(outlines);
+        marks = new ElementMarks(context);
+        layer.addView(marks);
         bar = new EditModeBar(context, this::showMore, this::close);
         layer.addView(bar, new FrameLayout.LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
         FrameLayout screen = new FrameLayout(context);
@@ -181,7 +198,7 @@ public final class EditModeWindow extends DialogFragment {
                 layer.setTranslationX(theirs[0] - ours[0]);
                 layer.setTranslationY(theirs[1] - ours[1]);
             }
-            ElementFinder found = new ElementFinder(activity);
+            found = new ElementFinder(activity);
             boolean nothing = withSettings != null;
             int width = found.area.width();
             for (SectionBounds.Part part : found.rest) width = Math.min(width, part.pane.width());
@@ -191,9 +208,22 @@ public final class EditModeWindow extends DialogFragment {
             SectionBounds bounds = new SectionBounds(found.edges, found.rest, height,
                     SettingsUi.dp(activity, SectionBounds.GAP_DP), SettingsUi.dp(activity, SectionBounds.LEAST_DP));
             boolean room = !bounds.bar.isEmpty();
-            outlines.place(room ? bounds.outlines : Collections.emptyMap());
+            placed = room ? bounds.outlines : Collections.emptyMap();
+            if (placed.containsKey(editing)) {
+                // Alone on the screen now, it makes room for the line around the picked element.
+                Rect open = placed.get(editing);
+                int line = SettingsUi.dp(activity, ElementMarks.WIDTH_DP);
+                open.inset(-line, -line);
+                open.intersect(found.panes.get(editing));
+            }
+            outlines.place(placed, editing);
             Rect at = room ? bounds.bar : found.area;
             SectionOutlines.move(bar, new Rect(at.left + side, at.top, at.right - side, at.top + height));
+            bar.setVisibility(sheet == null ? View.VISIBLE : View.GONE);
+            if (sheet == null) return;
+            sheet.update(found);
+            sheet.fit(getView(), placed.get(editing));
+            mark();
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not outline the screen for edit mode", ex);
         }
@@ -207,30 +237,87 @@ public final class EditModeWindow extends DialogFragment {
                 layer.post(this::readRows);
                 return;
             }
-            Set<EditScreens.Section> sections = EnumSet.noneOf(EditScreens.Section.class);
-            for (SettingsPageRows.Row row : rows.all()) {
-                EditScreens.Section section = EditScreens.place(row);
-                if (section != null) sections.add(section);
-            }
-            withSettings = sections;
+            findSettings();
             placeSoon();
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not read the settings for edit mode", ex);
         }
     }
 
+    private void findSettings() {
+        Set<EditScreens.Section> sections = EnumSet.noneOf(EditScreens.Section.class);
+        for (SettingsPageRows.Row row : rows.all()) {
+            EditScreens.Section section = EditScreens.place(row);
+            if (section != null) sections.add(section);
+        }
+        withSettings = sections;
+    }
+
+    /** What has no outline to tap: sections there's no room for, or nothing in sight of, and whole pages. */
     private void showMore() {
         Activity activity = getActivity();
+        if (withSettings == null) findSettings();
+        List<EditScreens.Section> sections = new ArrayList<>();
+        List<CharSequence> titles = new ArrayList<>();
+        for (EditScreens.Section section : found.panes.keySet()) {
+            if (placed.containsKey(section) || !withSettings.contains(section)) continue;
+            sections.add(section);
+            titles.add(EditScreens.title(activity, section));
+        }
         List<TikTokPreferenceFragment.Section> pages = EditScreens.pagesOffScreen(rows.all());
-        CharSequence[] titles = new CharSequence[pages.size()];
-        for (int i = 0; i < titles.length; i++) titles[i] = SettingsPageRows.title(activity, pages.get(i));
+        for (TikTokPreferenceFragment.Section page : pages) titles.add(SettingsPageRows.title(activity, page));
         SettingsUi.syncDarkMode(activity);
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(L10n.t(activity, "More settings"))
-                .setItems(titles, (ignored, which) -> TikTokActivityHook.openSettingsPage(pages.get(which).name()))
+                .setItems(titles.toArray(new CharSequence[0]), (ignored, which) -> {
+                    if (which < sections.size()) open(sections.get(which));
+                    else TikTokActivityHook.openSettingsPage(pages.get(which - sections.size()).name());
+                })
                 .setNegativeButton(L10n.t(activity, "Cancel"), null)
                 .show();
         SettingsUi.styleStandardAlertDialog(dialog);
+    }
+
+    private void open(EditScreens.Section section) {
+        Activity activity = getActivity();
+        if (activity == null || sheet != null) return;
+        try {
+            SettingsUi.syncDarkMode(activity);
+            sheet = new SectionSheet(activity, getDialog().getContext(), section, found, rows,
+                    this::mark, this::closeSheet);
+            editing = section;
+            ((ViewGroup) getView()).addView(sheet);
+            reach(false);
+            place();
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Could not open " + section + " in edit mode", ex);
+            closeSheet();
+        }
+    }
+
+    private void closeSheet() {
+        if (sheet != null) {
+            sheet.release();
+            ((ViewGroup) getView()).removeView(sheet);
+        }
+        sheet = null;
+        editing = null;
+        marks.show(Collections.emptyList(), Collections.emptyList());
+        reach(true);
+        place();
+    }
+
+    /** Keeps the keyboard and TalkBack out of the outlines while a sheet is over them. */
+    private void reach(boolean outlines) {
+        layer.setDescendantFocusability(outlines ? ViewGroup.FOCUS_BEFORE_DESCENDANTS : ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        layer.setImportantForAccessibility(outlines ? View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+    }
+
+    private void mark() {
+        if (sheet == null) return;
+        Rect outline = placed.get(editing);
+        marks.show(sheet.going(outline), sheet.picked(outline));
     }
 
     @Override
@@ -242,6 +329,7 @@ public final class EditModeWindow extends DialogFragment {
     @Override
     public void onDestroy() {
         if (shown.get() == this) shown = new WeakReference<>(null);
+        if (sheet != null) sheet.drop();
         super.onDestroy();
     }
 }
