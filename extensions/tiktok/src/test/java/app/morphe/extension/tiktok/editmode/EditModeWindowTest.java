@@ -14,8 +14,10 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.app.FragmentManager;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.Build;
@@ -27,6 +29,7 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import app.morphe.extension.shared.settings.PausedProcess;
@@ -34,9 +37,11 @@ import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.live.ScreenRecordConsentActivity;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.preference.OpenEditModePreference;
+import app.morphe.extension.tiktok.wellbeing.SessionLockOverlay;
 
 import com.ss.android.ugc.aweme.detail.ui.DetailActivity;
 import com.ss.android.ugc.aweme.main.MainActivity;
+import com.ss.android.ugc.profile.business.profile.tab.AwemeListFragmentImpl;
 
 import org.junit.After;
 import org.junit.Before;
@@ -47,7 +52,11 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowToast;
+import org.robolectric.util.ReflectionHelpers;
+
+import java.lang.ref.WeakReference;
 
 /** Edit mode's window: over which screens it opens, and everything that closes it. */
 @RunWith(RobolectricTestRunner.class)
@@ -198,31 +207,122 @@ public class EditModeWindowTest {
         assertFalse("it would take every touch and show nothing", EditMode.isOpen());
         assertNull(screen.getFragmentManager().findFragmentByTag(EditModeWindow.TAG));
         assertFalse(screen.isFinishing());
+        assertSaysOnce("Edit mode couldn't open here. Use Hushfeed settings.");
     }
 
-    /** A TikTok screen that's in the way of building edit mode's window. */
+    @Test public void aScreenThatCantBeReadAnyMoreClosesItToo() {
+        Dialog dialog = open();
+        ShadowToast.reset();
+        screen.addContentView(new View(screen) {
+            @Override public boolean getGlobalVisibleRect(Rect rect, Point offset) {
+                throw new IllegalStateException("unreadable");
+            }
+        }, new ViewGroup.LayoutParams(200, 200));
+        EditModeTestScreen.idle(100);
+        assertClosed(dialog);
+        assertSaysOnce("Edit mode couldn't open here. Use Hushfeed settings.");
+    }
+
+    private static void assertSaysOnce(String notice) {
+        assertEquals(notice, ShadowToast.getTextOfLatestToast());
+        assertEquals(1, ShadowToast.shownToastCount());
+    }
+
+    /** A TikTok screen that doesn't give {@code what} to anything that runs in the method {@code asking}. */
     public static final class Refusing extends Activity {
-        private boolean refuses;
+        private String asking = "", what = "";
+
+        private void check(String call) {
+            if (!call.equals(what)) return;
+            for (StackTraceElement each : new Throwable().getStackTrace()) {
+                if (each.getMethodName().equals(asking)) throw new IllegalStateException("refused");
+            }
+        }
 
         @Override public Window getWindow() {
-            for (StackTraceElement call : new Throwable().getStackTrace()) {
-                if (refuses && call.getMethodName().equals("onCreateView")) throw new IllegalStateException("refused");
-            }
+            check("getWindow");
             return super.getWindow();
+        }
+
+        @Override public FragmentManager getFragmentManager() {
+            check("getFragmentManager");
+            return super.getFragmentManager();
+        }
+
+        @Override public Resources getResources() {
+            check("getResources");
+            return super.getResources();
         }
     }
 
     @Test public void aWindowThatCantBeBuiltLeavesNothingBehind() {
         ActivityController<Refusing> controller = EditModeTestScreen.show(Refusing.class);
         Refusing screen = controller.get();
-        screen.refuses = true;
-        EditModeTestScreen.open(screen);
-        assertFalse(EditMode.isOpen());
-        assertNull(screen.getFragmentManager().findFragmentByTag(EditModeWindow.TAG));
+        for (String[] refused : new String[][] {{"onCreateView", "getWindow"}, {"show", "getFragmentManager"}}) {
+            ShadowToast.reset();
+            screen.asking = refused[0];
+            screen.what = refused[1];
+            EditModeTestScreen.open(screen);
+            assertFalse(EditMode.isOpen());
+            screen.what = "";
+            assertNull(screen.getFragmentManager().findFragmentByTag(EditModeWindow.TAG));
+            assertSaysOnce("Edit mode couldn't open here. Use Hushfeed settings.");
+        }
         controller.pause().stop().restart().start().resume();
-        screen.refuses = false;
         assertTrue("TikTok's fragments still work", EditModeTestScreen.open(screen));
         assertTrue(EditModeWindow.shown().getDialog().isShowing());
+    }
+
+    @Test public void theLogSaysWhereItCouldntOpenAndNothingTheUserSees() {
+        Refusing screen = EditModeTestScreen.show(Refusing.class).get();
+        FrameLayout page = FakeTikTok.page(new FrameLayout(screen), new AwemeListFragmentImpl(screen));
+        TextView caption = new TextView(screen);
+        caption.setText("a private caption");
+        page.addView(caption);
+        screen.setContentView(page);
+        ShadowLog.clear();
+        screen.asking = "show";
+        screen.what = "getFragmentManager";
+        EditModeTestScreen.open(screen);
+        StringBuilder log = new StringBuilder();
+        for (ShadowLog.LogItem line : ShadowLog.getLogs()) if (line.tag.startsWith("morphe")) log.append(line.msg).append('\n');
+        for (String said : new String[] {"refused", Refusing.class.getName(), AwemeListFragmentImpl.class.getName()}) {
+            assertTrue(said + " in " + log, log.indexOf(said) >= 0);
+        }
+        assertFalse(log.indexOf("private caption") >= 0);
+    }
+
+    @Test public void nothingIsSaidWhereItStaysShutOnPurpose() {
+        Settings.EDIT_MODE.save(false);
+        assertFalse(EditModeTestScreen.open(screen));
+        Settings.EDIT_MODE.save(true);
+        PausedProcess.set(true);
+        assertFalse(EditModeTestScreen.open(screen));
+        PausedProcess.set(false);
+        View panel = new View(screen);
+        screen.addContentView(panel, new ViewGroup.LayoutParams(200, 200));
+        ReflectionHelpers.setStaticField(SessionLockOverlay.class, "overlayReference", new WeakReference<>(panel));
+        assertFalse(EditModeTestScreen.open(screen));
+        ReflectionHelpers.setStaticField(SessionLockOverlay.class, "overlayReference", new WeakReference<>(null));
+        open();
+        assertFalse(EditModeTestScreen.open(screen));
+        EditMode.close();
+        screen.finish();
+        assertFalse(EditModeTestScreen.open(screen));
+        assertEquals(0, ShadowToast.shownToastCount());
+    }
+
+    @Test public void aSectionThatCantOpenSaysSoAndLeavesTheOutlines() {
+        Refusing screen = EditModeTestScreen.show(Refusing.class).get();
+        assertTrue(EditModeTestScreen.open(screen));
+        ShadowToast.reset();
+        screen.asking = "syncDarkMode";
+        screen.what = "getResources";
+        EditModeWindow.shown().open(EditScreens.Section.VIDEO, null);
+        EditModeTestScreen.idle(50);
+        assertSaysOnce("Settings couldn't open");
+        assertTrue(EditMode.isOpen());
+        assertTrue(EditModeWindow.shown().takesPicks());
     }
 
     @Test public void anErrorBehindATapDoesntReachTikTok() {

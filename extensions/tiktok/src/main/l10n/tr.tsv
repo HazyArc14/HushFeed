@@ -5006,6 +5006,14 @@ Closes the settings and edits the TikTok screen behind them.	Ayarları kapatır 
 Turn on Edit mode first	Önce Düzenleme modu seçeneğini aç
 More settings	Diğer ayarlar
 Nothing here has a Hushfeed setting yet	Buradaki hiçbir şeyin henüz bir Hushfeed ayarı yok
+# context: Edit mode: a notice when it can't be used on the TikTok screen it was opened on
+Edit mode couldn't open here. Use Hushfeed settings.	Düzenleme modu burada açılamadı. Ayarları kullan.
+# context: Edit mode: a notice when it closed by itself, because of the app lock or another TikTok screen, and the old settings are back
+Edit mode closed. Your changes weren't saved.	Düzenleme modu kapandı. Değişikliklerin kaydedilmedi.
+# context: Edit mode: a notice after TikTok crashed or was closed during an edit, once it has started again and the old settings are back
+TikTok closed in edit mode. Unsaved changes were undone.	TikTok düzenleme modunda kapandı. Değişiklikler geri alındı.
+# context: Edit mode: a notice when it closed without saving and the old settings couldn't be put back, so the new ones are still there
+Couldn't undo your changes. Check Hushfeed settings.	Değişiklikler geri alınamadı. Hushfeed ayarlarını kontrol et.
 # context: Edit mode: the round button TikTok's AI chat Tako has on a video. A name, so leave it as it is
 Tako	Tako
 # context: Edit mode: TikTok's Auto scroll button at the top of a video

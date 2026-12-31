@@ -4333,6 +4333,10 @@ Closes the settings and edits the TikTok screen behind them.,Menutup pengaturan 
 Turn on Edit mode first,Nyalakan Mode edit dulu
 More settings,Pengaturan lainnya
 Nothing here has a Hushfeed setting yet,Belum ada yang punya pengaturan Hushfeed di sini
+Edit mode couldn't open here. Use Hushfeed settings.,Mode edit tidak dapat dibuka di sini. Gunakan pengaturan.
+Edit mode closed. Your changes weren't saved.,Mode edit tertutup. Perubahanmu tidak disimpan.
+TikTok closed in edit mode. Unsaved changes were undone.,TikTok tertutup di mode edit. Perubahanmu diurungkan.
+Couldn't undo your changes. Check Hushfeed settings.,Perubahan tidak bisa diurungkan. Periksa pengaturan.
 Tako,Tako
 Auto scroll,Auto scroll
 Pick something on the screen,Pilih sesuatu di layar

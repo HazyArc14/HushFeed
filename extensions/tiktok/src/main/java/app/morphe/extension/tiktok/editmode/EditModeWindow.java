@@ -34,6 +34,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.TikTokActivityHook;
 import app.morphe.extension.tiktok.settings.preference.EditModeRows;
+import app.morphe.extension.tiktok.settings.preference.SettingsActionBanner;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
@@ -189,9 +190,9 @@ public final class EditModeWindow extends DialogFragment {
             return build();
         } catch (Throwable ex) {
             // On Android 7 and older an error in here would keep TikTok from using its fragments again.
-            Logger.printException(() -> "Could not build edit mode's window", ex);
             setShowsDialog(false);
             close();
+            EditMode.couldNotOpen(getActivity(), ex);
             return null;
         }
     }
@@ -254,7 +255,7 @@ public final class EditModeWindow extends DialogFragment {
     /** With {@code read} from the screen as it is now, and without it as it last was. */
     void arrange(boolean read) {
         Activity activity = getActivity();
-        if (activity == null || getView() == null) return;
+        if (activity == null || getView() == null || closed) return;
         try {
             if (getView().isLaidOut()) {
                 // A cutout can move TikTok's window and not this one, which covers it.
@@ -290,9 +291,13 @@ public final class EditModeWindow extends DialogFragment {
             }
             mark();
         } catch (Throwable ex) {
-            Logger.printException(() -> "Could not outline the screen for edit mode", ex);
+            if (sheet != null) {
+                Logger.printException(() -> "Could not outline the screen for edit mode", ex);
+                return;
+            }
             // There may be nothing to see and tap now, and the window still takes every touch.
-            if (sheet == null) close();
+            close();
+            EditMode.couldNotOpen(activity, ex);
         }
     }
 
@@ -366,6 +371,7 @@ public final class EditModeWindow extends DialogFragment {
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not open " + section + " in edit mode", ex);
             closeSheet();
+            SettingsActionBanner.showNotice(activity, L10n.t(activity, "Settings couldn't open"));
         }
     }
 

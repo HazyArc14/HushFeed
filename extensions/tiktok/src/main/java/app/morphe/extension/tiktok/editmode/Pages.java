@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.tiktok.editmode;
 
+import android.app.Activity;
 import android.graphics.Rect;
 import android.util.SparseArray;
 import android.view.View;
@@ -56,6 +57,25 @@ final class Pages {
             if (FRAGMENT.equals(type.getName())) return true;
         }
         return false;
+    }
+
+    /** The class names of the pages in {@code activity}'s window, also where they can't be told apart by place. */
+    static List<String> names(Activity activity) {
+        List<String> names = new ArrayList<>();
+        try {
+            addNames(activity.getWindow().getDecorView(), names);
+        } catch (Throwable error) {
+            names.add("and more, unreadable: " + error.getClass().getName());
+        }
+        return names;
+    }
+
+    private static void addNames(View view, List<String> names) {
+        if (view.getVisibility() != View.VISIBLE) return;
+        Object page = of(view);
+        if (page != null) names.add(page.getClass().getName());
+        if (!(view instanceof ViewGroup)) return;
+        for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) addNames(((ViewGroup) view).getChildAt(i), names);
     }
 
     /** Whether a page of its own is somewhere inside {@code group}. */

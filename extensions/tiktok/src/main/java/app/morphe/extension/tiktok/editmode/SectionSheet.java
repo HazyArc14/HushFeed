@@ -104,6 +104,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private boolean busy;
     /** TikTok starts again once the sheet is closed. */
     private boolean restarting;
+    /** The window is gone. */
+    private boolean dropped;
 
     /**
      * {@code start} is what the picker chose, or null from a section's outline. {@code onChange} runs
@@ -621,8 +623,21 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
 
     /** Edit mode is going away under the sheet, and what wasn't saved goes with it. */
     void drop() {
+        dropped = true;
         if (saveQuestion != null) saveQuestion.dismiss();
-        if (!busy) rows.undo(session, all -> refreshScreen());
+        // What's being written goes through, and comes back here if it can't.
+        if (busy) return;
+        boolean changed = session.isChanged();
+        rows.undo(session, all -> {
+            refreshScreen();
+            if (session.replaced().isEmpty()) {
+                if (changed) UnsavedNotice.owe(UnsavedNotice.Outcome.DROPPED);
+                return;
+            }
+            // The user takes over from here, and the next start mustn't undo what they do about it.
+            session.end();
+            UnsavedNotice.owe(UnsavedNotice.Outcome.KEPT);
+        });
     }
 
     private void finish(boolean all) {
@@ -630,7 +645,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         busy = false;
         restarting = false;
         if (!all) {
-            SettingsActionBanner.showNotice(activity, L10n.t(activity, "Couldn't save the change. Try again."));
+            if (dropped) drop();
+            else SettingsActionBanner.showNotice(activity, L10n.t(activity, "Couldn't save the change. Try again."));
             return;
         }
         refreshScreen();

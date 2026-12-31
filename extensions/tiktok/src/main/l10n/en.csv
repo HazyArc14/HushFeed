@@ -874,6 +874,7 @@ Couldn't translate this message. Try again.,Couldn't translate this message. Try
 Couldn't undo that. Try again.,Couldn't undo that. Try again.
 Couldn't undo the clear. Try again.,Couldn't undo the clear. Try again.
 Couldn't undo the last change. Try again.,Couldn't undo the last change. Try again.
+Couldn't undo your changes. Check Hushfeed settings.,Couldn't undo your changes. Check Hushfeed settings.
 Couldn't use that picture. Pick another.,Couldn't use that picture. Pick another.
 Couldn't write the details file. Save the post again.,Couldn't write the details file. Save the post again.
 Count a video as seen after,Count a video as seen after
@@ -1045,6 +1046,8 @@ Easier comment likes,Easier comment likes
 Edge strip width,Edge strip width
 Edit button on profiles,Edit button on profiles
 Edit mode,Edit mode
+Edit mode closed. Your changes weren't saved.,Edit mode closed. Your changes weren't saved.
+Edit mode couldn't open here. Use Hushfeed settings.,Edit mode couldn't open here. Use Hushfeed settings.
 Edit on this phone,Edit on this phone
 Edit unread count,Edit unread count
 Effects,Effects
@@ -3880,6 +3883,7 @@ TikTok can see this.,TikTok can see this.
 TikTok can't lock without a phone screen lock,TikTok can't lock without a phone screen lock
 "TikTok checks how it was signed and installed. This answers those checks the way the Play Store version would. Try it if follows or likes undo themselves after a refresh. It may not help, since TikTok has other checks.","TikTok checks how it was signed and installed. This answers those checks the way the Play Store version would. Try it if follows or likes undo themselves after a refresh. It may not help, since TikTok has other checks."
 TikTok closed during these saves,TikTok closed during these saves
+TikTok closed in edit mode. Unsaved changes were undone.,TikTok closed in edit mode. Unsaved changes were undone.
 "TikTok closed three times within a minute of starting, so Hushfeed paused itself. Your settings stay as they are.","TikTok closed three times within a minute of starting, so Hushfeed paused itself. Your settings stay as they are."
 TikTok closed. What was recorded is saved to %1$s,TikTok closed. What was recorded is saved to %1$s
 TikTok closes at %1$s,TikTok closes at %1$s

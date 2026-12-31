@@ -13,10 +13,12 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.AccountProfiles;
 import app.morphe.extension.shared.settings.HushfeedPause;
 import app.morphe.extension.tiktok.cleardisplay.RememberClearDisplayPatch;
 import app.morphe.extension.tiktok.privacy.AppLock;
+import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.TikTokActivityHook;
@@ -61,7 +63,7 @@ public final class EditMode {
             EditRecovery.restore();
             application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override public void onActivityResumed(Activity resumed) { resumed(resumed); }
-                @Override public void onActivityPaused(Activity paused) { }
+                @Override public void onActivityPaused(Activity paused) { UnsavedNotice.onPaused(paused); }
                 @Override public void onActivityCreated(Activity created, Bundle state) { }
                 @Override public void onActivityStarted(Activity started) { }
                 @Override public void onActivityStopped(Activity stopped) { }
@@ -75,7 +77,10 @@ public final class EditMode {
 
     static void resumed(Activity activity) {
         try {
-            if (isHushfeeds(activity)) return;
+            if (activity.getClass().getName().startsWith("app.morphe.extension.")) return;
+            UnsavedNotice.onResumed(activity);
+            // Hushfeed's settings run in one of TikTok's own activities, and aren't a screen to edit.
+            if (TikTokActivityHook.isSettingsScreen(activity)) return;
             EditModeWindow window = EditModeWindow.shown();
             // Another TikTok screen came up over the one being edited, from a link say.
             if (window != null && window.getActivity() != activity) close();
@@ -105,9 +110,16 @@ public final class EditMode {
             if (RememberClearDisplayPatch.isClearDisplayNow()) RememberClearDisplayPatch.leaveForHold();
             return EditModeWindow.show(activity);
         } catch (Throwable ex) {
-            Logger.printException(() -> "Could not open edit mode", ex);
+            couldNotOpen(activity, ex);
             return false;
         }
+    }
+
+    /** The user asked for it, so they hear that it won't come. The log names classes, and nothing they see or type. */
+    static void couldNotOpen(Activity activity, Throwable ex) {
+        Logger.printException(() -> "Could not open edit mode on " + activity.getClass().getName()
+                + ", with the pages " + Pages.names(activity), ex);
+        Utils.showToastLong(L10n.t(activity, "Edit mode couldn't open here. Use Hushfeed settings."));
     }
 
     /** Closes edit mode without saving, for a lock or a screen that takes over. */
@@ -135,6 +147,7 @@ public final class EditMode {
 
     /** Called as either of them goes. */
     public static void uncovered() {
+        guard(UnsavedNotice::show);
         if (owed.isEmpty() || SessionLockOverlay.isShowing() || AppLock.isLocked()) return;
         List<Runnable> steps = new ArrayList<>(owed);
         owed.clear();
@@ -155,11 +168,6 @@ public final class EditMode {
         close();
         owed.clear();
         EditModePlayback.resetForTests();
-    }
-
-    /** Hushfeed's settings run in one of TikTok's own activities, and aren't a screen to edit. */
-    private static boolean isHushfeeds(Activity activity) {
-        return TikTokActivityHook.isSettingsScreen(activity)
-                || activity.getClass().getName().startsWith("app.morphe.extension.");
+        UnsavedNotice.resetForTests();
     }
 }

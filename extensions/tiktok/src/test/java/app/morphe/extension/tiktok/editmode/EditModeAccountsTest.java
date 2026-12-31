@@ -12,6 +12,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -39,6 +40,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers;
 import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
@@ -101,7 +103,10 @@ public class EditModeAccountsTest {
         AccountProfiles.atProcessStart(context);
         ReflectionHelpers.callInstanceMethod(Settings.FEED_AUTHOR_TEXT_SIZE, "load");
         ReflectionHelpers.setStaticField(EditMode.class, "followed", new WeakReference<>(null));
-        EditMode.onMainActivityCreate(EditModeTestScreen.show(MainActivity.class).get());
+        Activity screen = EditModeTestScreen.show(MainActivity.class).get();
+        EditMode.onMainActivityCreate(screen);
+        EditMode.resumed(screen);
+        EditModeTestScreen.idle(50);
     }
 
     private void assertStartsWith(String uid, int expected) {
@@ -139,8 +144,10 @@ public class EditModeAccountsTest {
         Settings.FEED_AUTHOR_TEXT_SIZE.save(size + 20);
 
         assertStartsWith(BRAVO, size + 2);
+        assertEquals("nothing of this account's was undone", 0, ShadowToast.shownToastCount());
         Settings.FEED_AUTHOR_TEXT_SIZE.save(size + 6);
         assertStartsWith(ALPHA, size + 4);
+        assertTrue(ShadowToast.shownToastCount() > 0);
         Settings.FEED_AUTHOR_TEXT_SIZE.save(size + 8);
         assertStartsWith(BRAVO, size + 6);
         assertStartsWith(ALPHA, size + 8);

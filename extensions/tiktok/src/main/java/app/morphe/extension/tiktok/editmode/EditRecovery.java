@@ -54,11 +54,20 @@ final class EditRecovery {
     static void restore() {
         try {
             String noted = Setting.preferences.preferences.getString(KEY, null);
-            // One that couldn't be removed would undo the user's later changes on every start.
-            if (noted == null || !forget()) return;
-            Setting.saveAll(read(noted), true);
+            if (noted == null) return;
+            boolean forgotten = forget();
+            Map<Setting<?>, Object> changed = new HashMap<>();
+            for (Map.Entry<Setting<?>, Object> each : read(noted).entrySet()) {
+                if (!each.getKey().savedValue().equals(each.getValue())) changed.put(each.getKey(), each.getValue());
+            }
+            if (changed.isEmpty()) return;
+            // It would undo the user's later changes on every start.
+            if (!forgotten) throw new IOException("The note is still there");
+            Setting.saveAll(changed, true);
+            UnsavedNotice.owe(UnsavedNotice.Outcome.RECOVERED);
         } catch (IOException | JSONException | RuntimeException ex) {
             Logger.printException(() -> "Could not put back what edit mode changed", ex);
+            UnsavedNotice.owe(UnsavedNotice.Outcome.KEPT);
         }
     }
 

@@ -4331,6 +4331,10 @@ Closes the settings and edits the TikTok screen behind them.,Đóng cài đặt 
 Turn on Edit mode first,Hãy bật Chế độ sửa trước
 More settings,Cài đặt khác
 Nothing here has a Hushfeed setting yet,Chưa có gì ở đây có cài đặt Hushfeed
+Edit mode couldn't open here. Use Hushfeed settings.,Không mở được chế độ sửa ở đây. Hãy dùng cài đặt Hushfeed.
+Edit mode closed. Your changes weren't saved.,Chế độ sửa đã đóng. Các thay đổi của bạn chưa được lưu.
+TikTok closed in edit mode. Unsaved changes were undone.,TikTok đã đóng ở chế độ sửa. Đã hoàn tác thay đổi chưa lưu.
+Couldn't undo your changes. Check Hushfeed settings.,Không hoàn tác được thay đổi. Hãy kiểm tra cài đặt Hushfeed.
 Tako,Tako
 Auto scroll,Tự động cuộn
 Pick something on the screen,Chọn một thứ trên màn hình
