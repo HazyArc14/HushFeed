@@ -6,11 +6,25 @@ Every Hushfeed release, newest first.
 
 ### Features
 
+* `Export your account lists` in Hushfeed settings > Privacy saves a copy of your reposts, likes, Favorites, comments, following and blocked accounts before you clear anything. Pick the lists you want and each one lands in Download/Hushfeed as its own CSV file, with links, usernames, dates and captions where TikTok gives them. It reads at a person's pace, shows a running count with Stop, and never removes a thing (#863).
+* `Import creators to hide` in Hushfeed settings > Feed filter fills `Creators hidden on this phone` from a file. Pick a following or blocked list Hushfeed saved, a text file with one @username or profile link per line, or the JSON file from TikTok's Download your data, whose block list is read. Names already hidden are skipped, the notice says how many were added, and Undo puts the list back. It all stays on your phone, so nobody is blocked or followed on TikTok (#863).
+* `Separate settings for @name` gives a TikTok account its own Hushfeed settings. Turn it on in Hushfeed settings > Backup and restore and the account starts from what's set now, while your other accounts keep the shared settings. After you switch accounts in TikTok, the green restart button says whose settings the restart loads. Safe mode and Pause stay the same for every account (#864).
+* `Description text size` and `Author text size` work in TikTok Lite now. Set them in Hushfeed settings > Feed screen and the caption under a video, its hashtags and mentions with it, and the creator's name and post date take the size you picked. Set one back to 0 and Lite's own size comes back from the next video (#860).
+* `Show the progress bar` works in TikTok Lite now. Lite's thin bar along the bottom of a video shows on every video while it plays, not just the few Lite picks. It's on by default, and the switch is in Hushfeed settings > Playback (#860).
+* `Show the time beside the progress bar` works in TikTok Lite now. Turn it on in Hushfeed settings > Playback and the time played and the video's length show just above the right end of Lite's thin bar, and go away with the bar (#860).
+* TikTok Lite can block a sound now. Long press the spinning music disc beside a video and Hushfeed skips every video with that sound, the same list `Hide videos with blocked sounds` uses in Hushfeed settings > Feed filter. Undo on the banner puts it back. A plain tap on the disc does what it always did (#860).
+* `Hide stories tray` works in TikTok Lite's Inbox now. Turn it on in Hushfeed settings > Inbox and the row of story circles folds away (#860).
+* `Playback quality` works in TikTok Lite now. Pick Highest, a size like 720p or a lighter one for mobile data, set a bitrate limit, or let the phone's video decoder run from the first video, all in Hushfeed settings > Playback (#860).
+* `Sort loaded videos on profile grids` works in TikTok Lite now. Pick Newest first, Most viewed first or another order in Hushfeed settings > Feed screen and the videos a profile has loaded line up that way, more of them as you scroll. Your drafts and story tiles stay where Lite put them (#860).
+* `Resume videos after scrolling` works in TikTok Lite now. Scroll back to a video you left halfway and it picks up where you were, in this session. A video you watched to the end starts over. It's on by default, and the switch is in Hushfeed settings > Playback (#860).
+* Find song's YouTube Music button opens Morphe's YouTube Music when Google's app isn't installed. With both installed, Google's still opens (#865).
 * `My profile photo on this phone` takes an animated GIF or WebP now, and it moves on your phone (Android 9 and up, with animations turned on). Like a still one it's never uploaded, so everyone else still sees your real photo (Discussion #816).
 * A new optional patch, `Edit mode`, for changing Hushfeed's settings on the screen they belong to. Hold two fingers on any TikTok screen for a second, tap a part of it, and its settings open beside a live picture of it. What you hide turns gray until you save. The patch isn't picked by default, and its switch is in Hushfeed settings > App.
 
 ### Bug Fixes
 
+* `Hide picture comments` reaches the replies that "View replies" opens now. Those came in on their own page that the comment filters never looked at, so picture and sticker replies still showed under a comment. Your own stay. `Filter comments by keyword`, `Hide voice comments` and `Hide spam comments` cover those replies now too (#858).
+* `Hide already seen videos` now counts a clip that's exactly one second long. TikTok loops it just before the one-second mark, so it never got marked as seen, and it came back every time. Clips of a second or less now count once half of them has played. The idea comes from icysymmetra's TikTok patches.
 * A strong `Share sheet blur` no longer leaves a faint row of blocks under bright text, like the For You header on a dark video. The blur over the screen copy is wider now, so small bright details fade out smoothly (#784).
 * A settings page opened from the chips at the top of another page now greys out the rows that wait on a switch, with the "Turn on ... first." line, the same as when it's opened from the settings home.
 * Feature Gate Lab follows `Settings theme` now. With Dark picked and TikTok in light mode it drew light, and the settings you went back to stayed light with an unreadable status bar until you reopened them.
@@ -18,6 +32,9 @@ Every Hushfeed release, newest first.
 * With `Collapse the bottom bar` on, the right column comes down with the bar as it slides away. It used to reach its spot above the arrow in the slide's first few frames and wait there, which looked like the buttons jumping, and on the way back it stayed put until the bar was nearly up (#784).
 * `Animated text` on comments and counts, `Promo words`, `Share sheet height` and the two `Visible actions` rows grey out with a "Turn on ... first." or "Turn off ... first." line while the switch they depend on leaves them doing nothing.
 * The ads filter's quick "same list again" check now notices when TikTok marks an item it already sent as a pseudo ad, a third-party ad slot or a Lemon8 card, so that item gets removed on the second read instead of slipping through.
+* With TikTok's `Always translate posts` on, `Keep captions available` also covers the check TikTok makes to decide whether a video has captions at all. On 0.91.0 that check still treated a video with no translation into your language as captionless, so its own captions could vanish anyway (#786).
+* In TikTok Lite the feed filter works again. Since 0.89.0 a check meant only for TikTok's landscape player broke on every Lite feed read, so the view and like ranges, `Remove feed ads`, `Hide LIVE videos` and the rest of the Lite feed rules quietly let everything through (#862).
+* In Chinese, `Block location`, `Block motion sensors` and `Block from a comment's menu` now say what they do. They had been machine-translated as a city block, a chunk and blocking the menu itself.
 
 ### Performance Improvements
 
@@ -27,13 +44,15 @@ Every Hushfeed release, newest first.
 * That fingerprint also skips the commission and paid partnership labels while `Hide creator commission posts` or `Hide paid partnerships` is off. Paid partnerships is off by default, so most feeds stop reading that label on every list.
 * The progress bar's `Full width` no longer keeps old video rows in memory after TikTok recycles them.
 * Video buttons added to the bottom bar now share one look at the video on screen, where each button used to search the window twice, four times a second (#859).
-* A feed capture's frame report now has a 120 Hz line (frames over 8.3 ms), the screen's refresh rate, and how long each Hushfeed feature's layout work took. Layout listeners are named after their feature, where all of them used to show up under one shared name (#859).
+* A feed capture's frame report now has a 120 Hz line (frames over 8.3 ms), the screen's refresh rate, and how long each Hushfeed feature's layout work took. Layout listeners are named after their feature, where all of them used to show up under one shared name. The work the video overlay settings redo before every frame (button size and colors, fades, lifted captions) gets its own `.preDraw` entry in that list too (#859).
 
 ### Build
 
+* **Tooling:** The patched-reference check now also reads instanceof, casts, `new` and class literals, and on TikTok Lite one of those needs its presence check in its own method. It used to pass any class that named the missing class somewhere, which let the #862 feed filter break through three releases. Run on a pre-fix Lite build it names `openedAid`; on current builds of both apps it finds nothing. Android's own XML pull parser now counts as part of the system, so reading TikTok's account file no longer trips it.
 * The repo's own release script is gone. Releases run from the maintainer's release command, which cut 0.91.0, and the docs that named the old script now describe the steps instead.
 * **Docs:** The README's patch table is down to what each patch does, whether it starts on or off, and where its switch is (Morphe Manager still shows the full description). Help is a third shorter, with the same headings and steps.
 * **Docs:** The README's settings pictures show the redesigned settings pages, taken again on the S22.
+* **Tooling:** The Bouncy Castle note in `settings.gradle.kts` now names CVE-2026-5598 and CVE-2026-12860 too. The 1.87 force already covered both.
 
 ## 0.91.0 (2026-12-30)
 
