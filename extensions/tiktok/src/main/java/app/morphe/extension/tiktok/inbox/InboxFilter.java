@@ -906,6 +906,23 @@ public final class InboxFilter {
         return findWithin(activity, row, STORIES_TITLE_IDS) != null || hasStoryHighlights(row.getClass());
     }
 
+    /** The stories tray while the Inbox's list has it on screen, or null. */
+    public static View storiesTray(Activity activity) {
+        View list = findOptional(activity, LIST_IDS);
+        if (!(list instanceof ViewGroup)) return null;
+        for (int i = 0; i < ((ViewGroup) list).getChildCount(); i++) {
+            View row = ((ViewGroup) list).getChildAt(i);
+            if (isStoriesTray(activity, row)) return row;
+        }
+        return null;
+    }
+
+    /** The Inbox header's add people icon, search button and activity status, null where there's none. */
+    public static View[] headerButtons(Activity activity) {
+        return new View[] {findOptional(activity, HEADER_ADD_PEOPLE_IDS), findOptional(activity, HEADER_SEARCH_IDS),
+                findOptional(activity, HEADER_ACTIVITY_STATUS_IDS)};
+    }
+
     private static boolean hasStoryHighlights(Class<?> rowClass) {
         Boolean known = STORIES_TRAY_CLASSES.get(rowClass);
         if (known != null) {

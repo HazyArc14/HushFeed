@@ -26,8 +26,8 @@ import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
 
-import com.ss.android.ugc.aweme.live.LivePlayActivity;
 import com.ss.android.ugc.aweme.main.MainActivity;
+import com.ss.android.ugc.profile.business.ur.following.ui.FollowRelationTabActivity;
 
 import org.junit.After;
 import org.junit.Before;
@@ -185,7 +185,7 @@ public class EditModeOutlinesTest {
         EditModeWindow.shown().close();
         tikTok.close();
 
-        show(LivePlayActivity.class);
+        show(FollowRelationTabActivity.class);
         FakeTikTok.add(tikTok.window, tikTok.text("A shop"), View.NO_ID, 100, 30, 160, 30);
         open();
         assertTrue(EditModeWindowTest.withText(window(), nothing).isShown());

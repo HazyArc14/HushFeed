@@ -50,6 +50,42 @@ final class EditScreens {
         }
     }
 
+    /** How a screen is split, and what the class names of its pages have in common. */
+    enum Screen {
+        /** The one with parts of its own around the video. */
+        VIDEO(null, Section.VIDEO, null, ".aweme.detail.", ".feed.landscape."),
+        STORY(null, Section.VIDEO, null),
+        PROFILE(Section.PROFILE_HEADER, Section.PROFILE_VIDEOS, null, "UserProfile", "MyProfile"),
+        INBOX(Section.INBOX_TOP, Section.INBOX_MESSAGES, null, "InboxShell", "InboxFragment", "MergedNotification"),
+        CHAT(Section.CHAT_TOP, Section.CHAT_MESSAGES, Section.CHAT_BOX, ".im.sdk.chat.ui."),
+        SEARCH(Section.SEARCH_TOP, Section.SEARCH_RESULTS, null, ".search.pages."),
+        LIVE(null, Section.LIVE_ROOM, null, ".LivePlay"),
+        OTHER(Section.OTHER_TOP, Section.OTHER_CONTENT, Section.OTHER_BOTTOM);
+
+        /** What's above the list, or null where the screen isn't split at all. */
+        @Nullable final Section top;
+        final Section content;
+        /** What's below the list, or null where that belongs to the list. */
+        @Nullable final Section bottom;
+        private final String[] pages;
+
+        Screen(@Nullable Section top, Section content, @Nullable Section bottom, String... pages) {
+            this.top = top;
+            this.content = content;
+            this.bottom = bottom;
+            this.pages = pages;
+        }
+
+        /** The screen that the first of {@code pages} known here belongs to, or null. */
+        @Nullable
+        static Screen of(List<String> pages) {
+            for (String page : pages) {
+                for (Screen screen : values()) for (String name : screen.pages) if (page.contains(name)) return screen;
+            }
+            return null;
+        }
+    }
+
     private static final class Rule {
         final TikTokPreferenceFragment.Section page;
         final String heading;

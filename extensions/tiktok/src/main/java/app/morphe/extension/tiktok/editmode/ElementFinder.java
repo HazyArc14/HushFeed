@@ -19,11 +19,14 @@ import androidx.annotation.Nullable;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.comment.CommentHeaderButtons;
 import app.morphe.extension.tiktok.comment.CommentTools;
+import app.morphe.extension.tiktok.editmode.EditScreens.Screen;
 import app.morphe.extension.tiktok.editmode.EditScreens.Section;
 import app.morphe.extension.tiktok.editmode.SettingMatch.Element;
 import app.morphe.extension.tiktok.feed.PageUnderBar;
 import app.morphe.extension.tiktok.feed.VideoOverlayHider;
 import app.morphe.extension.tiktok.feed.VideoOverlayHider.Part;
+import app.morphe.extension.tiktok.inbox.InboxFilter;
+import app.morphe.extension.tiktok.profile.ProfileTopBar;
 import app.morphe.extension.tiktok.settings.SystemBarInsets;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 
@@ -42,6 +45,8 @@ final class ElementFinder {
     private static final int DISC_DP = 64;
     /** Rows of one screen may overlap by a hairline. */
     private static final int SLOP_DP = 2;
+    /** A shorter list is a row of shortcuts. */
+    private static final int LIST_DP = 96;
 
     /** What {@link SectionBounds} places along the edges of its panes, then between them. */
     final List<SectionBounds.Part> edges = new ArrayList<>();
@@ -66,8 +71,9 @@ final class ElementFinder {
         Rect pane = comments == null ? area
                 : SectionBounds.largestFree(area, Collections.singletonList(comments), 0, least);
         if (pane != null && (comments == null || pane.width() >= least && pane.height() >= least)) {
-            if (showsVideo()) addVideo(parts, pane);
-            else addAround(window, pane, Section.OTHER_TOP, Section.OTHER_CONTENT, Section.OTHER_BOTTOM);
+            Screen screen = screen(window, pane);
+            if (screen == Screen.VIDEO) addVideo(parts, pane);
+            else addPage(parts, window, pane, screen);
         }
         if (comments != null) addComments(parts, panel, comments);
     }
@@ -79,9 +85,28 @@ final class ElementFinder {
         return parts;
     }
 
+    private Screen screen(View window, Rect pane) {
+        if (FeedVisibility.isStoryVisible(activity)) return Screen.STORY;
+        List<String> pages = Pages.inFront(window, pane);
+        pages.add(activity.getClass().getName());
+        // Comes first, since an opened video's window still says it's on the feed on its creator's profile.
+        Screen known = Screen.of(pages);
+        if (known != null) return known;
+        if (showsVideo()) return Screen.VIDEO;
+        if (isPicked(FeedVisibility.inboxTabView(activity))) return Screen.INBOX;
+        if (isPicked(FeedVisibility.profileTabView(activity))) return Screen.PROFILE;
+        return Screen.OTHER;
+    }
+
     private boolean showsVideo() {
-        return FeedVisibility.isFeedWindow(activity) && FeedVisibility.isOnFeed(activity)
-                && !FeedVisibility.onTopTabWithoutVideos(activity);
+        if (FeedVisibility.isFeedWindow(activity) && FeedVisibility.isOnFeed(activity)
+                && !FeedVisibility.onTopTabWithoutVideos(activity)) return true;
+        // The Friends tab at the bottom and playlists play theirs in the same kind of pager.
+        return FeedVisibility.playbackPage(activity) instanceof View;
+    }
+
+    private boolean isPicked(@Nullable View tab) {
+        return tab != null && tab.isSelected() && seenIn(tab, area) != null;
     }
 
     /** The sheet spans the whole window, with a plain view over the video and the comments in the rest. */
@@ -126,30 +151,8 @@ final class ElementFinder {
         put(Element.CAPTION, within(info, parts.get(Part.CAPTION)));
         put(Element.MUSIC, parts.get(Part.MUSIC));
 
-        put(Element.TABS, parts.get(Part.TABS));
-        put(Element.LIVE_BUTTON, parts.get(Part.LIVE_BUTTON));
-        put(Element.SEARCH, parts.get(Part.OPENED_TOP_BAR));
-        List<View> following = new ArrayList<>(parts.get(Part.STORIES));
-        following.addAll(parts.get(Part.STORY_COUNT));
-        put(Element.FOLLOWING_ROW, following);
-
-        put(Element.HOME_TAB, Collections.singletonList(FeedVisibility.homeTabView(activity)));
-        put(Element.INBOX_TAB, Collections.singletonList(FeedVisibility.inboxTabView(activity)));
-        List<View> bars = new ArrayList<>(parts.get(Part.COMMENT_BAR));
-        bars.addAll(parts.get(Part.MESSAGE_BAR));
-        put(Element.COMMENT_BAR, bars);
-        put(Element.SEARCH_BAR, parts.get(Part.SEARCH_BAR));
-
-        List<View> bottom = new ArrayList<>(bars);
-        bottom.addAll(parts.get(Part.BOTTOM_TABS));
-        bottom.addAll(parts.get(Part.SOUND_BAR));
-        bottom.addAll(parts.get(Part.SEARCH_BAR));
-        add(edges, Section.BOTTOM_BAR, pane, bottom);
-        List<View> top = new ArrayList<>(parts.get(Part.TABS));
-        top.addAll(parts.get(Part.LIVE_BUTTON));
-        top.addAll(parts.get(Part.OPENED_TOP_BAR));
-        top.addAll(following);
-        add(edges, Section.TOP_BAR, pane, top);
+        add(edges, Section.BOTTOM_BAR, pane, bottomBar(parts));
+        add(edges, Section.TOP_BAR, pane, topBar(parts));
         List<View> actions = new ArrayList<>();
         for (Element element : Element.values()) {
             if (element.section == Section.VIDEO_ACTIONS && views.containsKey(element)) actions.addAll(views.get(element));
@@ -158,6 +161,72 @@ final class ElementFinder {
         // The info's frame is as wide as the screen, so only what's written in it counts.
         add(rest, Section.VIDEO_INFO, pane, leaves(info, null));
         rest.add(new SectionBounds.Part(Section.VIDEO, pane, null));
+    }
+
+    private List<View> topBar(Map<Part, List<View>> parts) {
+        put(Element.TABS, parts.get(Part.TABS));
+        put(Element.LIVE_BUTTON, parts.get(Part.LIVE_BUTTON));
+        put(Element.SEARCH, parts.get(Part.OPENED_TOP_BAR));
+        List<View> following = new ArrayList<>(parts.get(Part.STORIES));
+        following.addAll(parts.get(Part.STORY_COUNT));
+        put(Element.FOLLOWING_ROW, following);
+        List<View> top = new ArrayList<>(parts.get(Part.TABS));
+        top.addAll(parts.get(Part.LIVE_BUTTON));
+        top.addAll(parts.get(Part.OPENED_TOP_BAR));
+        top.addAll(following);
+        return top;
+    }
+
+    private List<View> bottomBar(Map<Part, List<View>> parts) {
+        put(Element.HOME_TAB, Collections.singletonList(FeedVisibility.homeTabView(activity)));
+        put(Element.INBOX_TAB, Collections.singletonList(FeedVisibility.inboxTabView(activity)));
+        List<View> bars = new ArrayList<>(parts.get(Part.COMMENT_BAR));
+        bars.addAll(parts.get(Part.MESSAGE_BAR));
+        put(Element.COMMENT_BAR, bars);
+        put(Element.SEARCH_BAR, parts.get(Part.SEARCH_BAR));
+        List<View> bottom = new ArrayList<>(bars);
+        bottom.addAll(parts.get(Part.BOTTOM_TABS));
+        bottom.addAll(parts.get(Part.SOUND_BAR));
+        bottom.addAll(parts.get(Part.SEARCH_BAR));
+        return bottom;
+    }
+
+    /** A screen that isn't the feed's or an opened video's. The feed's own bars stay around some of them. */
+    private void addPage(Map<Part, List<View>> parts, View window, Rect pane, Screen screen) {
+        if (screen.top == null) {
+            panes.put(screen.content, pane);
+            rest.add(new SectionBounds.Part(screen.content, pane, null));
+            return;
+        }
+        Rect page = new Rect(pane);
+        if (inSight(parts.get(Part.BOTTOM_TABS), pane)) {
+            panes.put(Section.BOTTOM_BAR, pane);
+            // The page can go on under a see-through bar.
+            page.bottom = add(edges, Section.BOTTOM_BAR, pane, bottomBar(parts)).top;
+        }
+        if (screen == Screen.OTHER && inSight(parts.get(Part.TABS), page)) {
+            panes.put(Section.TOP_BAR, new Rect(page));
+            page.top = add(edges, Section.TOP_BAR, new Rect(page), topBar(parts)).bottom;
+        }
+        addAround(window, page, screen.top, screen.content, screen.bottom);
+        if (screen == Screen.PROFILE) {
+            View[] buttons = ProfileTopBar.buttons(window);
+            put(Element.PROFILE_VIEWS, Collections.singletonList(buttons[0]));
+            put(Element.ADD_FRIENDS, Collections.singletonList(buttons[1]));
+        } else if (screen == Screen.INBOX) {
+            View[] buttons = InboxFilter.headerButtons(activity);
+            put(Element.ADD_PEOPLE, Collections.singletonList(buttons[0]));
+            put(Element.INBOX_SEARCH, Collections.singletonList(buttons[1]));
+            put(Element.ACTIVITY_STATUS, Collections.singletonList(buttons[2]));
+            panes.put(Section.INBOX_STORIES, page);
+            View stories = InboxFilter.storiesTray(activity);
+            if (stories != null) add(edges, Section.INBOX_STORIES, page, Collections.singletonList(stories));
+        }
+    }
+
+    private static boolean inSight(List<View> views, Rect pane) {
+        for (View view : views) if (seenIn(view, pane) != null) return true;
+        return false;
     }
 
     private void addComments(Map<Part, List<View>> parts, View panel, Rect pane) {
@@ -173,9 +242,14 @@ final class ElementFinder {
     }
 
     /** Splits a pane by its largest list: what's above it, the list, and what's below. */
-    private void addAround(View root, Rect pane, Section top, Section content, Section bottom) {
-        for (Section section : new Section[] {top, content, bottom}) panes.put(section, pane);
+    private void addAround(View root, Rect pane, Section top, Section content, @Nullable Section bottom) {
+        for (Section section : new Section[] {top, content, bottom}) if (section != null) panes.put(section, pane);
         ViewGroup list = largestList(root, pane);
+        if (list == null && top == Section.PROFILE_HEADER) {
+            // One with no videos, or none in sight yet.
+            rest.add(new SectionBounds.Part(top, pane, null));
+            return;
+        }
         if (list != null) {
             Rect middle = seenIn(list, pane);
             int above = pane.top, below = pane.bottom, slop = dp(SLOP_DP);
@@ -185,11 +259,13 @@ final class ElementFinder {
                 if (at.bottom <= middle.top + slop) above = Math.max(above, at.bottom);
                 else if (at.top >= middle.bottom - slop) below = Math.min(below, at.top);
             }
-            if (below < pane.bottom) {
+            if (bottom != null && below < pane.bottom) {
                 edges.add(new SectionBounds.Part(bottom, pane, new Rect(pane.left, below, pane.right, pane.bottom)));
             }
             if (above > pane.top) {
-                edges.add(new SectionBounds.Part(top, pane, new Rect(pane.left, pane.top, pane.right, above)));
+                // Under one as tall as a profile's, edit mode's own bar would be in the middle of the screen.
+                (above - pane.top > pane.height() / 4 ? rest : edges).add(
+                        new SectionBounds.Part(top, pane, new Rect(pane.left, pane.top, pane.right, above)));
             }
         }
         rest.add(new SectionBounds.Part(content, pane, null));
@@ -212,7 +288,8 @@ final class ElementFinder {
         return places;
     }
 
-    private void add(List<SectionBounds.Part> parts, Section section, Rect pane, List<View> covered) {
+    /** @return what the section covers, which is nothing when none of {@code covered} is in sight */
+    private Rect add(List<SectionBounds.Part> parts, Section section, Rect pane, List<View> covered) {
         Rect wanted = new Rect();
         for (View view : covered) {
             Rect at = seenIn(view, pane);
@@ -227,11 +304,12 @@ final class ElementFinder {
                 if (drawn != null) wanted.union(drawn);
             }
         }
-        if (wanted.isEmpty()) return;
+        if (wanted.isEmpty()) return wanted;
         // The outline goes around what it holds, not over its edge.
         int line = dp(SectionOutlines.WIDTH_DP);
         wanted.inset(-line, -line);
         if (wanted.intersect(pane)) parts.add(new SectionBounds.Part(section, pane, wanted));
+        return wanted;
     }
 
     /** The part of {@code view} in sight within {@code pane}, or null. */
@@ -247,7 +325,7 @@ final class ElementFinder {
     }
 
     /** The views under {@code roots} that draw something of their own, without those in {@code except}. */
-    private static List<View> leaves(List<View> roots, @Nullable View except) {
+    static List<View> leaves(List<View> roots, @Nullable View except) {
         List<View> found = new ArrayList<>();
         for (View root : roots) collectLeaves(root, except, found);
         return found;
@@ -269,24 +347,27 @@ final class ElementFinder {
         return view.getClass() != View.class && !(view instanceof Space) && !(view instanceof ViewStub);
     }
 
-    /** The list that covers the most of {@code pane}. One in a page that scrolls beats the page from half its size. */
+    /**
+     * The list that covers the most of {@code pane}, the one in front if two do. A page that scrolls
+     * with pages of its own in it, as a profile does with its videos, is never the list.
+     */
     @Nullable
-    private static ViewGroup largestList(View view, Rect pane) {
+    private ViewGroup largestList(View view, Rect pane) {
         if (!(view instanceof ViewGroup) || hidden(view)) return null;
         Rect own = seenIn(view, pane);
-        if (own == null) return null;
+        if (own == null || own.height() < dp(LIST_DP)) return null;
         ViewGroup group = (ViewGroup) view, largest = null;
         long most = 0;
         for (int i = 0; i < group.getChildCount(); i++) {
             ViewGroup list = largestList(group.getChildAt(i), pane);
-            if (list == null || size(seenIn(list, pane)) <= most) continue;
+            if (list == null || size(seenIn(list, pane)) < most) continue;
             largest = list;
             most = size(seenIn(list, pane));
         }
-        return most * 2 < size(own) && PageUnderBar.isList(group) ? group : largest;
+        return most * 2 < size(own) && PageUnderBar.isList(group) && !Pages.areIn(group) ? group : largest;
     }
 
-    private static long size(Rect rect) {
+    static long size(Rect rect) {
         return (long) rect.width() * rect.height();
     }
 

@@ -8,6 +8,7 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.view.Gravity;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -22,6 +23,11 @@ import app.morphe.extension.tiktok.comment.CommentHeaderButtons;
 import app.morphe.extension.tiktok.comment.CommentTools;
 import app.morphe.extension.tiktok.feed.AuthorRegion;
 import app.morphe.extension.tiktok.feed.VideoOverlayHider;
+import app.morphe.extension.tiktok.inbox.InboxFilter;
+import app.morphe.extension.tiktok.profile.ProfileTopBar;
+
+import com.ss.android.ugc.aweme.common.widget.VerticalViewPager;
+import com.ss.android.ugc.profile.business.profile.tab.AwemeListFragmentImpl;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -31,11 +37,25 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * TikTok's feed and comments, laid out as 48.4.2 does. The ids go by the extension's own constants, so
- * a new TikTok version changes nothing here. A dp is a pixel on the screens these tests use.
+ * TikTok's screens, laid out as 48.4.2 does. The ids go by the extension's own constants, so a new
+ * TikTok version changes nothing here. A dp is a pixel on the screens these tests use.
  */
 final class FakeTikTok implements AutoCloseable {
     static final int BAR = 48;
+    /** Down to the end of a page's own bar, which starts under the status bar. */
+    static final int HEAD = 72;
+    private static final String[] TABS = {"HOME", "FRIENDS", "INBOX", "PROFILE"};
+
+    /** Like TikTok's own scrolling layouts and its lists, whose rows are their children. */
+    static final class Scrolling extends FrameLayout {
+        Scrolling(Activity activity) {
+            super(activity);
+        }
+
+        @Override public boolean canScrollVertically(int direction) {
+            return true;
+        }
+    }
 
     private final Map<String, Integer> ids = new HashMap<>();
     private final List<ResourceIdCache> caches = new ArrayList<>();
@@ -45,6 +65,9 @@ final class FakeTikTok implements AutoCloseable {
     FakeTikTok(Activity activity) {
         this.activity = activity;
         window = new FrameLayout(activity);
+        // TikTok's content is as large as its window.
+        activity.findViewById(android.R.id.content).setId(View.NO_ID);
+        window.setId(android.R.id.content);
         ((ViewGroup) activity.getWindow().getDecorView()).addView(window, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
@@ -123,7 +146,7 @@ final class FakeTikTok implements AutoCloseable {
 
     /** The main feed at {@code width} by {@code height}: a pager with the video in front and the one after it. */
     FrameLayout feed(int width, int height) {
-        FrameLayout pager = add(window, box(), View.NO_ID, 0, 0, width, height - BAR);
+        FrameLayout pager = add(window, new VerticalViewPager(activity), View.NO_ID, 0, 0, width, height - BAR);
         FrameLayout cell = null;
         for (int i = 1; i >= 0; i--) {
             cell = add(pager, box(), feedId("CELL_ROOT_ID"), 0, i * (height - BAR), width, height - BAR);
@@ -131,16 +154,82 @@ final class FakeTikTok implements AutoCloseable {
         }
         add(window, box(), feedId("TAB_STRIP_IDS"), 0, 24, width, BAR).addView(text("For You"));
         add(window, picture(), feedId("LIVE_ENTRANCE_IDS"), 8, 24, BAR, BAR);
-        FrameLayout tabs = add(window, box(), feedId("BOTTOM_TABS_IDS"), 0, height - BAR, width, BAR);
-        View home = add(tabs, text("Home"), id(FeedVisibility.class, "HOME_TAB_RESOURCE_NAMES"), 0, 0, width / 5, BAR);
-        home.setSelected(true);
-        add(tabs, text("Inbox"), id(FeedVisibility.class, "INBOX_TAB_RESOURCE_NAMES"), width * 3 / 5, 0, width / 5, BAR);
-        add(tabs, text("Profile"), id(FeedVisibility.class, "PROFILE_TAB_RESOURCE_NAMES"), width * 4 / 5, 0, width / 5, BAR);
+        tabs(width, height, "HOME");
         return cell;
     }
 
-    /** What TikTok lays over one video. */
+    /** The main window's tabs along its foot. */
+    FrameLayout tabs(int width, int height, String picked) {
+        FrameLayout tabs = add(window, box(), feedId("BOTTOM_TABS_IDS"), 0, height - BAR, width, BAR);
+        for (int i = 0; i < TABS.length; i++) {
+            add(tabs, text(TABS[i]), tabId(TABS[i]), width * i / TABS.length, 0, width / TABS.length, BAR);
+        }
+        pick(picked);
+        return tabs;
+    }
+
+    void pick(String picked) {
+        for (String tab : TABS) window.findViewById(tabId(tab)).setSelected(tab.equals(picked));
+    }
+
+    private int tabId(String tab) {
+        return id(FeedVisibility.class, tab + "_TAB_RESOURCE_NAMES");
+    }
+
+    /** Leaves {@code fragment} on its view the way AndroidX does, under some id of TikTok's. */
+    static <V extends View> V page(V view, Object fragment) {
+        view.setTag(0x7f0b0001, fragment);
+        return view;
+    }
+
+    /** A page over the whole window with a list in it, below {@code top} and above the last {@code bottom}. */
+    FrameLayout listPage(Object fragment, int width, int height, int top, int bottom) {
+        FrameLayout page = page(add(window, box(), View.NO_ID, 0, 0, width, height), fragment);
+        add(page, text("Title"), View.NO_ID, 60, 24, width - 120, top - 24);
+        FrameLayout list = add(page, new Scrolling(activity), View.NO_ID, 0, top, width, height - top - bottom);
+        for (int at = 0; at < height; at += 72) add(list, text("A row"), View.NO_ID, 0, at, width, 72);
+        if (bottom > 0) add(page, text("Write something"), View.NO_ID, 12, height - bottom, width - 24, bottom);
+        return page;
+    }
+
+    /** A profile, whose {@code header} and videos scroll together under its bar. */
+    FrameLayout profile(Object fragment, int width, int height, int header, boolean videos) {
+        FrameLayout page = page(add(window, box(), View.NO_ID, 0, 0, width, height), fragment);
+        FrameLayout column = add(page, new Scrolling(activity), View.NO_ID, 0, HEAD, width, height - HEAD);
+        add(column, picture(), View.NO_ID, width / 2 - 48, 0, 96, 96);
+        add(column, text("@someone"), View.NO_ID, 0, 100, width, 24);
+        add(column, text("A row of shortcuts"), View.NO_ID, 0, header - 90, width, 40);
+        add(column, text("Videos"), View.NO_ID, 0, header - 40, width, 40);
+        FrameLayout tab = page(add(column, box(), View.NO_ID, 0, header, width, height), new AwemeListFragmentImpl(activity));
+        if (videos) {
+            FrameLayout grid = add(tab, new Scrolling(activity), View.NO_ID, 0, 0, width, height);
+            for (int i = 0; i < 12; i++) add(grid, picture(), View.NO_ID, i % 3 * width / 3, i / 3 * 160, width / 3, 160);
+        } else {
+            add(tab, text("No videos yet"), View.NO_ID, 0, 20, width, 24);
+        }
+        FrameLayout bar = add(page, box(), id(ProfileTopBar.class, "END_ROW_IDS"), width - 144, 24, 144, BAR);
+        FrameLayout views = add(bar, box(), View.NO_ID, 0, 0, BAR, BAR);
+        add(views, picture(), id(ProfileTopBar.class, "VIEWS_CAPSULE_IDS"), 8, 8, 32, 32);
+        add(bar, picture(), View.NO_ID, 48, 0, BAR, BAR);
+        add(bar, picture(), View.NO_ID, 96, 0, BAR, BAR);
+        return page;
+    }
+
+    FrameLayout inbox(Object fragment, int width, int height) {
+        FrameLayout page = page(add(window, box(), View.NO_ID, 0, 0, width, height), fragment);
+        add(page, picture(), id(InboxFilter.class, "HEADER_ADD_PEOPLE_IDS"), 4, 24, BAR, BAR);
+        add(page, text("Inbox"), View.NO_ID, width / 3, 24, width / 3, BAR);
+        add(page, picture(), id(InboxFilter.class, "HEADER_SEARCH_IDS"), width - 52, 24, BAR, BAR);
+        FrameLayout list = add(page, new Scrolling(activity), id(InboxFilter.class, "LIST_IDS"), 0, HEAD, width, height - HEAD);
+        FrameLayout stories = add(list, box(), View.NO_ID, 0, 0, width, 110);
+        add(stories, text("Create"), id(InboxFilter.class, "STORIES_TITLE_IDS"), 12, 80, 72, 20);
+        for (int at = 110; at < height; at += 72) add(list, text("A chat"), View.NO_ID, 0, at, width, 72);
+        return page;
+    }
+
+    /** A video and what TikTok lays over it. */
     void fill(FrameLayout cell, int width, int height) {
+        add(cell, new TextureView(activity), View.NO_ID, 0, 0, width, height);
         int left = width - 70, top = height - 400;
         FrameLayout avatar = add(cell, box(), feedId("AVATAR_BUTTON_IDS"), left, top, 64, 60);
         add(avatar, picture(), View.NO_ID, 8, 0, 48, 48);

@@ -17,6 +17,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.Build;
 import android.preference.Preference;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -37,6 +38,7 @@ import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
 import app.morphe.extension.tiktok.settings.preference.RestartPendingPreference;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 
+import com.ss.android.ugc.aweme.inbox.v2.InboxFragmentV2;
 import com.ss.android.ugc.aweme.main.MainActivity;
 
 import org.junit.After;
@@ -85,6 +87,10 @@ public class SectionSheetTest {
     private void open(Section section) {
         View screen = tikTok.activity.getWindow().getDecorView();
         cell = tikTok.feed(screen.getWidth(), screen.getHeight());
+        openOver(section);
+    }
+
+    private void openOver(Section section) {
         EditModeTestScreen.idle(50);
         assertTrue(EditModeTestScreen.open(tikTok.activity));
         EditModeTestScreen.idle(300);
@@ -484,6 +490,17 @@ public class SectionSheetTest {
         assertTrue("nothing to show a picture of", tile("Everything").isSelected());
     }
 
+    @Test public void theButtonsOfAnotherScreenHaveTheirSettingsToo() {
+        tikTok.inbox(new InboxFragmentV2(tikTok.activity), 360, 780);
+        tikTok.tabs(360, 780, "INBOX");
+        openOver(Section.INBOX_TOP);
+        assertEquals(List.of("Add people", "Search", "Activity status", "Everything in this section"), tiles());
+        assertEquals(List.of("Hide the add people icon"), titles());
+        pick("Search");
+        assertEquals(List.of("Hide the Inbox search button"), titles());
+        assertEquals(1, marks().picked.size());
+    }
+
     @Test public void aPhoneKeepsTheTopOfItsScreen() {
         open(Section.VIDEO_ACTIONS);
         Rect sheet = at(sheet());
@@ -502,5 +519,42 @@ public class SectionSheetTest {
         outline(Section.VIDEO).performClick();
         EditModeTestScreen.idle(300);
         assertEquals("the video is everywhere", 900, at(sheet()).right);
+    }
+
+    @Test @Config(sdk = 35, qualifiers = "w900dp-h700dp-mdpi") public void besideTheCommentsTheSheetLiesOverTheOtherSide() {
+        for (boolean right : new boolean[] {true, false}) {
+            cell = tikTok.feed(500, 700);
+            for (int i = 0; i < tikTok.window.getChildCount(); i++) {
+                tikTok.window.getChildAt(i).setTranslationX(right ? 0 : 400);
+            }
+            tikTok.comments(right ? 500 : 0, 0, 400, 700, 12);
+            openOver(Section.VIDEO_ACTIONS);
+            assertEquals("editing the video", right ? 500 : 0, at(sheet()).left);
+            assertTrue(tile("Like").getContentDescription().toString(), marks().picked.get(0).left >= (right ? 0 : 400));
+            button("Close").performClick();
+            EditModeTestScreen.idle(300);
+            outline(Section.COMMENT_LIST).performClick();
+            EditModeTestScreen.idle(300);
+            assertEquals("editing the comments", right ? 0 : 500, at(sheet()).left);
+            assertTrue(tiles().toString(), tiles().contains("Profile picture"));
+            EditMode.close();
+            EditModeTestScreen.idle(300);
+            tikTok.window.removeAllViews();
+        }
+    }
+
+    @Test @Config(sdk = 35) public void unfoldingMovesTheSheetToTheSideAndFoldingBack() {
+        open(Section.VIDEO_ACTIONS);
+        View window = new View(tikTok.activity);
+        window.layout(0, 0, 900, 700);
+        sheet().fit(window, new Rect(780, 300, 900, 600));
+        FrameLayout.LayoutParams place = (FrameLayout.LayoutParams) sheet().getLayoutParams();
+        assertEquals(400, place.width);
+        assertEquals(Gravity.LEFT, place.gravity);
+        window.layout(0, 0, 360, 780);
+        sheet().fit(window, new Rect(240, 300, 360, 600));
+        place = (FrameLayout.LayoutParams) sheet().getLayoutParams();
+        assertEquals(ViewGroup.LayoutParams.MATCH_PARENT, place.width);
+        assertEquals(Gravity.BOTTOM, place.gravity);
     }
 }

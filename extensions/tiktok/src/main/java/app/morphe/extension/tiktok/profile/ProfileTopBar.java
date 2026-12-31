@@ -80,6 +80,19 @@ public final class ProfileTopBar {
         }
     }
 
+    /** Your own profile's views button and Add friends under {@code root}, null where there's none. */
+    public static View[] buttons(View root) {
+        int rowId = identifier(root, END_ROW_IDS);
+        int capsuleId = identifier(root, VIEWS_CAPSULE_IDS);
+        List<ViewGroup> rows = new ArrayList<>();
+        if (rowId != 0 && capsuleId != 0) collect(root, rowId, rows);
+        for (ViewGroup row : rows) {
+            View entrance = row.isShown() ? entrance(row, capsuleId) : null;
+            if (entrance != null) return new View[] {entrance, addFriends(row, entrance)};
+        }
+        return new View[] {null, null};
+    }
+
     /**
      * The row's profile views entrance: its one child holding the capsule, never its last child,
      * which is the menu. Null for a row with none (another profile, any other page's bar) or with

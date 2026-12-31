@@ -51,7 +51,14 @@ final class SettingMatch {
         COMMENT_NAME(EditScreens.Section.COMMENT_LIST, "names", "handles", "commenter", "commenters", "username"),
         COMMENT_LIKE(EditScreens.Section.COMMENT_LIST, "heart", "like", "likes", "liking", "counts"),
         COMMENT_DISLIKE(EditScreens.Section.COMMENT_LIST, "thumbs down"),
-        COMMENT_REPLIES(EditScreens.Section.COMMENT_LIST, "replies", "reply");
+        COMMENT_REPLIES(EditScreens.Section.COMMENT_LIST, "replies", "reply"),
+
+        PROFILE_VIEWS(EditScreens.Section.PROFILE_HEADER, "profile views"),
+        ADD_FRIENDS(EditScreens.Section.PROFILE_HEADER, "add friends"),
+
+        ADD_PEOPLE(EditScreens.Section.INBOX_TOP, "add people"),
+        INBOX_SEARCH(EditScreens.Section.INBOX_TOP, "search"),
+        ACTIVITY_STATUS(EditScreens.Section.INBOX_TOP, "activity status");
 
         final EditScreens.Section section;
         private final String[] words;
@@ -116,6 +123,10 @@ final class SettingMatch {
             case COMMENT_AVATAR: return L10n.t(context, "Profile picture");
             case COMMENT_DISLIKE: return L10n.t(context, "Thumbs down");
             case COMMENT_REPLIES: return L10n.t(context, "Replies");
+            case PROFILE_VIEWS: return L10n.t(context, "Profile views");
+            case ADD_FRIENDS: return L10n.t(context, "Add friends");
+            case ADD_PEOPLE: return L10n.t(context, "Add people");
+            case ACTIVITY_STATUS: return L10n.t(context, "Activity status");
             default: return L10n.t(context, "Search");
         }
     }

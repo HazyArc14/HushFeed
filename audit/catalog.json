@@ -4921,6 +4921,7 @@
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/ElementMarks.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/ElementPictures.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/ElementTile.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/Pages.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/SectionBounds.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/SectionOutlines.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/SectionSheet.java",

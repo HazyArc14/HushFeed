@@ -22,8 +22,8 @@ import app.morphe.extension.tiktok.editmode.EditScreens.Section;
 import app.morphe.extension.tiktok.editmode.SettingMatch.Element;
 
 import com.ss.android.ugc.aweme.detail.ui.DetailActivity;
-import com.ss.android.ugc.aweme.live.LivePlayActivity;
 import com.ss.android.ugc.aweme.main.MainActivity;
+import com.ss.android.ugc.profile.business.ur.following.ui.FollowRelationTabActivity;
 
 import org.junit.After;
 import org.junit.Rule;
@@ -206,7 +206,7 @@ public class ElementFinderTest {
     }
 
     @Test public void aScreenNobodyPlannedForIsSplitByItsLargestList() {
-        ElementFinder found = read(LivePlayActivity.class, tikTok -> {
+        ElementFinder found = read(FollowRelationTabActivity.class, tikTok -> {
             FakeTikTok.add(tikTok.window, tikTok.text("Title"), View.NO_ID, 100, 30, 160, 30);
             ScrollView page = FakeTikTok.add(tikTok.window, new ScrollView(tikTok.activity), View.NO_ID, 0, 80, 360, 640);
             FrameLayout inside = tikTok.box();
@@ -223,7 +223,7 @@ public class ElementFinderTest {
     }
 
     @Test public void aScreenWithNoListIsAllContent() {
-        ElementFinder found = read(LivePlayActivity.class, tikTok ->
+        ElementFinder found = read(FollowRelationTabActivity.class, tikTok ->
                 FakeTikTok.add(tikTok.window, tikTok.text("Title"), View.NO_ID, 100, 30, 160, 30));
         assertEquals(EnumSet.of(Section.OTHER_CONTENT), sections(found));
         assertEquals(found.area, pane(found, Section.OTHER_CONTENT));

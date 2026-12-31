@@ -8,6 +8,7 @@ import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFr
 
 import static org.junit.Assert.*;
 
+import app.morphe.extension.tiktok.editmode.EditScreens.Screen;
 import app.morphe.extension.tiktok.editmode.EditScreens.Section;
 import app.morphe.extension.tiktok.editmode.SettingMatch.Element;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows.Row;
@@ -15,6 +16,7 @@ import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
 
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -68,6 +70,11 @@ public class EditScreensTest {
         assertPlaced(Section.INBOX_MESSAGES, row(INBOX, "Streak", "Who to message"));
         assertPlaced(Section.CHAT_BOX, row(INBOX, "In a chat", "Hide the camera button"));
         assertPlaced(Section.PROFILE_HEADER, row(BEHAVIOR, "Profile", "Profile text size"));
+        assertPlaced(Section.PROFILE_HEADER, row(BEHAVIOR, "Profile", "Hide profile views"), Element.PROFILE_VIEWS);
+        assertPlaced(Section.PROFILE_HEADER, row(BEHAVIOR, "Profile", "Hide Add friends"), Element.ADD_FRIENDS);
+        assertPlaced(Section.INBOX_TOP, row(INBOX, "Rows", "Hide the add people icon"), Element.ADD_PEOPLE);
+        assertPlaced(Section.INBOX_TOP, row(INBOX, "Rows", "Hide the Inbox search button"), Element.INBOX_SEARCH);
+        assertPlaced(Section.INBOX_TOP, row(INBOX, "Rows", "Hide activity status"), Element.ACTIVITY_STATUS);
         assertPlaced(Section.SEARCH_RESULTS, row(BEHAVIOR, "Search", "Hide search rewards"));
         assertPlaced(Section.LIVE_ROOM, row(PLAYBACK, "Staying on a video", "Hide LIVE chat"));
     }
@@ -100,6 +107,37 @@ public class EditScreensTest {
         assertPlaced(Section.LIVE_ROOM, ping);
         Row like = new Row(INTERFACE, "Right column", "Like", "made_up", "Right column buttons", "made_up_like", false);
         assertPlaced(Section.VIDEO_ACTIONS, like, Element.LIKE);
+    }
+
+    @Test public void aScreenIsKnownByTheFirstPageWithAName() {
+        assertScreen(Screen.PROFILE, "com.ss.android.ugc.profile.business.profile.tab.AwemeListFragmentImpl",
+                "com.ss.android.ugc.profile.business.ur.ui.UserProfileSafeFragment",
+                "com.ss.android.ugc.aweme.detail.ui.DetailActivity");
+        assertScreen(Screen.PROFILE, "com.ss.android.ugc.profile.platform.framework.aweme.profile.ui.UserProfileHostActivity");
+        assertScreen(Screen.VIDEO, "com.ss.android.ugc.aweme.detail.ui.saf.DetailSafRootFragment",
+                "com.ss.android.ugc.aweme.main.MainActivity");
+        assertScreen(Screen.VIDEO, "com.ss.android.ugc.aweme.feed.landscape.Landscape270FeedActivity");
+        assertScreen(Screen.INBOX, "com.ss.android.ugc.aweme.inbox.InboxShellFragment");
+        assertScreen(Screen.INBOX, "com.ss.android.ugc.aweme.notification.v2.saf.MergedNotificationSafFragment");
+        assertScreen(Screen.CHAT, "com.ss.android.ugc.aweme.im.sdk.chat.ui.singleactivity.ChatShellActivity");
+        assertScreen(Screen.SEARCH, "com.ss.android.ugc.aweme.search.pages.core.ui.activity.SearchResultActivity");
+        assertScreen(Screen.LIVE, "com.bytedance.android.livesdk.chatroom.ui.LivePlayFragment",
+                "com.ss.android.ugc.aweme.live.LivePlayRootFragment");
+    }
+
+    @Test public void aPageWithALikeNameIsAnotherScreen() {
+        for (String page : new String[] {"com.ss.android.ugc.aweme.main.MainActivity",
+                "com.ss.android.ugc.aweme.feed.ui.FeedRecommendFragment",
+                "com.ss.android.ugc.aweme.tako.ui.TakoChatRootFragment",
+                "com.ss.android.ugc.profile.business.ur.following.ui.FollowRelationTabActivity",
+                "com.ss.android.ugc.profile.business.profile.edit.ProfileEditSocialLinkFragment",
+                "com.ss.android.ugc.aweme.ecommercelive.audience.common.playback.ECLivePlaybackActivity"}) {
+            assertScreen(null, page);
+        }
+    }
+
+    private static void assertScreen(Screen screen, String... pages) {
+        assertEquals(pages[0], screen, Screen.of(Arrays.asList(pages)));
     }
 
     @Test public void onlyWholeWordsCount() {
