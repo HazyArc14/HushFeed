@@ -196,13 +196,15 @@ public class TikTokActivityHook {
         return handleBackPressed((Activity) activity);
     }
 
-    public static boolean handleBackPressed(Activity activity) {
+    /** Whether {@code activity} shows Hushfeed's pages rather than one of TikTok's own. */
+    public static boolean isSettingsScreen(Activity activity) {
         Intent intent = activity.getIntent();
-        if (intent == null
-                || (!SETTINGS_ACTION.equals(intent.getAction())
-                && !intent.getBooleanExtra(SETTINGS_EXTRA, false))) {
-            return false;
-        }
+        return intent != null && (SETTINGS_ACTION.equals(intent.getAction())
+                || intent.getBooleanExtra(SETTINGS_EXTRA, false));
+    }
+
+    public static boolean handleBackPressed(Activity activity) {
+        if (!isSettingsScreen(activity)) return false;
 
         if (activity.getFragmentManager().getBackStackEntryCount() > 0) {
             activity.getFragmentManager().popBackStack();

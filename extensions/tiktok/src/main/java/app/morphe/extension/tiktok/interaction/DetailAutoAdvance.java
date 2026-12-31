@@ -16,6 +16,7 @@ import app.morphe.extension.tiktok.blockauthor.CurrentVideoAuthor;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.blockauthor.VideoAuthor;
+import app.morphe.extension.tiktok.editmode.EditMode;
 import app.morphe.extension.tiktok.misc.BackgroundPlay;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
@@ -268,7 +269,7 @@ public final class DetailAutoAdvance {
         if (!FeedVisibility.isDetailPager(activity) || activity.isFinishing() || activity.isDestroyed()) return;
         // A search page can build TikTok's own component, and that one moves on by itself.
         if (AutoAdvance.componentIn(activity)) return;
-        if (SessionBudget.isLocked() || FeedLock.linkVideoAlone()) return;
+        if (SessionBudget.isLocked() || FeedLock.linkVideoAlone() || EditMode.isOpen()) return;
         if (openedFromSearch(activity) && !Settings.AUTO_ADVANCE_SEARCH.get()) return;
         // A sheet or a dialog takes the focus, and so does leaving the app.
         if (!activity.hasWindowFocus()) return;

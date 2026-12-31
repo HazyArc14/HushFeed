@@ -31,6 +31,7 @@ import app.morphe.extension.tiktok.settings.preference.DefaultProfilePhotoPrefer
 import app.morphe.extension.tiktok.settings.preference.MyProfilePhotoPreference;
 import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
 import app.morphe.extension.tiktok.settings.preference.OwnVideoStatsPreference;
+import app.morphe.extension.tiktok.settings.preference.OpenEditModePreference;
 import app.morphe.extension.tiktok.settings.preference.ImportedFontPreference;
 import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
 import app.morphe.extension.tiktok.settings.preference.ProfileShortcutChecklistPreference;
@@ -224,6 +225,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
             addPreference(new TogglePreference(context, "Edit mode",
                     "Press with two fingers for a second on any screen to change what's on it.",
                     Settings.EDIT_MODE));
+            addPreference(new OpenEditModePreference(context));
         }
         if (SettingsStatus.amoledDarkModeEnabled || SettingsStatus.accentPickEnabled
                 || SettingsStatus.lynxTextPickEnabled || SettingsStatus.reactionPickEnabled

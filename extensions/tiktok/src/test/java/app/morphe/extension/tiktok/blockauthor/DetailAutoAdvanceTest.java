@@ -8,6 +8,7 @@ import android.view.View;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.PausedProcess;
 import app.morphe.extension.tiktok.SettingsContextRule;
+import app.morphe.extension.tiktok.editmode.EditModeTestScreen;
 import app.morphe.extension.tiktok.interaction.AutoAdvance;
 import app.morphe.extension.tiktok.interaction.DetailAutoAdvance;
 import app.morphe.extension.tiktok.settings.Settings;
@@ -71,6 +72,19 @@ public class DetailAutoAdvanceTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         Utils.setActivity(null);
         owner.close();
+    }
+
+    @Test public void editModeKeepsTheVideoWhereItIs() {
+        int edited = pager.getCurrentItem();
+        try {
+            assertTrue(EditModeTestScreen.open(owner.get()));
+            ended("clip");
+            assertEquals(edited, pager.getCurrentItem());
+        } finally {
+            EditModeTestScreen.reset();
+        }
+        ended("clip");
+        assertEquals(edited + 1, pager.getCurrentItem());
     }
 
     @Test public void theEndOfAVideoMovesThePagerOnByOne() {

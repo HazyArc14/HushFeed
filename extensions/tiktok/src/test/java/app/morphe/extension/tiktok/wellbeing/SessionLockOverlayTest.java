@@ -14,6 +14,8 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.tiktok.editmode.EditMode;
+import app.morphe.extension.tiktok.editmode.EditModeTestScreen;
 import app.morphe.extension.tiktok.settings.Settings;
 
 import java.lang.reflect.Method;
@@ -499,6 +501,24 @@ public class SessionLockOverlayTest {
         SessionBudget.claimNotice();
         SessionBudget.noteVideo(awemeId);
         assertTrue("the hold did not come back", SessionBudget.claimNotice());
+    }
+
+    @Test public void theHoldClosesEditModeAndKeepsItClosed() throws Exception {
+        try (var owner = Robolectric.buildActivity(HostActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setActivity(activity);
+            assertTrue(EditModeTestScreen.open(activity));
+            Settings.SESSION_BUDGET_VIDEOS.save(1);
+            Settings.SESSION_BUDGET_LOCK_MINUTES.save(5);
+            SessionBudget.noteVideo("a");
+            assertTrue(SessionBudget.claimNotice());
+            SessionLockOverlay.sync();
+            assertTrue(SessionLockOverlay.isShowing());
+            assertFalse("edit mode stayed over the hold", EditMode.isOpen());
+            assertFalse("edit mode opened over the hold", EditModeTestScreen.open(activity));
+        } finally {
+            EditModeTestScreen.reset();
+        }
     }
 
     @Test public void theHoldIsAnnouncedAndTakesTheFeedOutOfTheReadingOrder() throws Exception {

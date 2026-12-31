@@ -15,6 +15,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.tiktok.editmode.EditModeTestScreen;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 
@@ -202,6 +203,22 @@ public class IdleLeaveTest {
         idleFor(Duration.ofMinutes(9));
         assertEquals("closing the sheet starts the wait over", List.of(), left);
         idleFor(Duration.ofMinutes(1).plusSeconds(1));
+        assertEquals(List.of(activity), left);
+    }
+
+    /** Edit mode reads touches in a window of its own, so this one hears none of them. */
+    @Test public void editModeHoldsTheWait() {
+        Settings.IDLE_LEAVE_MINUTES.save(10);
+        HostActivity activity = front();
+        idleFor(Duration.ofMinutes(5));
+        try {
+            assertTrue(EditModeTestScreen.open(activity));
+            idleFor(Duration.ofMinutes(45));
+            assertEquals("someone editing was sent away", List.of(), left);
+        } finally {
+            EditModeTestScreen.reset();
+        }
+        idleFor(Duration.ofMinutes(10).plusSeconds(1));
         assertEquals(List.of(activity), left);
     }
 

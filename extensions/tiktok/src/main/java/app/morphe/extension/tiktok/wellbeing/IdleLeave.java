@@ -17,6 +17,7 @@ import android.view.Window;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.tiktok.editmode.EditMode;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
@@ -161,7 +162,7 @@ public final class IdleLeave {
         long wait = waitMs();
         Activity activity = front.get();
         if (wait <= 0 || activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (!activity.hasWindowFocus()) {
+        if (!activity.hasWindowFocus() || EditMode.isOpen()) {
             // A panel with a window of its own is in front, and its touches can't be seen.
             touchedAt = SystemClock.uptimeMillis();
             schedule();

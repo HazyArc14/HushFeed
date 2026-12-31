@@ -3,6 +3,7 @@ package app.morphe.extension.tiktok.cleardisplay;
 import static org.junit.Assert.*;
 import android.os.Looper;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.tiktok.editmode.EditModeTestScreen;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.preference.categories.InterfacePreferenceCategory;
@@ -79,6 +80,35 @@ public class AutomaticClearDisplayTest {
             assertEquals("the remembered choice didn't come back after the hold", List.of(true), events);
         } finally {
             unlockTheDay();
+        }
+    }
+
+    /** Edit mode outlines the controls, so it brings them back and nothing hides them under it. */
+    @Test public void editModeBringsTheControlsBackAndNothingClearsUnderIt() {
+        try (var owner = Robolectric.buildActivity(android.app.Activity.class).setup()) {
+            List<Boolean> events = new ArrayList<>();
+            RememberClearDisplayPatch.firstFrame("before", () -> true, events::add);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1000));
+            assertTrue("the fixture never cleared", RememberClearDisplayPatch.isClearDisplayNow());
+
+            assertTrue(EditModeTestScreen.open(owner.get()));
+            assertFalse("the controls stayed hidden", RememberClearDisplayPatch.isClearDisplayNow());
+            events.clear();
+            RememberClearDisplayPatch.firstFrame("next", () -> true, events::add);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(2000));
+            assertEquals("the automatic path cleared under edit mode", List.of(false), events);
+
+            Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+            Settings.CLEAR_DISPLAY.save(true);
+            events.clear();
+            RememberClearDisplayPatch.firstFrame("remembered", () -> true, events::add);
+            assertEquals("a remembered clear display cleared under edit mode", List.of(), events);
+            EditModeTestScreen.reset();
+            RememberClearDisplayPatch.firstFrame("after", () -> true, events::add);
+            assertEquals("the remembered choice didn't come back", List.of(true), events);
+        } finally {
+            EditModeTestScreen.reset();
+            Settings.CLEAR_DISPLAY.resetToDefault();
         }
     }
 

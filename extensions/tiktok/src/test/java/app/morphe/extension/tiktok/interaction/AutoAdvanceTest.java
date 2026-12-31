@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 import android.view.View;
 import android.widget.ListView;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.tiktok.editmode.EditModeTestScreen;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.wellbeing.FeedLock;
 import app.morphe.extension.tiktok.wellbeing.SessionBudget;
@@ -227,6 +228,23 @@ public class AutoAdvanceTest {
         control.update(state::get, start, stop);
         assertEquals("it never started again once the hold ended", 2, starts.get());
         assertTrue(control.owned);
+    }
+
+    /** The video being edited stays put, and a video that ends under edit mode isn't counted. */
+    @Test @Config(shadows = StoppedComponent.class)
+    public void editModeStopsAutoAdvanceUntilItCloses() {
+        FeedView feed = new FeedView();
+        var control = new AutoAdvance.Control(feed.indicator);
+        control.owned = true;
+        try (var owner = Robolectric.buildActivity(android.app.Activity.class).setup()) {
+            assertTrue(EditModeTestScreen.open(owner.get()));
+            assertEquals("it moved on under edit mode", 0, completionsAgainst(control));
+            assertEquals(0, control.completedCount);
+            assertFalse(control.owned);
+        } finally {
+            EditModeTestScreen.reset();
+        }
+        assertEquals("it never started again", 1, completionsAgainst(control));
     }
 
     @Test public void aVideoFinishingBehindTheHoldIsNotCountedAgainstTheSessionLimit() throws Exception {

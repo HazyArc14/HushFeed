@@ -15,6 +15,7 @@ import android.view.ViewTreeObserver;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
+import app.morphe.extension.tiktok.editmode.EditMode;
 import app.morphe.extension.tiktok.feed.ClearDisplayFadeOut;
 import app.morphe.extension.tiktok.feed.VideoOverlayHider;
 import app.morphe.extension.tiktok.settings.Settings;
@@ -324,7 +325,8 @@ public final class RememberClearDisplayPatch {
             boolean turnedDown = false;
             // Not under the daily hold, whose panel needs TikTok's tabs back (leaveForHold).
             // Nor under the feed lock, which covers the feed the same way and needs the tabs too.
-            if (remembersClearDisplay() && !SessionBudget.isLocked() && !FeedLock.covers()) {
+            if (remembersClearDisplay() && !SessionBudget.isLocked() && !FeedLock.covers()
+                    && !EditMode.isOpen()) {
                 long asked = generation;
                 remembered = emit(event, true);
                 // At a cold start the first frame beats TikTok's clear-mode panel, and the first
@@ -428,7 +430,7 @@ public final class RememberClearDisplayPatch {
     /** Whether the automatic clear of video {@code id} should go out now. */
     private static boolean automaticClearWanted(String id, Condition stillCurrent) {
         return Settings.AUTOMATIC_CLEAR_DISPLAY.get() && id.equals(currentId) && stillCurrent.holds()
-                && !SessionBudget.isLocked() && !FeedLock.covers();
+                && !SessionBudget.isLocked() && !FeedLock.covers() && !EditMode.isOpen();
     }
 
     private static boolean landAutomaticClear(long attempt, ClearEvent event) {

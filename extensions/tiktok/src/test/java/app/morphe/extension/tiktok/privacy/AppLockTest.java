@@ -27,6 +27,8 @@ import android.widget.TextView;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.PausedProcess;
+import app.morphe.extension.tiktok.editmode.EditMode;
+import app.morphe.extension.tiktok.editmode.EditModeTestScreen;
 import app.morphe.extension.tiktok.navigation.BottomTabLabels;
 import app.morphe.extension.tiktok.navigation.StartPage;
 import app.morphe.extension.tiktok.settings.L10n;
@@ -307,6 +309,21 @@ public class AppLockTest {
             screen.resume();
             idleFor(AppLock.ASK_DELAY_MS + 50);
             assertEquals(List.of(activity), asked);
+        }
+    }
+
+    @Test public void theLockClosesEditModeAndKeepsItClosed() {
+        Settings.APP_LOCK_TIMEOUT.save("0");
+        try (ActivityController<Screen> screen = Robolectric.buildActivity(Screen.class).setup()) {
+            Activity activity = screen.get();
+            assertFalse("edit mode opened over the lock", EditModeTestScreen.open(activity));
+            AppLock.succeeded();
+            assertTrue(EditModeTestScreen.open(activity));
+            screen.pause().stop().restart().start().resume();
+            assertNotNull(coverOf(activity));
+            assertFalse("edit mode came back over the lock", EditMode.isOpen());
+        } finally {
+            EditModeTestScreen.reset();
         }
     }
 

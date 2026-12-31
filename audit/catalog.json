@@ -4910,7 +4910,10 @@
   "kind": "runtime",
   "source": [
    "patches/src/main/kotlin/app/morphe/patches/tiktok/misc/editmode/EditModePatch.kt",
-   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditMode.java"
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditMode.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditModeGesture.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/EditModeWindow.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/settings/preference/OpenEditModePreference.java"
   ],
   "settings": [
    {

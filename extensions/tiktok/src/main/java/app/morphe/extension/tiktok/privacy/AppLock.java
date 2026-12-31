@@ -49,6 +49,7 @@ import java.util.concurrent.Executor;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.tiktok.editmode.EditMode;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
@@ -321,6 +322,7 @@ public final class AppLock {
         locked = true;
         declined = false;
         systemCancels = 0;
+        EditMode.close();
         watchWindows();
         // The cover hides the feed but not its sound, and TikTok plays on under a prompt.
         SessionPlaybackHold.pauseForLock();

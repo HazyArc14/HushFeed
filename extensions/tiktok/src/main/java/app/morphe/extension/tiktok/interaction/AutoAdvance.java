@@ -16,6 +16,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.blockauthor.BlockAuthorOverlay;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
+import app.morphe.extension.tiktok.editmode.EditMode;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.wellbeing.FeedLock;
@@ -256,7 +257,7 @@ public final class AutoAdvance {
         // still spent a place in this session's limit, and could put its "stopped after N
         // videos" toast on top of the hold. A shared video playing alone stands it down the
         // same way, before its end moves the feed on.
-        if (SessionBudget.isLocked() || FeedLock.linkVideoAlone()) {
+        if (SessionBudget.isLocked() || FeedLock.linkVideoAlone() || EditMode.isOpen()) {
             update(component);
             return;
         }
@@ -380,7 +381,7 @@ public final class AutoAdvance {
             // and each one used to spend a place in this session's own limit as well. Ownership
             // is released rather than only stopped, so the next call after the hold ends starts
             // it again from the video that is actually on screen.
-            if (SessionBudget.isLocked()) {
+            if (SessionBudget.isLocked() || EditMode.isOpen()) {
                 if (owned) { stop.run(); owned = false; }
                 return;
             }

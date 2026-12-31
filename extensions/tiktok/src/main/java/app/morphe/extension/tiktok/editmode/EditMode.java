@@ -7,28 +7,43 @@ package app.morphe.extension.tiktok.editmode;
 import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.HushfeedPause;
+import app.morphe.extension.tiktok.cleardisplay.RememberClearDisplayPatch;
+import app.morphe.extension.tiktok.privacy.AppLock;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
+import app.morphe.extension.tiktok.settings.TikTokActivityHook;
+import app.morphe.extension.tiktok.wellbeing.SessionLockOverlay;
 
 import java.lang.ref.WeakReference;
 
 /**
- * Edit mode: changing Hushfeed's settings on the TikTok screen they belong to. It opens over the
- * screen in front, from a two-finger hold on it.
+ * Edit mode: changing Hushfeed's settings on the TikTok screen they belong to. Two fingers held
+ * on the screen open it ({@link EditModeGesture}), and so does its row in the settings.
  */
 public final class EditMode {
+    /** Room for Android to rebuild the screen behind the settings. */
+    private static final long BEHIND_SETTINGS_MS = 5_000L;
+
     private static WeakReference<Application> followed = new WeakReference<>(null);
-    private static WeakReference<Activity> front = new WeakReference<>(null);
+    /** The next TikTok screen in front before this opens in edit mode. Uptime clock. */
+    private static long openBefore;
 
     private EditMode() {
     }
 
-    /** Whether the patch is in, its switch is on and Hushfeed isn't paused. */
     static boolean enabled() {
         return SettingsStatus.editModeEnabled && Settings.EDIT_MODE.get() && !HushfeedPause.isPaused();
+    }
+
+    /** While this holds, auto-advance, automatic Clear display and the idle wait stand still. */
+    public static boolean isOpen() {
+        return EditModeWindow.shown() != null;
     }
 
     /** Called on each start of the main activity, with the extension's context set. */
@@ -38,10 +53,8 @@ public final class EditMode {
             if (application == null || followed.get() == application) return;
             followed = new WeakReference<>(application);
             application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-                @Override public void onActivityResumed(Activity resumed) { front = new WeakReference<>(resumed); }
-                @Override public void onActivityPaused(Activity paused) {
-                    if (front.get() == paused) front = new WeakReference<>(null);
-                }
+                @Override public void onActivityResumed(Activity resumed) { resumed(resumed); }
+                @Override public void onActivityPaused(Activity paused) { }
                 @Override public void onActivityCreated(Activity created, Bundle state) { }
                 @Override public void onActivityStarted(Activity started) { }
                 @Override public void onActivityStopped(Activity stopped) { }
@@ -51,5 +64,63 @@ public final class EditMode {
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not follow TikTok's screens for edit mode", ex);
         }
+    }
+
+    static void resumed(Activity activity) {
+        try {
+            if (isHushfeeds(activity)) return;
+            EditModeWindow window = EditModeWindow.shown();
+            // Another TikTok screen came up over the one being edited, from a link say.
+            if (window != null && window.getActivity() != activity) close();
+            if (!enabled()) return;
+            EditModeGesture.sync(activity);
+            if (SystemClock.uptimeMillis() >= openBefore) return;
+            openBefore = 0;
+            activity.getWindow().getDecorView().post(() -> open(activity));
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Could not watch a screen for edit mode", ex);
+        }
+    }
+
+    /** Closes the settings and opens edit mode on the TikTok screen behind them. */
+    public static void openBehind(Activity settings) {
+        openBefore = SystemClock.uptimeMillis() + BEHIND_SETTINGS_MS;
+        settings.finish();
+    }
+
+    /** Opens edit mode over {@code activity}, unless something has to stay in front of it. */
+    static boolean open(Activity activity) {
+        try {
+            if (!enabled() || isOpen() || activity.isFinishing() || activity.isDestroyed()) return false;
+            View decor = activity.getWindow().getDecorView();
+            if (SessionLockOverlay.isShowing() || AppLock.coverIn((ViewGroup) decor) != null) return false;
+            // Controls that Clear display hid can't be outlined.
+            if (RememberClearDisplayPatch.isClearDisplayNow()) RememberClearDisplayPatch.leaveForHold();
+            return EditModeWindow.show(activity);
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Could not open edit mode", ex);
+            return false;
+        }
+    }
+
+    /** Closes edit mode without saving, for a lock or a screen that takes over. */
+    public static void close() {
+        try {
+            EditModeWindow window = EditModeWindow.shown();
+            if (window != null) window.close();
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Could not close edit mode", ex);
+        }
+    }
+
+    static void resetForTests() {
+        openBefore = 0;
+        close();
+    }
+
+    /** Hushfeed's settings run in one of TikTok's own activities, and aren't a screen to edit. */
+    private static boolean isHushfeeds(Activity activity) {
+        return TikTokActivityHook.isSettingsScreen(activity)
+                || activity.getClass().getName().startsWith("app.morphe.extension.");
     }
 }

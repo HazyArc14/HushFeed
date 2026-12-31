@@ -30,6 +30,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.cleardisplay.RememberClearDisplayPatch;
+import app.morphe.extension.tiktok.editmode.EditMode;
 import app.morphe.extension.tiktok.feed.CollapsibleBar;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
@@ -300,6 +301,7 @@ public final class SessionLockOverlay {
             if (goingUp) requestQuiet();
             // Over a cleared screen the tabs the panel points to are gone: bring them back.
             if (goingUp) RememberClearDisplayPatch.leaveForHold();
+            if (goingUp) EditMode.close();
             // Only as the panel goes up. Whether there is an Inbox tab changes when TikTok
             // rebuilds its tab bar, not second by second, and for a reader who has hidden Inbox
             // the answer is a failed lookup every time: asking on every tick would be a walk of
@@ -313,6 +315,11 @@ public final class SessionLockOverlay {
         } catch (Throwable error) {
             Logger.printException(() -> "Could not update the session lock overlay", error);
         }
+    }
+
+    public static boolean isShowing() {
+        View overlay = overlayReference.get();
+        return overlay != null && overlay.isShown();
     }
 
     /**

@@ -73,7 +73,7 @@ public class EditModeSettingsTest {
     @Test public void theSwitchSitsUnderLayoutWithOnlyThisPatch() {
         SettingsStatus.editModeEnabled = true;
         assertTrue(ExtensionPreferenceCategory.isAvailable());
-        assertLayout("Edit mode");
+        assertLayout("Edit mode", "Open edit mode");
         assertTrue("picking the patch was the choice", Settings.EDIT_MODE.get());
         assertFalse(Settings.EDIT_MODE.rebootApp);
     }
@@ -81,7 +81,7 @@ public class EditModeSettingsTest {
     @Test public void theSwitchJoinsTheSplitViewRowsUnderOneHeading() {
         SettingsStatus.editModeEnabled = true;
         SettingsStatus.foldableSplitViewEnabled = true;
-        assertLayout("Comments beside the video", "Split comment minimum width", "Edit mode");
+        assertLayout("Comments beside the video", "Split comment minimum width", "Edit mode", "Open edit mode");
     }
 
     @Test public void withoutThePatchThePageHasNoSwitch() {
