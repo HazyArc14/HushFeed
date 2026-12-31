@@ -48,6 +48,7 @@ extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/LiteFeedOverlay
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/LiteFeedOverlays.java|i79
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/SoundPageButtons.java|vqt
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/SoundPageButtons.java|zdg
+extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/VideoOverlayHider.java|e12
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/VideoOverlayHider.java|e86
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/VideoOverlayHider.java|e9k
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/VideoOverlayHider.java|eyw
@@ -74,6 +75,7 @@ extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/VideoOverlayHid
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/VideoOverlayHider.java|kki
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/VideoOverlayHider.java|l9l
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/VideoOverlayHider.java|mf4
+extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/VideoOverlayHider.java|mf7
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/VideoOverlayHider.java|n0v
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/VideoOverlayHider.java|n8e
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/VideoOverlayHider.java|nl0

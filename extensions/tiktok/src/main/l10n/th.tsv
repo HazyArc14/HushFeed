@@ -5009,6 +5009,25 @@ Closes the settings and edits the TikTok screen behind them.	ปิดการ�
 Turn on Edit mode first	เปิดโหมดแก้ไขก่อน
 More settings	การตั้งค่าเพิ่มเติม
 Nothing here has a Hushfeed setting yet	ยังไม่มีสิ่งใดในหน้านี้ที่มีการตั้งค่าของ Hushfeed
+# context: Edit mode: the round button TikTok's AI chat Tako has on a video. A name, so leave it as it is
+Tako	Tako
+# context: Edit mode: TikTok's Auto scroll button at the top of a video
+Auto scroll	เลื่อนอัตโนมัติ
+# context: Edit mode: the name of a button with a pointing hand. After a tap on it, the next tap on the TikTok screen opens the settings of what's there
+Pick something on the screen	เลือกสิ่งที่อยู่บนหน้าจอ
+# context: Edit mode: the name of a button with a cross. The outlines are the frames edit mode draws around the parts of the TikTok screen
+Back to the outlines	กลับไปที่กรอบ
+# context: Edit mode: the title of a short list of what was where the finger tapped
+Under your finger	ใต้นิ้วของคุณ
+# context: Edit mode: the title of a list of all that the TikTok screen shows
+Everything on the screen	ทั้งหมดบนหน้าจอ
+# context: Edit mode: under the name of something in such a list
+No setting yet, opens a report	ยังไม่มีการตั้งค่า จะเปิดรายงาน
+# context: Edit mode: under the name on a small tile, so keep it short
+No setting	ไม่มีการตั้งค่า
+# context: Edit mode: how many settings are about something on the screen
+1 setting	การตั้งค่า 1 รายการ
+%1$d settings	การตั้งค่า %1$d รายการ
 Video actions	ปุ่มบนวิดีโอ
 Top bar	แถบด้านบน
 Bottom bar	แถบด้านล่าง
@@ -5042,7 +5061,6 @@ Keep editing	แก้ไขต่อ
 Profile views	การดูโปรไฟล์
 Add friends	เพิ่มเพื่อน
 Add people	เพิ่มคน
-Elements without a setting	องค์ประกอบที่ไม่มีการตั้งค่า
 Hushfeed may already have this	Hushfeed อาจมีสิ่งนี้อยู่แล้ว
 This is exactly what the file will hold. Nothing is sent.	ไฟล์จะมีข้อมูลตามนี้ทุกประการ ไม่มีการส่งอะไรออกไป
 Copy details	คัดลอกรายละเอียด

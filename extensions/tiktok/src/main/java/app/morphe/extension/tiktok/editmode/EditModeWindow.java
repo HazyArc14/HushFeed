@@ -42,10 +42,8 @@ import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * The see-through window edit mode draws in, over the TikTok screen it was opened on. TikTok
@@ -69,21 +67,22 @@ public final class EditModeWindow extends DialogFragment {
     private final EditModePlayback playback = new EditModePlayback();
     private EditModeRows rows;
     /** Holds what's drawn at the places it has in TikTok's window. */
-    private FrameLayout layer;
+    private TapLayer layer;
     private SectionOutlines outlines;
     private ElementMarks marks;
     private EditModeBar bar;
+    Picker picker;
     private boolean placing;
     private boolean closed;
-    private ElementFinder found;
+    ElementFinder found;
     /** The sections with room for an outline. */
-    private Map<EditScreens.Section, Rect> placed = Collections.emptyMap();
+    Map<EditScreens.Section, Rect> placed = Collections.emptyMap();
     /** The section in the sheet, and the sheet, while one is open. */
     private EditScreens.Section editing;
     private SectionSheet sheet;
     @Nullable private AlertDialog moreSettings;
-    /** The sections some setting belongs to, or null until the rows are read. */
-    private Set<EditScreens.Section> withSettings;
+    /** Null until the rows are read. */
+    @Nullable private SettingCounts counts;
 
     @Nullable
     static EditModeWindow shown() {
@@ -131,7 +130,10 @@ public final class EditModeWindow extends DialogFragment {
         Dialog dialog = new Dialog(getActivity(), getTheme()) {
             @Override
             public void onBackPressed() {
-                EditMode.guard(sheet == null ? EditModeWindow.this::close : sheet::back);
+                EditMode.guard(() -> {
+                    if (sheet != null) sheet.back();
+                    else if (picker == null || !picker.back()) close();
+                });
             }
 
             /** From Android 15 on a text with the focus keeps Escape, and a dialog cancels on it without asking. */
@@ -200,18 +202,22 @@ public final class EditModeWindow extends DialogFragment {
         // Android 6 refuses a window that was touched any earlier.
         cover(getDialog().getWindow(), getActivity().getWindow());
         Context context = getDialog().getContext();
-        layer = new FrameLayout(context);
-        outlines = new SectionOutlines(context, this::open);
+        picker = new Picker(this, context, labels);
+        layer = new TapLayer(context, picker::tap);
+        outlines = new SectionOutlines(context, section -> open(section, null));
         layer.addView(outlines);
         marks = new ElementMarks(context);
         layer.addView(marks);
-        bar = new EditModeBar(context, this::showMore, this::close);
+        layer.addView(picker.control);
+        bar = new EditModeBar(context, picker::turnOn, this::showMore, this::close);
         // Among the outlines, so a screen reader gets to it where it is on the screen.
         outlines.addView(bar, new FrameLayout.LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
         FrameLayout screen = new FrameLayout(context);
         screen.addView(layer);
         screen.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-            if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) placeSoon();
+            if (right - left == oldRight - oldLeft && bottom - top == oldBottom - oldTop) return;
+            picker.closeList();
+            placeSoon();
         });
         return screen;
     }
@@ -224,6 +230,8 @@ public final class EditModeWindow extends DialogFragment {
         place();
         if (closed) return;
         playback.start();
+        // So that the first tap doesn't wait for it.
+        found.elements.name(getActivity(), layer.getContext(), labels, () -> {});
         layer.post(this::readRows);
     }
 
@@ -241,8 +249,14 @@ public final class EditModeWindow extends DialogFragment {
         layer.postOnAnimation(this::place);
     }
 
-    private void place() {
+    /** Reads the screen again, and moves everything to where it is there now. */
+    void place() {
         placing = false;
+        arrange(true);
+    }
+
+    /** With {@code read} from the screen as it is now, and without it as it last was. */
+    void arrange(boolean read) {
         Activity activity = getActivity();
         if (activity == null || getView() == null) return;
         try {
@@ -254,11 +268,11 @@ public final class EditModeWindow extends DialogFragment {
                 layer.setTranslationX(theirs[0] - ours[0]);
                 layer.setTranslationY(theirs[1] - ours[1]);
             }
-            found = new ElementFinder(activity);
-            boolean nothing = withSettings != null;
+            if (read) found = new ElementFinder(activity);
+            boolean nothing = counts != null;
             int width = found.area.width();
             for (SectionBounds.Part part : found.rest) width = Math.min(width, part.pane.width());
-            for (SectionBounds.Part part : found.all()) nothing = nothing && !withSettings.contains(part.section);
+            for (SectionBounds.Part part : found.all()) nothing = nothing && !counts.sections.containsKey(part.section);
             bar.showNotice(nothing);
             int side = SettingsUi.dp(activity, BAR_SIDE_DP), height = bar.heightFor(width - 2 * side);
             SectionBounds bounds = new SectionBounds(found.edges, found.rest, height,
@@ -276,9 +290,12 @@ public final class EditModeWindow extends DialogFragment {
             Rect at = room ? bounds.bar : found.area;
             SectionOutlines.move(bar, new Rect(at.left + side, at.top, at.right - side, at.top + height));
             bar.setVisibility(sheet == null ? View.VISIBLE : View.GONE);
-            if (sheet == null) return;
-            sheet.update(found, placed);
-            sheet.fit(getView(), placed.get(editing));
+            outlines.setVisibility(sheet == null && picker.isUp() ? View.GONE : View.VISIBLE);
+            picker.place(sheet != null);
+            if (sheet != null) {
+                sheet.update(found, placed);
+                sheet.fit(getView(), placed.get(editing));
+            }
             mark();
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not outline the screen for edit mode", ex);
@@ -295,31 +312,35 @@ public final class EditModeWindow extends DialogFragment {
                 layer.post(this::readRows);
                 return;
             }
-            findSettings();
+            counts();
             placeSoon();
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not read the settings for edit mode", ex);
         }
     }
 
-    private void findSettings() {
-        Set<EditScreens.Section> sections = EnumSet.noneOf(EditScreens.Section.class);
-        for (SettingsPageRows.Row row : rows.all()) {
-            EditScreens.Section section = EditScreens.place(row);
-            if (section != null) sections.add(section);
-        }
-        withSettings = sections;
+    SettingCounts counts() {
+        if (counts == null) counts = new SettingCounts(rows.all());
+        return counts;
+    }
+
+    /** Whether there's nothing over the screen but what the picker put there. */
+    boolean takesPicks() {
+        return !closed && getView() != null && sheet == null;
+    }
+
+    boolean isTouched() {
+        return layer.isInTouchMode();
     }
 
     /** What has no outline to tap: sections there's no room for, or nothing in sight of, and whole pages. */
     private void showMore() {
         if (moreSettings != null && moreSettings.isShowing()) return;
         Activity activity = getActivity();
-        if (withSettings == null) findSettings();
         List<EditScreens.Section> sections = new ArrayList<>();
         List<CharSequence> titles = new ArrayList<>();
         for (EditScreens.Section section : found.panes.keySet()) {
-            if (placed.containsKey(section) || !withSettings.contains(section)) continue;
+            if (placed.containsKey(section) || !counts().sections.containsKey(section)) continue;
             sections.add(section);
             titles.add(EditScreens.title(activity, section));
         }
@@ -329,7 +350,7 @@ public final class EditModeWindow extends DialogFragment {
         moreSettings = new AlertDialog.Builder(activity)
                 .setTitle(L10n.t(activity, "More settings"))
                 .setItems(titles.toArray(new CharSequence[0]), (ignored, which) -> EditMode.guard(() -> {
-                    if (which < sections.size()) open(sections.get(which));
+                    if (which < sections.size()) open(sections.get(which), null);
                     else TikTokActivityHook.openSettingsPage(pages.get(which - sections.size()).name());
                 }))
                 .setNegativeButton(L10n.t(activity, "Cancel"), null)
@@ -337,17 +358,18 @@ public final class EditModeWindow extends DialogFragment {
         SettingsUi.styleStandardAlertDialog(moreSettings);
     }
 
-    private void open(EditScreens.Section section) {
+    /** All of {@code section}, or what was picked in it. */
+    void open(EditScreens.Section section, @Nullable Pick pick) {
         Activity activity = getActivity();
         if (activity == null || sheet != null) return;
         try {
             SettingsUi.syncDarkMode(activity);
-            sheet = new SectionSheet(activity, getDialog().getContext(), section, found, placed, labels, rows,
+            sheet = new SectionSheet(activity, getDialog().getContext(), section, pick, found, placed, labels, rows,
                     this::mark, this::closeSheet);
             editing = section;
             ((ViewGroup) getView()).addView(sheet);
             reach(false);
-            place();
+            arrange(false);
             moveFocus(sheet, sheet.title());
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not open " + section + " in edit mode", ex);
@@ -356,14 +378,13 @@ public final class EditModeWindow extends DialogFragment {
     }
 
     private void closeSheet() {
-        View opened = outlines.views.get(editing);
+        View opened = picker.isUp() ? picker.control.finger : outlines.views.get(editing);
         if (sheet != null) sheet.release();
         // A lock can close edit mode while Save is still writing.
         if (getView() == null) return;
         if (sheet != null) ((ViewGroup) getView()).removeView(sheet);
         sheet = null;
         editing = null;
-        marks.show(Collections.emptyList(), Collections.emptyList());
         reach(true);
         place();
         if (opened != null) moveFocus(opened, opened);
@@ -376,6 +397,12 @@ public final class EditModeWindow extends DialogFragment {
                 : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
     }
 
+    /** To the button that turns the picker on, or off again. */
+    void moveFocus() {
+        View finger = picker.isUp() ? picker.control.finger : bar.finger;
+        moveFocus(finger, finger);
+    }
+
     /** Takes a keyboard and a screen reader along when what they were on is covered or gone. */
     static void moveFocus(View keyboard, View reader) {
         keyboard.requestFocus();
@@ -383,10 +410,9 @@ public final class EditModeWindow extends DialogFragment {
                 AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)), READER_MS);
     }
 
-    private void mark() {
-        if (sheet == null) return;
-        Rect outline = placed.get(editing);
-        marks.show(sheet.going(), sheet.picked(outline));
+    void mark() {
+        if (sheet == null) marks.show(Collections.emptyList(), picker.marks());
+        else marks.show(sheet.going(), sheet.picked(placed.get(editing)));
     }
 
     @Override

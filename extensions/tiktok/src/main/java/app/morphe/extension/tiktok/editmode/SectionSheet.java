@@ -71,8 +71,11 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private final TextView save;
     private final PinnedPreview preview;
     private final LinearLayout head;
-    final LooseStrip loose;
-    private ElementTile everything;
+    private final TileStrip strip;
+    final LooseTiles loose;
+    @Nullable private ElementTile everything;
+    /** Whether a keyboard stops at what's above the settings. */
+    private boolean hasTiles;
     @Nullable private Element picked;
     /** The screen as it was last read, and where things were on it then. */
     @Nullable private ElementPictures screen;
@@ -83,8 +86,10 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     /** When the screen is read next, or 0, and the latest time a change asked for. */
     private long nextRead, lastAsked;
     /** The element whose report is open instead of the settings, and the page it's on. */
-    @Nullable private LooseElement reported;
+    @Nullable private ScreenElement reported;
     @Nullable private ReportPage report;
+    /** The picker opened a report, and there's nothing behind it to go back to. */
+    private final boolean reportOnly;
     private ElementFinder found;
     private Map<EditScreens.Section, Rect> placed;
     private Map<Element, ElementPictures.Look> before = Collections.emptyMap();
@@ -95,12 +100,13 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private boolean busy;
 
     /**
-     * {@code onChange} runs when something the screen is marked with is different, and
-     * {@code onClosed} once the section's changes are all saved or all undone.
+     * {@code start} is what the picker chose, or null from a section's outline. {@code onChange} runs
+     * when something the screen is marked with is different, and {@code onClosed} once the section's
+     * changes are all saved or all undone.
      */
-    SectionSheet(Activity activity, Context context, EditScreens.Section section, ElementFinder found,
-            Map<EditScreens.Section, Rect> placed, TikTokLabels labels, EditModeRows rows, Runnable onChange,
-            Runnable onClosed) {
+    SectionSheet(Activity activity, Context context, EditScreens.Section section, @Nullable Pick start,
+            ElementFinder found, Map<EditScreens.Section, Rect> placed, TikTokLabels labels, EditModeRows rows,
+            Runnable onChange, Runnable onClosed) {
         super(context);
         this.activity = activity;
         this.section = section;
@@ -126,15 +132,26 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         head.setOrientation(VERTICAL);
         // A screen reader goes to what's in it, and not to the list's item around that.
         head.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        strip = new TileStrip(context);
         addElements();
-        // An item of its own, or a keyboard goes past the tiles, and off them when one is picked.
-        list.addHeaderView(head, null, !tiles.isEmpty());
-        loose = new LooseStrip(context, activity, labels,
-                () -> LooseViews.find(this.found, section, this.placed, tiles.keySet()), this::openReport);
-        list.addFooterView(loose, null, false);
+        hasTiles = !tiles.isEmpty();
+        list.addHeaderView(head, null, hasTiles);
+        loose = new LooseTiles(activity, strip, reader -> {
+            ElementFinder now = this.found;
+            Map<EditScreens.Section, Rect> outlines = this.placed;
+            now.elements.name(activity, context, labels,
+                    () -> reader.read(now.elements.besides(context, section, outlines, tiles.keySet())));
+        }, this::openReport, this::showTiles);
+        showTiles();
         addView(list, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         at = places();
-        pick(picked);
+        reportOnly = start != null && start.isReport();
+        if (reportOnly) {
+            openReport(start.element, start.picture);
+            return;
+        }
+        pick(start == null ? picked : start.element == null ? null : start.element.known);
+        loose.lookSoon(0);
         readPicturesSoon(0);
     }
 
@@ -142,7 +159,6 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private void addElements() {
         Context context = getContext();
         int side = SettingsUi.dp(context, 16), gap = SettingsUi.dp(context, 8);
-        TileStrip strip = new TileStrip(context);
         for (boolean inSight : new boolean[] {true, false}) {
             for (Element element : Element.values()) {
                 if (element.section != section || found.views.containsKey(element) != inSight || settingsOf(element).isEmpty()) continue;
@@ -158,11 +174,22 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
             none.setPaddingRelative(side, gap, side, gap);
             head.addView(none);
             save.setVisibility(GONE);
+        } else {
+            everything = new ElementTile(context, L10n.t(context, "Everything in this section"), () -> pick(null));
+            strip.add(everything);
         }
-        if (tiles.isEmpty()) return;
-        everything = new ElementTile(context, L10n.t(context, "Everything in this section"), () -> pick(null));
-        strip.add(everything);
         head.addView(strip);
+    }
+
+    /** The list takes what's above it for an item of its own only while there's something in it to go to. */
+    private void showTiles() {
+        boolean some = !tiles.isEmpty() || !loose.tiles.isEmpty();
+        strip.setVisibility(some ? VISIBLE : GONE);
+        if (some == hasTiles) return;
+        hasTiles = some;
+        ListView list = (ListView) rows.getView();
+        list.removeHeaderView(head);
+        list.addHeaderView(head, null, some);
     }
 
     private List<SettingsPageRows.Row> settingsOf(@Nullable Element element) {
@@ -223,18 +250,36 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         return places;
     }
 
-    private void openReport(LooseElement element, @Nullable Bitmap bitmap) {
+    private void openReport(ScreenElement element, @Nullable Bitmap bitmap) {
         reported = element;
         report = new ReportPage(activity, getContext(), element, bitmap,
-                ElementReport.of(activity, element, section, found), rows, this::back);
+                ElementReport.of(activity, element, section, found), matches(element), rows, this::back);
         addView(report);
         showSettings(false);
         EditModeWindow.moveFocus(report, report.title());
     }
 
+    /**
+     * The settings the search finds for what {@code element} is. With none, the hides for what this
+     * section can have and edit mode doesn't see, since that may be what it is.
+     */
+    private List<SettingsPageRows.Row> matches(ScreenElement element) {
+        String meaning = element.meaning(getContext());
+        List<SettingsPageRows.Row> matches = meaning == null ? new ArrayList<>()
+                : SettingsPageRows.matching(rows.all(), meaning);
+        if (!matches.isEmpty() || element.known != null) return matches;
+        for (Element missing : Element.values()) {
+            if (missing.section != section || found.views.containsKey(missing)) continue;
+            for (SettingsPageRows.Row row : settings) {
+                if (row.hides && missing.isHiddenBy(row) && !matches.contains(row)) matches.add(row);
+            }
+        }
+        return matches;
+    }
+
     /** From a report to the settings, and from there out of the sheet. */
     void back() {
-        if (report == null) {
+        if (report == null || reportOnly) {
             close();
             return;
         }
@@ -321,6 +366,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     void update(ElementFinder found, Map<EditScreens.Section, Rect> placed) {
         this.found = found;
         this.placed = placed;
+        if (reportOnly) return;
         loose.screenChanged();
         boolean moved = false;
         for (Element element : tiles.keySet()) {
@@ -355,7 +401,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     /** Around each view of the picked element, but not over the outline of its section. */
     List<Rect> picked(@Nullable Rect outline) {
         List<Rect> places = picked == null || reported != null ? new ArrayList<>() : found.placesOf(picked);
-        Rect alone = reported == null ? null : ElementFinder.seenIn(reported.view, found.area);
+        Rect alone = reported == null ? null : ElementFinder.placeOf(reported.view, found.area);
         if (alone != null) places.add(alone);
         int line = SettingsUi.dp(getContext(), ElementMarks.WIDTH_DP);
         for (Rect at : places) {
@@ -385,7 +431,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     @Override
     protected void onWindowVisibilityChanged(int visibility) {
         super.onWindowVisibilityChanged(visibility);
-        if (visibility == VISIBLE) readPicturesSoon(SHOWN_MS);
+        if (visibility == VISIBLE && !reportOnly) readPicturesSoon(SHOWN_MS);
     }
 
     /** Changes that keep coming don't put off the reading that's due already. They get one after it. */
@@ -563,7 +609,6 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
         if (list == null) return;
         list.setVisibility(VISIBLE);
         list.removeHeaderView(head);
-        list.removeFooterView(loose);
         removeView(list);
         rows.close();
     }

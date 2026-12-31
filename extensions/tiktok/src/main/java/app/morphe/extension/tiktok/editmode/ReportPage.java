@@ -29,7 +29,6 @@ import app.morphe.extension.tiktok.settings.preference.SettingsMenuPreference;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 
-import java.util.Collections;
 import java.util.List;
 
 /** The report on one element, exactly as its file will hold it, with settings that may do already. */
@@ -40,8 +39,9 @@ final class ReportPage extends LinearLayout {
     private final LinearLayout column;
     private final int side, gap;
 
-    ReportPage(Activity activity, Context context, LooseElement element, @Nullable Bitmap bitmap, String report,
-            EditModeRows rows, Runnable onBack) {
+    /** @param matches the settings that may be about it already, the likeliest first */
+    ReportPage(Activity activity, Context context, ScreenElement element, @Nullable Bitmap bitmap, String report,
+            List<SettingsPageRows.Row> matches, EditModeRows rows, Runnable onBack) {
         super(context);
         side = SettingsUi.dp(context, 16);
         gap = SettingsUi.dp(context, 8);
@@ -68,7 +68,7 @@ final class ReportPage extends LinearLayout {
             picture.setVisibility(VISIBLE);
             add(picture, SettingsUi.dp(context, PinnedPreview.HEIGHT_DP), side);
         }
-        addMatches(element.meaning(context), rows);
+        addMatches(matches, rows);
         TextView text = SettingsUi.text(context, report, SettingsUi.TEXT_LABEL, SettingsUi.textPrimary(), Typeface.NORMAL);
         text.setTypeface(Typeface.MONOSPACE);
         text.setTextIsSelectable(true);
@@ -91,10 +91,7 @@ final class ReportPage extends LinearLayout {
         column.addView(view, params);
     }
 
-    /** The settings the search finds for what the element is, each opening its row. */
-    private void addMatches(@Nullable String meaning, EditModeRows rows) {
-        List<SettingsPageRows.Row> matches = meaning == null ? Collections.emptyList()
-                : SettingsPageRows.matching(rows.all(), meaning);
+    private void addMatches(List<SettingsPageRows.Row> matches, EditModeRows rows) {
         if (matches.isEmpty()) return;
         Context context = getContext();
         add(SettingsUi.sectionTitle(context, L10n.t(context, "Hushfeed may already have this")), LayoutParams.WRAP_CONTENT, side);

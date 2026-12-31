@@ -50,6 +50,8 @@ public final class OverlayGlyphDrawable extends Drawable {
         TRANSLATE,
         /** A small arrowhead pointing down: put the bar away. */
         CHEVRON,
+        /** A hand with one finger out: point at something on the screen. */
+        FINGER,
     }
 
     /** Each glyph sits inside this fraction of the shorter side. */
@@ -174,6 +176,22 @@ public final class OverlayGlyphDrawable extends Drawable {
                 chevron.lineTo(cx, cy + r * 0.27f);
                 chevron.lineTo(cx + r * 0.55f, cy - r * 0.27f);
                 canvas.drawPath(chevron, paint);
+                break;
+            }
+
+            case FINGER: {
+                Path hand = new Path();
+                hand.moveTo(cx - r * 0.38f, cy + r * 0.35f);
+                hand.lineTo(cx - r * 0.38f, cy - r * 0.78f);
+                hand.arcTo(cx - r * 0.38f, cy - r * 0.98f, cx + r * 0.02f, cy - r * 0.58f, 180, 180, false);
+                hand.lineTo(cx + r * 0.02f, cy - r * 0.08f);
+                hand.lineTo(cx + r * 0.52f, cy + r * 0.04f);
+                hand.quadTo(cx + r * 0.84f, cy + r * 0.12f, cx + r * 0.8f, cy + r * 0.44f);
+                hand.lineTo(cx + r * 0.7f, cy + r * 0.98f);
+                hand.lineTo(cx - r * 0.2f, cy + r * 0.98f);
+                hand.lineTo(cx - r * 0.82f, cy + r * 0.36f);
+                hand.quadTo(cx - r * 0.72f, cy + r * 0.04f, cx - r * 0.38f, cy + r * 0.35f);
+                canvas.drawPath(hand, paint);
                 break;
             }
 

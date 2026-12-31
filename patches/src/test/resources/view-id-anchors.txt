@@ -110,6 +110,9 @@ feed/VideoOverlayHider.java|COMMENT_BUTTON_IDS|48.4.2:h38|app|com.ss.android.ugc
 feed/VideoOverlayHider.java|FAVORITE_BUTTON_IDS|48.4.2:kgo|app|com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem|to:ScrollHardwareLayerDelegateKt
 feed/VideoOverlayHider.java|MUSIC_BUTTON_IDS|48.4.2:rn7|app|com.ss.android.ugc.aweme.feed.assem.music.VideoMusicCoverAssem|on:RelativeLayout
 feed/VideoOverlayHider.java|SHARE_BUTTON_IDS|48.4.2:y_m|app|com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem|to:ScrollHardwareLayerDelegateKt
+feed/VideoOverlayHider.java|TAKO_IDS|tikBotLayout|app|com.ss.android.ugc.aweme.feed.assem.tikbot.TakoAssem|on:View#2
+feed/VideoOverlayHider.java|AUTO_SCROLL_IDS|48.4.2:e12|app|com.ss.android.ugc.feed.platform.panel.autoscroll.AutoScrollButtonAssem|on:FrameLayout
+feed/VideoOverlayHider.java|SEARCH_ICON_IDS|48.4.2:mf7|app|com.bytedance.tiktok.homepage.mainfragment.inflate.HomepageIconServiceImpl|on:TuxIconView#2
 feed/VideoOverlayHider.java|RAIL_SLOT_ID|48.4.2:h9n|app|com.ss.android.ugc.feed.platform.cell.RootCellComponent|under:FrameLayout#2
 feed/FeedOverlayControls.java|inline|view_rootview|app|com.ss.android.ugc.aweme.feed.adapter.VideoViewCell|at:3
 feed/FeedOverlayControls.java|inline|feed_multi_tag_layout|app|com.ss.android.ugc.aweme.fcpanchor.access.VideoFeedMultiTagAssem|at:1

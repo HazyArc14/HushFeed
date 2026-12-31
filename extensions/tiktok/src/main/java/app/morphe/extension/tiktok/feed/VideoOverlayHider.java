@@ -416,6 +416,12 @@ public final class VideoOverlayHider {
     private static final String[] FAVORITE_BUTTON_IDS = {"48.4.2:kgo"};
     private static final String[] MUSIC_BUTTON_IDS = {"48.4.2:rn7"};
     private static final String[] SHARE_BUTTON_IDS = {"48.4.2:y_m"};
+    /** Tako's round button, which TikTok puts above the avatar on some videos. */
+    private static final String[] TAKO_IDS = {"tikBotLayout"};
+    /** TikTok's own Auto scroll button under the top tabs, with its arrow and its words. */
+    private static final String[] AUTO_SCROLL_IDS = {"48.4.2:e12"};
+    /** The search button at the end of the feed's top tabs. */
+    private static final String[] SEARCH_ICON_IDS = {"48.4.2:mf7"};
     private static final String[][] RAIL_BUTTON_IDS = {
             AVATAR_BUTTON_IDS, LIKE_BUTTON_IDS, COMMENT_BUTTON_IDS,
             FAVORITE_BUTTON_IDS, MUSIC_BUTTON_IDS, SHARE_BUTTON_IDS
@@ -4335,8 +4341,9 @@ public final class VideoOverlayHider {
         AVATAR, LIKE, COMMENT, FAVORITES, SHARE, DISC,
         LIKE_COUNT, COMMENT_COUNT, FAVORITES_COUNT, SHARE_COUNT,
         INFO, CAPTION, MUSIC,
-        TABS, LIVE_BUTTON, OPENED_TOP_BAR, STORY_COUNT, STORIES,
+        TABS, LIVE_BUTTON, SEARCH_ICON, OPENED_TOP_BAR, OPENED_BACK, OPENED_SEARCH, STORY_COUNT, STORIES,
         BOTTOM_TABS, COMMENT_BAR, MESSAGE_BAR, SOUND_BAR, SEARCH_BAR,
+        TAKO, AUTO_SCROLL,
         TITLE, DATE
     }
 
@@ -4345,8 +4352,10 @@ public final class VideoOverlayHider {
             MUSIC_BUTTON_IDS,
             LIKE_COUNT_ROW_IDS, COMMENT_COUNT_ROW_IDS, FAVORITE_COUNT_ROW_IDS, SHARE_COUNT_ROW_IDS,
             ANCHOR_IDS, CAPTION_IDS, MUSIC_IDS,
-            TAB_STRIP_IDS, LIVE_ENTRANCE_IDS, TOP_SEARCH_BAR_IDS, FOLLOWING_STORY_IDS, SKYLIGHT_IDS,
-            BOTTOM_TABS_IDS, DETAIL_COMMENT_BAR_IDS, DETAIL_MESSAGE_BAR_IDS, DETAIL_SOUND_BAR_IDS, SEARCH_BAR_IDS
+            TAB_STRIP_IDS, LIVE_ENTRANCE_IDS, SEARCH_ICON_IDS, TOP_SEARCH_BAR_IDS, DETAIL_BACK_BUTTON_IDS,
+            DETAIL_SEARCH_BOX_IDS, FOLLOWING_STORY_IDS, SKYLIGHT_IDS,
+            BOTTOM_TABS_IDS, DETAIL_COMMENT_BAR_IDS, DETAIL_MESSAGE_BAR_IDS, DETAIL_SOUND_BAR_IDS, SEARCH_BAR_IDS,
+            TAKO_IDS, AUTO_SCROLL_IDS
     };
 
     /**

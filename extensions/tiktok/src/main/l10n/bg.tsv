@@ -5009,6 +5009,25 @@ Closes the settings and edits the TikTok screen behind them.	Затваря на
 Turn on Edit mode first	Първо включи Режим на промяна
 More settings	Още настройки
 Nothing here has a Hushfeed setting yet	Нищо тук все още няма настройка в Hushfeed
+# context: Edit mode: the round button TikTok's AI chat Tako has on a video. A name, so leave it as it is
+Tako	Tako
+# context: Edit mode: TikTok's Auto scroll button at the top of a video
+Auto scroll	Автоматично превъртане
+# context: Edit mode: the name of a button with a pointing hand. After a tap on it, the next tap on the TikTok screen opens the settings of what's there
+Pick something on the screen	Избери нещо на екрана
+# context: Edit mode: the name of a button with a cross. The outlines are the frames edit mode draws around the parts of the TikTok screen
+Back to the outlines	Назад към рамките
+# context: Edit mode: the title of a short list of what was where the finger tapped
+Under your finger	Под пръста ви
+# context: Edit mode: the title of a list of all that the TikTok screen shows
+Everything on the screen	Всичко на екрана
+# context: Edit mode: under the name of something in such a list
+No setting yet, opens a report	Все още няма настройка, отваря отчет
+# context: Edit mode: under the name on a small tile, so keep it short
+No setting	Без настройка
+# context: Edit mode: how many settings are about something on the screen
+1 setting	1 настройка
+%1$d settings	%1$d настройки
 Video actions	Бутони на видеото
 Top bar	Горна лента
 Bottom bar	Долна лента
@@ -5042,7 +5061,6 @@ Keep editing	Продължи редактирането
 Profile views	Прегледи на профила
 Add friends	Добави приятели
 Add people	Добави хора
-Elements without a setting	Елементи без настройка
 Hushfeed may already have this	Hushfeed може вече да има това
 This is exactly what the file will hold. Nothing is sent.	Точно това ще съдържа файлът. Нищо не се изпраща.
 Copy details	Копирай подробностите

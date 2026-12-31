@@ -53,6 +53,9 @@ public class EditScreensTest {
         assertPlaced(Section.BOTTOM_BAR, row(FEED_NAVIGATION, "", "Modify bottom bar"));
         assertPlaced(Section.BOTTOM_BAR, row(INTERFACE, "Around the video", "Hide the quick comment bar"),
                 Element.COMMENT_BAR);
+        assertPlaced(Section.VIDEO_ACTIONS, row(FEED_NAVIGATION, "", "Hide the Tako bubble"), Element.TAKO);
+        assertPlaced(Section.TOP_BAR, row(PLAYBACK, "Auto-advance", "Hide the Auto scroll icon on videos"), Element.AUTO_SCROLL);
+        assertPlaced(Section.VIDEO, row(PLAYBACK, "Auto-advance", "Show Auto scroll in the hold menu"));
         assertPlaced(Section.VIDEO, row(INTERFACE, "Captions", "Caption height"));
         assertPlaced(Section.VIDEO, row(PLAYBACK, "Speed", "Custom hold speed"));
         assertPlaced(Section.VIDEO, row(DOWNLOADS, "Video", "Video download quality"));

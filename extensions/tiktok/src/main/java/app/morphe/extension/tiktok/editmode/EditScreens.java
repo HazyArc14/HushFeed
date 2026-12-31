@@ -131,9 +131,11 @@ final class EditScreens {
             rule(INTERFACE, null, Section.VIDEO),
 
             rule(FEED_NAVIGATION, null, Section.BOTTOM_BAR, "bottom bar", "home tap", "inbox"),
+            rule(FEED_NAVIGATION, null, Section.VIDEO_ACTIONS, "tako"),
             rule(FEED_NAVIGATION, null, Section.VIDEO, "bubble", "feed buttons"),
             rule(FEED_NAVIGATION, null, Section.TOP_BAR),
 
+            rule(PLAYBACK, null, Section.TOP_BAR, "auto scroll icon"),
             rule(PLAYBACK, null, Section.VIDEO, "previews", "highlight"),
             rule(PLAYBACK, null, Section.LIVE_ROOM, "live", "lives", "room", "auto tap", "listen"),
             rule(PLAYBACK, null, Section.VIDEO),

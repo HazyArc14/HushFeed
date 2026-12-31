@@ -37,9 +37,9 @@ final class TileStrip extends HorizontalScrollView {
         tiles.addView(tile, params);
     }
 
-    void clear() {
-        tiles.removeAllViews();
-        last = null;
+    void remove(ElementTile tile) {
+        tiles.removeView(tile);
+        if (last == tile) last = null;
     }
 
     @Override

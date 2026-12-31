@@ -158,12 +158,12 @@ public class SectionSheetTest {
     /** The elements with settings. */
     static List<String> tiles() {
         List<ElementTile> tiles = all(sheet(), ElementTile.class);
-        tiles.removeAll(all(sheet().loose, ElementTile.class));
+        tiles.removeAll(sheet().loose.tiles.values());
         return names(tiles);
     }
 
     private static List<String> loose() {
-        return names(all(sheet().loose, ElementTile.class));
+        return names(new ArrayList<>(sheet().loose.tiles.values()));
     }
 
     private static List<String> names(List<ElementTile> tiles) {
@@ -251,7 +251,7 @@ public class SectionSheetTest {
     @Test public void anOutlineOpensItsElementsWithTheFirstOnePicked() {
         open(Section.VIDEO_ACTIONS);
         assertEquals(List.of("Avatar and follow button", "Like", "Comments", "Favorites", "Share", "Music disc",
-                "Counts under the buttons", "Everything in this section"), tiles());
+                "Counts under the buttons", "Tako", "Everything in this section"), tiles());
         assertTrue(tile("Avatar").isSelected());
         assertTrue(titles().toString(), titles().contains("Hide the follow button on the feed"));
         assertFalse(titles().toString(), titles().contains("Spin the music disc"));
@@ -621,11 +621,6 @@ public class SectionSheetTest {
         return list;
     }
 
-    private static void pickLoose(String name) {
-        scrollDown();
-        pick(name);
-    }
-
     /** The text of the report that's open, whether its details are or not. */
     static TextView report() {
         for (ReportPage page : all(sheet(), ReportPage.class)) {
@@ -640,13 +635,13 @@ public class SectionSheetTest {
         return all(sheet(), FoldRow.class).get(0);
     }
 
-    @Test public void whatHasNoSettingIsUnderTheSettingsWithItsPicture() throws Exception {
+    @Test public void whatHasNoSettingIsBesideTheOtherTilesAndSaysSo() throws Exception {
         openWithTag("LIVE event");
-        assertEquals(List.of("LIVE event"), loose());
-        assertFalse(tiles().toString(), tiles().contains("LIVE event"));
-        ListView list = scrollDown();
-        assertTrue(EditModeWindowTest.withText(sheet().loose, "Elements without a setting").isShown());
-        assertSame("the last thing in the list", sheet().loose, list.getChildAt(list.getChildCount() - 1));
+        assertEquals(List.of("LIVE event. No setting"), loose());
+        ViewGroup strip = (ViewGroup) tile("Caption").getParent();
+        assertSame("the last one", tile("LIVE event"), strip.getChildAt(strip.getChildCount() - 1));
+        assertTrue(EditModeWindowTest.withText(tile("LIVE event"), "No setting").isShown());
+        assertNull(EditModeWindowTest.withText(tile("Caption"), "No setting"));
         Bitmap picture = ((BitmapDrawable) all(tile("LIVE event"), ImageView.class).get(0).getDrawable()).getBitmap();
         assertEquals("120 x 28", picture.getWidth() + " x " + picture.getHeight());
 
@@ -655,12 +650,12 @@ public class SectionSheetTest {
         EditModeTestScreen.idle(700);
         settle();
         assertEquals("gone with its video", List.of(), loose());
-        assertFalse(EditModeWindowTest.withText(sheet().loose, "Elements without a setting").isShown());
+        assertEquals("Everything in this section", strip.getChildAt(strip.getChildCount() - 1).getContentDescription());
     }
 
     @Test public void aTapOnOneShowsExactlyWhatItsFileWillHold() throws Exception {
         openWithTag("LIVE event");
-        pickLoose("LIVE event");
+        pick("LIVE event");
 
         String text = report().getText().toString();
         assertTrue(text, text.contains("A Hushfeed setting for \"LIVE event\"") && text.contains(TagTap.class.getName()));
@@ -684,7 +679,7 @@ public class SectionSheetTest {
 
     @Test public void aReportsDetailsAreClosedUntilTheyreAskedFor() throws Exception {
         openWithTag("LIVE event");
-        pickLoose("LIVE event");
+        pick("LIVE event");
         assertFalse(report().isShown());
         assertTrue("said before it's opened", EditModeWindowTest.withText(details(),
                 "This is exactly what the file will hold. Nothing is sent.").isShown());
@@ -709,7 +704,7 @@ public class SectionSheetTest {
         details().performClick();
         button("Back").performClick();
         EditModeTestScreen.idle(50);
-        pickLoose("LIVE event");
+        pick("LIVE event");
         assertFalse("each report starts closed", report().isShown());
     }
 
@@ -729,7 +724,7 @@ public class SectionSheetTest {
 
     @Test public void aScreenReaderHearsWhetherTheDetailsAreOpen() throws Exception {
         openWithTag("LIVE event");
-        pickLoose("LIVE event");
+        pick("LIVE event");
         for (boolean open : new boolean[] {false, true}) {
             AccessibilityNodeInfo row = details().createAccessibilityNodeInfo();
             String state = open ? "Expanded" : "Collapsed";
@@ -752,7 +747,7 @@ public class SectionSheetTest {
         openWithTag("LIVE event");
         pick("Caption");
         tap(Settings.HIDE_FEED_CAPTION);
-        pickLoose("LIVE event");
+        pick("LIVE event");
         button("Save report").performClick();
         EditModeTestScreen.idle(50);
         Fragment request = tikTok.activity.getFragmentManager().findFragmentByTag("hushfeed_element_report");
@@ -771,7 +766,7 @@ public class SectionSheetTest {
         assertEquals("the caption is marked again", 1, marks().picked.size());
         assertTrue(marks().picked.get(0).contains(at(view("CAPTION_IDS"))));
 
-        pickLoose("LIVE event");
+        pick("LIVE event");
         button("Back").performClick();
         EditModeTestScreen.idle(50);
         assertNull(report());
@@ -802,7 +797,7 @@ public class SectionSheetTest {
         openWithTag("LIVE event");
         pick("Caption");
         tap(Settings.HIDE_FEED_CAPTION);
-        pickLoose("LIVE event");
+        pick("LIVE event");
         EditModeTestScreen.press(KeyEvent.KEYCODE_ESCAPE);
         assertNull(report());
         assertNull(question());
@@ -826,7 +821,7 @@ public class SectionSheetTest {
         settle();
         assertTrue("its settings came in under it", tile("Caption").isAccessibilityFocused());
 
-        pickLoose("LIVE event");
+        pick("LIVE event");
         EditModeTestScreen.idle(500);
         assertTrue(all(sheet(), ReportPage.class).get(0).title().isAccessibilityFocused());
         button("Back").performClick();
@@ -844,7 +839,6 @@ public class SectionSheetTest {
         openWithTag("LIVE event");
         List<String> down = new ArrayList<>(List.of("Username"));
         for (String title : titles()) down.add(title);
-        down.add("LIVE event");
         assertEquals(down, stops(KeyEvent.KEYCODE_DPAD_DOWN));
 
         List<String> up = stops(KeyEvent.KEYCODE_DPAD_UP);
@@ -853,7 +847,7 @@ public class SectionSheetTest {
         assertTrue(up.toString(), List.of("Save", "Close").contains(up.get(down.size())));
         EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_DOWN);
         List<String> across = stops(KeyEvent.KEYCODE_DPAD_RIGHT);
-        assertEquals(List.of("Caption", "Music", "Country", "Everything in this section"), across.subList(0, 4));
+        assertEquals(List.of("Caption", "Music", "Country", "Everything in this section", "LIVE event. No setting"), across.subList(0, 5));
     }
 
     @Test public void pickingATileKeepsTheKeyboardOnItAndClosingGoesBackToTheOutline() throws Exception {
@@ -883,7 +877,6 @@ public class SectionSheetTest {
         openWithTag("Playlist");
         assertTrue(tile("Username").isSelected());
         for (View each : List.of(button("Close"), tile("Username"), tile("Date"))) EditModeTestScreen.assertShowsFocus(each);
-        stops(KeyEvent.KEYCODE_DPAD_DOWN);
         pick("Playlist");
         List<String> buttons = new ArrayList<>();
         for (View each : sheet().getFocusables(View.FOCUS_DOWN)) {
@@ -907,7 +900,7 @@ public class SectionSheetTest {
 
     @Test public void aSettingThatMayAlreadyDoItOpensItsRow() throws Exception {
         openWithTag("Playlist");
-        pickLoose("Playlist");
+        pick("Playlist");
         assertNotNull(EditModeWindowTest.withText(sheet(), "Hushfeed may already have this"));
         TextView match = null;
         for (TextView text : all(sheet(), TextView.class)) {
@@ -924,8 +917,8 @@ public class SectionSheetTest {
     @Test public void whatSomeoneWroteIsNeverSearchedFor() throws Exception {
         TikTokLabels.source = new FakeLabels();
         openWithTag("Playlist");
-        assertEquals(List.of("Button, top right"), loose());
-        pickLoose("Button, top right");
+        assertEquals(List.of("Button, at the bottom. No setting"), loose());
+        pick("Button, at the bottom");
         assertNull(EditModeWindowTest.withText(sheet(), "Hushfeed may already have this"));
         assertFalse(report().getText().toString().contains("Playlist"));
     }

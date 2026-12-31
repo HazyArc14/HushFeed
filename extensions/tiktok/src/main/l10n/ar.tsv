@@ -5357,6 +5357,29 @@ Closes the settings and edits the TikTok screen behind them.	يغلق الإعد
 Turn on Edit mode first	شغّل وضع التعديل أولًا
 More settings	المزيد من الإعدادات
 Nothing here has a Hushfeed setting yet	لا شيء هنا له إعداد في Hushfeed بعد
+# context: Edit mode: the round button TikTok's AI chat Tako has on a video. A name, so leave it as it is
+Tako	Tako
+# context: Edit mode: TikTok's Auto scroll button at the top of a video
+Auto scroll	التمرير التلقائي
+# context: Edit mode: the name of a button with a pointing hand. After a tap on it, the next tap on the TikTok screen opens the settings of what's there
+Pick something on the screen	اختر شيئًا على الشاشة
+# context: Edit mode: the name of a button with a cross. The outlines are the frames edit mode draws around the parts of the TikTok screen
+Back to the outlines	العودة إلى الإطارات
+# context: Edit mode: the title of a short list of what was where the finger tapped
+Under your finger	تحت إصبعك
+# context: Edit mode: the title of a list of all that the TikTok screen shows
+Everything on the screen	كل ما على الشاشة
+# context: Edit mode: under the name of something in such a list
+No setting yet, opens a report	لا إعداد له بعد، يفتح تقريرًا
+# context: Edit mode: under the name on a small tile, so keep it short
+No setting	بلا إعداد
+# context: Edit mode: how many settings are about something on the screen
+1 setting	إعداد واحد
+%1$d settings	%1$d إعداد
+%1$d settings|zero	%1$d إعدادات
+%1$d settings|two	%1$d إعدادان
+%1$d settings|few	%1$d إعدادات
+%1$d settings|many	%1$d إعدادًا
 Video actions	أزرار الفيديو
 Top bar	الشريط العلوي
 Bottom bar	الشريط السفلي
@@ -5390,7 +5413,6 @@ Keep editing	متابعة التعديل
 Profile views	مشاهدات الملف الشخصي
 Add friends	إضافة الأصدقاء
 Add people	إضافة الأشخاص
-Elements without a setting	عناصر بلا إعداد
 Hushfeed may already have this	قد يكون هذا موجودًا في Hushfeed بالفعل
 This is exactly what the file will hold. Nothing is sent.	هذا بالضبط ما سيحتويه الملف. لا يُرسَل أي شيء.
 Copy details	نسخ التفاصيل

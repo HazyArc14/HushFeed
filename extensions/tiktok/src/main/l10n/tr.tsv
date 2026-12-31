@@ -5006,6 +5006,25 @@ Closes the settings and edits the TikTok screen behind them.	Ayarları kapatır 
 Turn on Edit mode first	Önce Düzenleme modu seçeneğini aç
 More settings	Diğer ayarlar
 Nothing here has a Hushfeed setting yet	Buradaki hiçbir şeyin henüz bir Hushfeed ayarı yok
+# context: Edit mode: the round button TikTok's AI chat Tako has on a video. A name, so leave it as it is
+Tako	Tako
+# context: Edit mode: TikTok's Auto scroll button at the top of a video
+Auto scroll	Otomatik kaydırma
+# context: Edit mode: the name of a button with a pointing hand. After a tap on it, the next tap on the TikTok screen opens the settings of what's there
+Pick something on the screen	Ekranda bir şey seç
+# context: Edit mode: the name of a button with a cross. The outlines are the frames edit mode draws around the parts of the TikTok screen
+Back to the outlines	Çerçevelere dön
+# context: Edit mode: the title of a short list of what was where the finger tapped
+Under your finger	Parmağınızın altında
+# context: Edit mode: the title of a list of all that the TikTok screen shows
+Everything on the screen	Ekrandaki her şey
+# context: Edit mode: under the name of something in such a list
+No setting yet, opens a report	Henüz ayarı yok, rapor açar
+# context: Edit mode: under the name on a small tile, so keep it short
+No setting	Ayarı yok
+# context: Edit mode: how many settings are about something on the screen
+1 setting	1 ayar
+%1$d settings	%1$d ayar
 Video actions	Video düğmeleri
 Top bar	Üst çubuk
 Bottom bar	Alt çubuk
@@ -5039,7 +5058,6 @@ Keep editing	Düzenlemeye devam et
 Profile views	Profil görüntülemeleri
 Add friends	Arkadaş ekle
 Add people	Kişi ekle
-Elements without a setting	Ayarı olmayan öğeler
 Hushfeed may already have this	Hushfeed'de bu zaten olabilir
 This is exactly what the file will hold. Nothing is sent.	Dosyada tam olarak bu olacak. Hiçbir şey gönderilmez.
 Copy details	Ayrıntıları kopyala

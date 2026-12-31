@@ -199,11 +199,16 @@ public class ElementFinderTest {
             FrameLayout page = FakeTikTok.add(tikTok.window, tikTok.box(), tikTok.feedId("DETAIL_COMMENT_BAR_IDS"), 0, 0,
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             FakeTikTok.add(page, tikTok.text("Add comment..."), View.NO_ID, 0, 731, 360, 49);
-            FakeTikTok.add(tikTok.window, tikTok.box(), tikTok.feedId("TOP_SEARCH_BAR_IDS"), 0, 24, 360, 52);
+            FrameLayout top = FakeTikTok.add(tikTok.window, tikTok.box(), tikTok.feedId("TOP_SEARCH_BAR_IDS"), 0, 24, 360, 52);
+            FakeTikTok.add(top, tikTok.picture(), tikTok.feedId("DETAIL_BACK_BUTTON_IDS"), 0, 2, 48, 48);
+            FakeTikTok.add(top, tikTok.text("Find related content"), tikTok.feedId("DETAIL_SEARCH_BOX_IDS"), 48, 6, 300, 40);
         });
         assertEquals(new Rect(0, 727, 360, 780), wanted(found, Section.BOTTOM_BAR));
         assertEquals(new Rect(0, 20, 360, 80), wanted(found, Section.TOP_BAR));
-        assertTrue(found.views.containsKey(Element.COMMENT_BAR) && found.views.containsKey(Element.SEARCH));
+        for (Element element : new Element[] {Element.COMMENT_BAR, Element.OPENED_BACK, Element.OPENED_SEARCH}) {
+            assertTrue(element.name(), found.views.containsKey(element));
+        }
+        assertFalse("That's the feed's", found.views.containsKey(Element.SEARCH));
     }
 
     @Test public void aScreenNobodyPlannedForIsSplitByItsLargestList() {

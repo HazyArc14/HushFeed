@@ -34,6 +34,7 @@ source,target
 "%1$d results, filtered to %2$s","%1$d results, filtered to %2$s"
 %1$d setting in that file can't be restored here and was skipped,%1$d setting in that file can't be restored here and was skipped
 %1$d setting wasn't in that file and was left as it is,%1$d setting wasn't in that file and was left as it is
+%1$d settings,%1$d settings
 %1$d settings in that file can't be restored here and were skipped,%1$d settings in that file can't be restored here and were skipped
 %1$d settings weren't in that file and were left as they are,%1$d settings weren't in that file and were left as they are
 %1$d unavailable,%1$d unavailable
@@ -181,6 +182,7 @@ source,target
 "1 result so far, and more not counted","1 result so far, and more not counted"
 "1 result, filtered to %2$s","1 result, filtered to %2$s"
 1 second,1 second
+1 setting,1 setting
 1 unwatched offline video left,1 unwatched offline video left
 1 video left,1 video left
 "1, from Background play in the long-press menu","1, from Background play in the long-press menu"
@@ -472,6 +474,7 @@ Audio,Audio
 Audio only,Audio only
 Author text size,Author text size
 Auto,Auto
+Auto scroll,Auto scroll
 Auto tap,Auto tap
 Auto tap in LIVE rooms,Auto tap in LIVE rooms
 Auto tap speed,Auto tap speed
@@ -494,6 +497,7 @@ Avatar and follow button,Avatar and follow button
 Azərbaycan dili,Azərbaycan dili
 Back,Back
 "Back on Home leaves TikTok right away, with no ""Tap again to exit"" message. From another tab, Back still takes you to Home first, or to the tab Open TikTok on picks.","Back on Home leaves TikTok right away, with no ""Tap again to exit"" message. From another tab, Back still takes you to Home first, or to the tab Open TikTok on picks."
+Back to the outlines,Back to the outlines
 Back up settings,Back up settings
 Backdrop behind video text,Backdrop behind video text
 Background audio,Background audio
@@ -1045,7 +1049,6 @@ Edit on this phone,Edit on this phone
 Edit unread count,Edit unread count
 Effects,Effects
 "Effects ask TikTok's server whether your phone can run them, and some get turned down on older phones. This tells the effects server you have a Galaxy S24 Ultra instead, or the phone you type below. Sign-in and everything else still see your real phone. An effect your phone really can't run may still fail or look wrong.","Effects ask TikTok's server whether your phone can run them, and some get turned down on older phones. This tells the effects server you have a Galaxy S24 Ultra instead, or the phone you type below. Sign-in and everything else still see your real phone. An effect your phone really can't run may still fail or look wrong."
-Elements without a setting,Elements without a setting
 Empty,Empty
 "Empty the menu that opens when you press and hold TikTok's icon on the home screen. Turning this off asks TikTok to build them again. Tapping the icon still opens the app, and a shortcut you pinned yourself stays where you put it.","Empty the menu that opens when you press and hold TikTok's icon on the home screen. Turning this off asks TikTok to build them again. Tapping the icon still opens the app, and a shortcut you pinned yourself stays where you put it."
 Enable,Enable
@@ -1082,6 +1085,7 @@ Every message you changed on this phone shows its own text and side again.,Every
 Everyone you follow follows you back,Everyone you follow follows you back
 Everything,Everything
 Everything in this section,Everything in this section
+Everything on the screen,Everything on the screen
 Excluded accounts,Excluded accounts
 Exit clear display,Exit clear display
 Exit with one Back,Exit with one Back
@@ -2219,6 +2223,8 @@ No rule matches this text.,No rule matches this text.
 "No rules yet, so nothing would match.","No rules yet, so nothing would match."
 No search tabs have been seen yet,No search tabs have been seen yet
 No seen videos recorded yet.,No seen videos recorded yet.
+No setting,No setting
+"No setting yet, opens a report","No setting yet, opens a report"
 No share actions have been seen yet,No share actions have been seen yet
 No share actions match this search,No share actions match this search
 No sound to block on this video,No sound to block on this video
@@ -2488,6 +2494,7 @@ Pick for saving,Pick for saving
 Pick how TikTok's bottom bar looks and see it change as you go.,Pick how TikTok's bottom bar looks and see it change as you go.
 Pick one of %1$s fonts that come with Hushfeed. Each is shown in its own style.,Pick one of %1$s fonts that come with Hushfeed. Each is shown in its own style.
 Pick posts to save from grids and playlists,Pick posts to save from grids and playlists
+Pick something on the screen,Pick something on the screen
 Pick stories to save,Pick stories to save
 Pick the actions to remove from the share sheet. Names you typed by hand that TikTok hasn't shown yet stay in the list above.,Pick the actions to remove from the share sheet. Names you typed by hand that TikTok hasn't shown yet stay in the list above.
 Pick the buttons on TikTok's bottom bar and put them in your order.,Pick the buttons on TikTok's bottom bar and put them in your order.
@@ -3598,6 +3605,7 @@ Takes out the Share with bar with your friends' pictures that TikTok puts under 
 "Takes out the small bar above the progress bar that says a friend reposted the video, or asks you to repost it.","Takes out the small bar above the progress bar that says a friend reposted the video, or asks you to repost it."
 Takes the Record and Auto tap buttons and Ghost mode's eye off the video and puts them in the menu you get by holding the middle of a LIVE.,Takes the Record and Auto tap buttons and Ghost mode's eye off the video and puts them in the menu you get by holding the middle of a LIVE.
 "Takes the view count and its play icon off each video on profile grids. Dates, lengths and the engagement rate you turned on move up in its place.","Takes the view count and its play icon off each video on profile grids. Dates, lengths and the engagement rate you turned on move up in its place."
+Tako,Tako
 Tall,Tall
 Taller,Taller
 Tap @names in bios,Tap @names in bios
@@ -4074,6 +4082,7 @@ Unblocked you,Unblocked you
 "Under the @username on a profile, yours included, show how many videos it has, as TikTok counts them.","Under the @username on a profile, yours included, show how many videos it has, as TikTok counts them."
 "Under the @username on someone else's profile, show the month and year the account was made. It's read from the account's ID, so very old accounts show nothing.","Under the @username on someone else's profile, show the month and year the account was made. It's read from the account's ID, so very old accounts show nothing."
 Under the view count,Under the view count
+Under your finger,Under your finger
 Undid an interrupted change. Restart TikTok to apply.,Undid an interrupted change. Restart TikTok to apply.
 Undo,Undo
 Undo clearing seen videos,Undo clearing seen videos

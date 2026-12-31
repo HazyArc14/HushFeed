@@ -5267,6 +5267,28 @@ Closes the settings and edits the TikTok screen behind them.	Закрывает 
 Turn on Edit mode first	Сначала включите Режим изменения
 More settings	Другие настройки
 Nothing here has a Hushfeed setting yet	Здесь пока ни для чего нет настройки Hushfeed
+# context: Edit mode: the round button TikTok's AI chat Tako has on a video. A name, so leave it as it is
+Tako	Tako
+# context: Edit mode: TikTok's Auto scroll button at the top of a video
+Auto scroll	Автопрокрутка
+# context: Edit mode: the name of a button with a pointing hand. After a tap on it, the next tap on the TikTok screen opens the settings of what's there
+Pick something on the screen	Выбрать что-нибудь на экране
+# context: Edit mode: the name of a button with a cross. The outlines are the frames edit mode draws around the parts of the TikTok screen
+Back to the outlines	Назад к рамкам
+# context: Edit mode: the title of a short list of what was where the finger tapped
+Under your finger	Под пальцем
+# context: Edit mode: the title of a list of all that the TikTok screen shows
+Everything on the screen	Всё на экране
+# context: Edit mode: under the name of something in such a list
+No setting yet, opens a report	Настройки пока нет, откроется отчёт
+# context: Edit mode: under the name on a small tile, so keep it short
+No setting	Без настройки
+# context: Edit mode: how many settings are about something on the screen
+1 setting	1 настройка
+%1$d settings	%1$d настроек
+%1$d settings|one	%1$d настройка
+%1$d settings|few	%1$d настройки
+%1$d settings|many	%1$d настроек
 Video actions	Кнопки видео
 Top bar	Верхняя панель
 Bottom bar	Нижняя панель
@@ -5300,7 +5322,6 @@ Keep editing	Продолжить изменение
 Profile views	Просмотры профиля
 Add friends	Добавить друзей
 Add people	Добавить людей
-Elements without a setting	Элементы без настройки
 Hushfeed may already have this	Возможно, это уже есть в Hushfeed
 This is exactly what the file will hold. Nothing is sent.	Именно это будет в файле. Ничего не отправляется.
 Copy details	Копировать сведения

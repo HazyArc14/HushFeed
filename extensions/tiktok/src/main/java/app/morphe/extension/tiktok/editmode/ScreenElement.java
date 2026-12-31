@@ -7,6 +7,8 @@ package app.morphe.extension.tiktok.editmode;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Rect;
+import android.view.SurfaceView;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewParent;
 import android.widget.ImageView;
@@ -30,8 +32,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** An element no setting here is about, and what edit mode can tell it is. */
-final class LooseElement {
+/** Something on the screen a person could mean, and what edit mode can tell it is. */
+final class ScreenElement {
     /** TikTok's build gives most resources a name of three characters that says nothing. */
     private static final int READABLE = 4;
     /** Parts of a resource's name that are about how it's built. */
@@ -41,26 +43,37 @@ final class LooseElement {
 
     final View view;
     /** The views in it with something of their own to show, without those of an element inside it. */
-    final List<View> leaves;
-    /** Where it was found, and the part of the screen it was found in. */
+    final List<View> leaves = new ArrayList<>();
+    /** Where it is, and the side of the screen it's on. */
     final Rect at, area;
-    /** What it is, when only the patch with its settings is missing from this build. */
+    /** Where a tap gets to it. Some have a larger view around them for that. */
+    final Rect reach;
+    /** What it is, when edit mode has a name for it. */
     @Nullable final Element known;
-    /** Everything written on it or read out for it. Only what's in {@link #labels} may leave the app. */
-    final Set<String> texts = new LinkedHashSet<>();
-    /** The ones that are TikTok's own words. */
+    /** TikTok's own words among {@link #texts}. */
     final List<Label> labels = new ArrayList<>();
-    /** The first resource name around it that TikTok left readable, or null. */
-    @Nullable final String resource;
-    /** Set past 1 when others of the section have the same name. */
+    /** The element it's a part of, or null. */
+    @Nullable ScreenElement whole;
+    /** Whether a section offers it by itself. What's only around or inside another has to be pointed at. */
+    boolean offered;
+    /** Set past 1 when others on the screen have the same name. */
     int number;
+    @Nullable private Set<String> texts;
+    /** Its first resource name that TikTok left readable, or null. Empty until it's asked for. */
+    private String resource = "";
 
-    LooseElement(View view, List<View> leaves, Rect at, Rect area, @Nullable Element known) {
+    ScreenElement(View view, Rect at, Rect area, @Nullable Element known) {
         this.view = view;
-        this.leaves = leaves;
         this.at = at;
         this.area = area;
         this.known = known;
+        reach = new Rect(at);
+    }
+
+    /** Everything written on it or read out for it. Only what's in {@link #labels} may leave the app. */
+    Set<String> texts() {
+        if (texts != null) return texts;
+        texts = new LinkedHashSet<>();
         for (View leaf : leaves) {
             if (!(leaf instanceof TextView)) continue;
             addText(((TextView) leaf).getText());
@@ -68,9 +81,7 @@ final class LooseElement {
         }
         addText(view.getContentDescription());
         for (View leaf : leaves) addText(leaf.getContentDescription());
-        String readable = null;
-        for (String name : resourceNames()) if (readable == null && wordsOf(name) != null) readable = name;
-        resource = readable;
+        return texts;
     }
 
     private void addText(@Nullable CharSequence text) {
@@ -79,7 +90,35 @@ final class LooseElement {
     }
 
     void readLabels(Map<String, Label> known) {
-        for (String text : texts) if (known.containsKey(text)) labels.add(known.get(text));
+        labels.clear();
+        for (String text : texts()) if (known.containsKey(text)) labels.add(known.get(text));
+    }
+
+    /** The first resource name around it that TikTok left readable, or null. */
+    @Nullable
+    String resource() {
+        if (resource == null || !resource.isEmpty()) return resource;
+        resource = null;
+        for (String name : resourceNames()) if (resource == null && wordsOf(name) != null) resource = name;
+        return resource;
+    }
+
+    boolean canTap() {
+        return canTap(view);
+    }
+
+    static boolean canTap(View view) {
+        return view.isClickable() || view.isLongClickable();
+    }
+
+    /** What the rows of a list have in common. */
+    Object kind() {
+        return known != null ? known : view.getId() != View.NO_ID ? (Object) view.getId() : view;
+    }
+
+    /** The same for all that go by one name. Without a name of its own, a row goes with the other rows. */
+    Object group(Context context) {
+        return known != null || labels.isEmpty() && resource() == null ? kind() : title(context);
     }
 
     /** Its own, its picture's, then those of the views around it with nothing else in them. */
@@ -126,7 +165,7 @@ final class LooseElement {
 
     String title(Context context) {
         String name = known != null ? SettingMatch.title(context, known) : !labels.isEmpty() ? labels.get(0).text
-                : resource != null ? wordsOf(resource) : kindAndPlace(context);
+                : resource() != null ? wordsOf(resource()) : kindAndPlace(context);
         return number > 1 ? L10n.f(context, "%1$s (%2$s)", name, number) : name;
     }
 
@@ -140,7 +179,7 @@ final class LooseElement {
     @Nullable
     String meaning(Context context) {
         if (known != null) return SettingMatch.title(L10n.inEnglish(context), known);
-        if (labels.isEmpty()) return resource == null ? null : wordsOf(resource);
+        if (labels.isEmpty()) return resource() == null ? null : wordsOf(resource());
         Label label = labels.get(0);
         return label.english == null ? label.text : label.english;
     }
@@ -150,8 +189,11 @@ final class LooseElement {
     }
 
     private String kind(Context context) {
-        if (LooseViews.canTap(view)) return L10n.t(context, "Button");
-        for (View leaf : leaves) if (leaf instanceof TextView) return L10n.t(context, "Text");
+        if (canTap()) return L10n.t(context, "Button");
+        for (View leaf : leaves) {
+            if (leaf instanceof TextView) return L10n.t(context, "Text");
+            if (leaf instanceof TextureView || leaf instanceof SurfaceView) return L10n.t(context, "Video");
+        }
         return L10n.t(context, "Picture");
     }
 

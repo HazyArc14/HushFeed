@@ -14,6 +14,7 @@ import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.Window;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
@@ -131,11 +132,23 @@ public final class EditModeTestScreen {
 
     /** A touch of up to three fingers on a window, given as x, y pairs. */
     static final class Fingers {
-        private final Activity activity;
+        private final Window window;
         private long downAt;
 
         Fingers(Activity activity) {
-            this.activity = activity;
+            window = activity.getWindow();
+        }
+
+        /** On edit mode's own window, which is over TikTok's. */
+        Fingers() {
+            window = EditModeWindow.shown().getDialog().getWindow();
+        }
+
+        /** Android 6 counts any time at all as a long press here. */
+        void tap(float x, float y) {
+            down(x, y);
+            up(x, y);
+            idle(50);
         }
 
         void down(float... at) {
@@ -174,7 +187,7 @@ public final class EditModeTestScreen {
             }
             MotionEvent event = MotionEvent.obtain(downAt, SystemClock.uptimeMillis(), action, count, fingers, places,
                     0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0);
-            activity.getWindow().getCallback().dispatchTouchEvent(event);
+            window.getCallback().dispatchTouchEvent(event);
             event.recycle();
         }
     }

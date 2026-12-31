@@ -180,6 +180,7 @@ public class EditModeOutlinesTest {
 
     /** The words on a button, or on the chip in an outline. */
     private static String name(View stop) {
+        if (stop.getContentDescription() != null) return stop.getContentDescription().toString();
         return ((TextView) (stop instanceof ViewGroup ? ((ViewGroup) stop).getChildAt(0) : stop)).getText().toString();
     }
 
@@ -191,7 +192,8 @@ public class EditModeOutlinesTest {
         window().addChildrenForAccessibility(order);
         List<String> names = new ArrayList<>();
         for (View stop : order) names.add(name(stop));
-        assertEquals(List.of("Top bar", "Edit mode", "More settings", "Done", "Video", "Video info", "Video actions", "Bottom bar"), names);
+        assertEquals(List.of("Top bar", "Edit mode", "Pick something on the screen", "More settings", "Done", "Video", "Video info",
+                "Video actions", "Bottom bar"), names);
     }
 
     @Test public void aKeyboardGoesThroughAllOfItToo() {
@@ -200,11 +202,12 @@ public class EditModeOutlinesTest {
         tikTok.feed(360, 780);
         open();
         Set<String> stops = new LinkedHashSet<>();
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 8; i++) {
             stops.add(name(EditModeWindow.shown().getDialog().getCurrentFocus()));
             EditModeTestScreen.press(KeyEvent.KEYCODE_TAB);
         }
-        assertEquals(Set.of("Top bar", "More settings", "Done", "Video", "Video info", "Video actions", "Bottom bar"), stops);
+        assertEquals(Set.of("Top bar", "Pick something on the screen", "More settings", "Done", "Video", "Video info",
+                "Video actions", "Bottom bar"), stops);
     }
 
     @Test @Config(sdk = 35) @GraphicsMode(GraphicsMode.Mode.NATIVE) public void theOneWithTheFocusStandsOut() {
@@ -213,7 +216,7 @@ public class EditModeOutlinesTest {
         tikTok.feed(360, 780);
         open();
         List<View> stops = window().getFocusables(View.FOCUS_FORWARD);
-        assertEquals(FEED.size() + 2, stops.size());
+        assertEquals(FEED.size() + 3, stops.size());
         for (View stop : stops) EditModeTestScreen.assertShowsFocus(stop);
     }
 

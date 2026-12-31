@@ -59,27 +59,37 @@ final class ElementFinder {
     final Rect area;
     /** What's in front, or null when the comments leave no room for it. */
     @Nullable final Screen screen;
+    /** All of TikTok's views on this screen. */
+    final View window;
+    /** The open comments, and where they are. */
+    @Nullable final View panel;
+    @Nullable final Rect comments;
+    /** What the comments leave of the screen, however little that is. */
+    @Nullable final Rect beside;
+    /** All there is to see on the screen, whether or not edit mode knows what it is. */
+    final ScreenElements elements;
     private final Activity activity;
     private final List<View> discFrames;
-    @Nullable private final View panel;
 
     ElementFinder(Activity activity) {
         this.activity = activity;
-        View window = activity.getWindow().getDecorView();
+        window = activity.getWindow().getDecorView();
         Rect bars = SystemBarInsets.current(window);
         area = new Rect(bars.left, bars.top, window.getWidth() - bars.right, window.getHeight() - bars.bottom);
         Map<Part, List<View>> parts = VideoOverlayHider.parts(activity);
         discFrames = parts.get(Part.DISC);
         panel = commentPanel();
-        Rect comments = panel == null ? null : seenIn(panel, area);
+        comments = panel == null ? null : seenIn(panel, area);
         int least = dp(SectionBounds.LEAST_DP);
-        Rect pane = comments == null ? area
+        beside = comments == null ? area
                 : SectionBounds.largestFree(area, Collections.singletonList(comments), 0, least);
-        boolean room = pane != null && (comments == null || pane.width() >= least && pane.height() >= least);
-        screen = room ? screen(window, pane) : null;
-        if (screen == Screen.VIDEO) addVideo(parts, pane);
-        else if (screen != null) addPage(parts, window, pane, screen);
+        boolean room = beside != null && (comments == null || beside.width() >= least && beside.height() >= least);
+        screen = room ? screen(beside) : null;
+        if (screen == Screen.VIDEO) addVideo(parts, beside);
+        else if (screen != null) addPage(parts, beside, screen);
         if (comments != null) addComments(parts, comments);
+        elements = new ScreenElements(this);
+        elements.join();
     }
 
     /** Every section on the screen, whether or not there's room for its outline. */
@@ -89,12 +99,21 @@ final class ElementFinder {
         return parts;
     }
 
-    /** What {@code section} is somewhere inside of. */
-    View rootOf(Section section) {
-        return section.isInComments() ? panel : activity.getWindow().getDecorView();
+    /** The section a point belongs to. Between the outlines that's the one that takes the rest. */
+    @Nullable
+    Section sectionAt(int x, int y, Map<Section, Rect> placed) {
+        for (Map.Entry<Section, Rect> each : placed.entrySet()) if (each.getValue().contains(x, y)) return each.getKey();
+        Section section = null;
+        for (SectionBounds.Part part : all()) {
+            // Where the comments leave a strip too narrow for a section, theirs are the closest.
+            if (section != null && !part.pane.contains(x, y)) continue;
+            if (part.wanted != null && part.wanted.contains(x, y)) return part.section;
+            if (section == null || part.wanted == null) section = part.section;
+        }
+        return section;
     }
 
-    private Screen screen(View window, Rect pane) {
+    private Screen screen(Rect pane) {
         if (FeedVisibility.isStoryVisible(activity)) return Screen.STORY;
         List<String> pages = Pages.inFront(window, pane);
         pages.add(activity.getClass().getName());
@@ -167,6 +186,8 @@ final class ElementFinder {
             if (element.section == Section.VIDEO_ACTIONS && views.containsKey(element)) actions.addAll(views.get(element));
         }
         add(rest, Section.VIDEO_ACTIONS, pane, actions);
+        // Not always right above the others, so it's in their outline only where it fits there.
+        put(Element.TAKO, parts.get(Part.TAKO));
         // The info's frame is as wide as the screen, so only what's written in it counts.
         add(rest, Section.VIDEO_INFO, pane, leaves(info, null));
         rest.add(new SectionBounds.Part(Section.VIDEO, pane, null));
@@ -175,13 +196,18 @@ final class ElementFinder {
     private List<View> topBar(Map<Part, List<View>> parts) {
         put(Element.TABS, parts.get(Part.TABS));
         put(Element.LIVE_BUTTON, parts.get(Part.LIVE_BUTTON));
-        put(Element.SEARCH, parts.get(Part.OPENED_TOP_BAR));
+        put(Element.SEARCH, parts.get(Part.SEARCH_ICON));
+        List<View> opened = parts.get(Part.OPENED_TOP_BAR);
+        put(Element.OPENED_BACK, within(opened, parts.get(Part.OPENED_BACK)));
+        put(Element.OPENED_SEARCH, within(opened, parts.get(Part.OPENED_SEARCH)));
+        put(Element.AUTO_SCROLL, parts.get(Part.AUTO_SCROLL));
         List<View> following = new ArrayList<>(parts.get(Part.STORIES));
         following.addAll(parts.get(Part.STORY_COUNT));
         put(Element.FOLLOWING_ROW, following);
         List<View> top = new ArrayList<>(parts.get(Part.TABS));
         top.addAll(parts.get(Part.LIVE_BUTTON));
-        top.addAll(parts.get(Part.OPENED_TOP_BAR));
+        top.addAll(parts.get(Part.SEARCH_ICON));
+        top.addAll(opened);
         top.addAll(following);
         return top;
     }
@@ -201,7 +227,7 @@ final class ElementFinder {
     }
 
     /** A screen that isn't the feed's or an opened video's. The feed's own bars stay around some of them. */
-    private void addPage(Map<Part, List<View>> parts, View window, Rect pane, Screen screen) {
+    private void addPage(Map<Part, List<View>> parts, Rect pane, Screen screen) {
         if (screen.top == null) {
             panes.put(screen.content, pane);
             rest.add(new SectionBounds.Part(screen.content, pane, null));
@@ -298,27 +324,32 @@ final class ElementFinder {
         List<Rect> places = new ArrayList<>();
         if (!views.containsKey(element)) return places;
         for (View view : views.get(element)) {
-            Rect at = seenIn(view, panes.get(element.section));
+            Rect at = placeOf(view, panes.get(element.section));
             if (at != null) places.add(at);
         }
         return places;
+    }
+
+    /** Where {@code view} is, or for one laid out over the whole page only what shows of it. */
+    @Nullable
+    static Rect placeOf(View view, Rect pane) {
+        Rect at = seenIn(view, pane);
+        if (at == null || at.height() <= pane.height() / 2) return at;
+        Rect drawn = new Rect();
+        for (View leaf : leaves(Collections.singletonList(view), null)) {
+            Rect each = seenIn(leaf, pane);
+            if (each != null) drawn.union(each);
+        }
+        return drawn.isEmpty() ? null : drawn;
     }
 
     /** @return what the section covers, which is nothing when none of {@code covered} is in sight */
     private Rect add(List<SectionBounds.Part> parts, Section section, Rect pane, List<View> covered) {
         Rect wanted = new Rect();
         for (View view : covered) {
-            Rect at = seenIn(view, pane);
-            if (at == null) continue;
-            if (at.height() <= pane.height() / 2) {
-                wanted.union(at);
-                continue;
-            }
             // An opened video's comment bar is laid out over the whole page, with the bar at its foot.
-            for (View leaf : leaves(Collections.singletonList(view), null)) {
-                Rect drawn = seenIn(leaf, pane);
-                if (drawn != null) wanted.union(drawn);
-            }
+            Rect at = placeOf(view, pane);
+            if (at != null) wanted.union(at);
         }
         if (wanted.isEmpty()) return wanted;
         // The outline goes around what it holds, not over its edge.
@@ -332,11 +363,17 @@ final class ElementFinder {
     @Nullable
     static Rect seenIn(View view, Rect pane) {
         for (ViewParent at = view.getParent(); at instanceof View; at = at.getParent()) if (hidden((View) at)) return null;
+        return shownIn(view, pane);
+    }
+
+    /** The same for a view that nothing around it hides. */
+    @Nullable
+    static Rect shownIn(View view, Rect pane) {
         Rect rect = new Rect();
         return !hidden(view) && view.getGlobalVisibleRect(rect) && rect.intersect(pane) ? rect : null;
     }
 
-    private static boolean hidden(View view) {
+    static boolean hidden(View view) {
         return view.getVisibility() != View.VISIBLE || view.getAlpha() == 0;
     }
 

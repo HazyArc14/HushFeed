@@ -7,6 +7,7 @@ package app.morphe.extension.tiktok.editmode;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -37,7 +38,7 @@ final class TitleRow extends LinearLayout {
         return action;
     }
 
-    TitleRow(Context context, TextView title, TextView... actions) {
+    TitleRow(Context context, TextView title, View... actions) {
         super(context);
         this.title = title;
         title.setGravity(Gravity.CENTER_VERTICAL);
@@ -45,7 +46,7 @@ final class TitleRow extends LinearLayout {
         title.setMinimumHeight(SettingsUi.dp(context, 48));
         SettingsUi.markHeading(title);
         this.actions = SettingsUi.actionRow(context);
-        for (TextView action : actions) this.actions.addView(action);
+        for (View action : actions) this.actions.addView(action);
         setGravity(Gravity.CENTER_VERTICAL);
         addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT));
         addView(this.actions, new LayoutParams(0, LayoutParams.WRAP_CONTENT));

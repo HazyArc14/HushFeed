@@ -4333,6 +4333,16 @@ Closes the settings and edits the TikTok screen behind them.,Menutup pengaturan 
 Turn on Edit mode first,Nyalakan Mode edit dulu
 More settings,Pengaturan lainnya
 Nothing here has a Hushfeed setting yet,Belum ada yang punya pengaturan Hushfeed di sini
+Tako,Tako
+Auto scroll,Auto scroll
+Pick something on the screen,Pilih sesuatu di layar
+Back to the outlines,Kembali ke bingkai
+Under your finger,Di bawah jari Anda
+Everything on the screen,Semua di layar
+"No setting yet, opens a report","Belum ada pengaturan, membuka laporan"
+No setting,Tanpa pengaturan
+1 setting,1 pengaturan
+%1$d settings,%1$d pengaturan
 Video actions,Tombol video
 Top bar,Bilah atas
 Bottom bar,Bilah bawah
@@ -4365,7 +4375,6 @@ Keep editing,Lanjut mengedit
 Profile views,Tayangan profil
 Add friends,Tambah teman
 Add people,Tambah orang
-Elements without a setting,Elemen tanpa pengaturan
 Hushfeed may already have this,Hushfeed mungkin sudah punya ini
 This is exactly what the file will hold. Nothing is sent.,Persis inilah isi filenya nanti. Tidak ada yang dikirim.
 Copy details,Salin detail

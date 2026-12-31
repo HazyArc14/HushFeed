@@ -63,15 +63,15 @@ public class ElementReportTest {
         EditModeTestScreen.idle(50);
         ElementFinder found = new ElementFinder(tikTok.activity);
         SectionBounds bounds = new SectionBounds(found.edges, found.rest, 48, SectionBounds.GAP_DP, SectionBounds.LEAST_DP);
-        List<LooseElement> elements = LooseViews.find(found, section, bounds.outlines, offered);
+        found.elements.name(tikTok.activity, known);
+        List<ScreenElement> elements = found.elements.besides(tikTok.activity, section, bounds.outlines, offered);
         assertEquals(1, elements.size());
-        elements.get(0).readLabels(known);
         return ElementReport.of(tikTok.activity, elements.get(0), section, found);
     }
 
     private String report(View view) {
-        LooseElement element = new LooseElement(view, ElementFinder.leaves(Collections.singletonList(view), null),
-                new Rect(0, 0, 100, 40), new Rect(0, 0, 360, 780), null);
+        ScreenElement element = new ScreenElement(view, new Rect(0, 0, 100, 40), new Rect(0, 0, 360, 780), null);
+        element.leaves.addAll(ElementFinder.leaves(Collections.singletonList(view), null));
         element.readLabels(known);
         return ElementReport.of(tikTok.activity, element, Section.VIDEO, new ElementFinder(tikTok.activity));
     }

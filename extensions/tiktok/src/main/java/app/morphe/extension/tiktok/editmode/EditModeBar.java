@@ -6,24 +6,38 @@ package app.morphe.extension.tiktok.editmode;
 
 import android.content.Context;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.os.Build;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.morphe.extension.shared.Utils;
+import app.morphe.extension.tiktok.blockauthor.OverlayGlyphDrawable;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 
-/** The bar along the top of edit mode: its name, the settings with no place on the screen, and Done. */
+/** The bar along the top of edit mode: its name, the picker, the settings with no place on the screen, and Done. */
 final class EditModeBar extends LinearLayout {
+    private static final int ICON_INSET_DP = 4;
+
+    /** Where the keyboard goes when the picker is turned off. */
+    final View finger;
     private final TextView notice;
 
-    EditModeBar(Context context, Runnable onMore, Runnable onDone) {
+    EditModeBar(Context context, Runnable onPick, Runnable onMore, Runnable onDone) {
         super(context);
         setOrientation(VERTICAL);
         setBackground(SettingsUi.overlayBanner(context));
         setPaddingRelative(SettingsUi.dp(context, 16), 0, SettingsUi.dp(context, 4), 0);
+        finger = finger(context, false, onPick);
         addView(new TitleRow(context, SettingsUi.text(context, L10n.t(context, "Edit mode"),
-                SettingsUi.TEXT_TITLE, SettingsUi.OVERLAY_TEXT, Typeface.BOLD),
+                SettingsUi.TEXT_TITLE, SettingsUi.OVERLAY_TEXT, Typeface.BOLD), finger,
                 action(context, L10n.t(context, "More settings"), onMore),
                 action(context, L10n.t(context, "Done"), onDone)));
         notice = SettingsUi.text(context, L10n.t(context, "Nothing here has a Hushfeed setting yet"),
@@ -39,10 +53,53 @@ final class EditModeBar extends LinearLayout {
         notice.setVisibility(show ? VISIBLE : GONE);
     }
 
+    /** A tap beside its buttons isn't one on what's under it. */
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        return true;
+    }
+
     int heightFor(int width) {
         measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         return getMeasuredHeight();
+    }
+
+    /** The picker's button, in a light box while it's on. */
+    static ImageView finger(Context context, boolean on, Runnable onTap) {
+        ImageView finger = icon(context, OverlayGlyphDrawable.Shape.FINGER, on ? SettingsUi.DARK_SURFACE : SettingsUi.OVERLAY_TEXT,
+                L10n.t(context, "Pick something on the screen"), onTap);
+        if (!on) return finger;
+        GradientDrawable box = SettingsUi.roundedSurface(context, SettingsUi.RADIUS_CONTROL, false);
+        box.setColor(SettingsUi.OVERLAY_TEXT);
+        finger.setBackground(new InsetDrawable(box, SettingsUi.dp(context, ICON_INSET_DP)));
+        finger.setSelected(true);
+        return finger;
+    }
+
+    /** A button that's only a drawing. Its name is read out, and shows when it's held. */
+    static ImageView icon(Context context, OverlayGlyphDrawable.Shape shape, int color, String name, Runnable onTap) {
+        ImageView icon = new ImageView(context);
+        int size = SettingsUi.dp(context, 48), around = SettingsUi.dp(context, ICON_INSET_DP);
+        icon.setPadding(around, around, around, around);
+        icon.setLayoutParams(new ViewGroup.LayoutParams(size, size));
+        icon.setMinimumWidth(size);
+        icon.setMinimumHeight(size);
+        icon.setImageDrawable(new OverlayGlyphDrawable(shape, color, SettingsUi.strokePx(context, 2)));
+        icon.setForeground(SettingsUi.overlayAction(context, SettingsUi.RADIUS_OVERLAY));
+        icon.setContentDescription(name);
+        icon.setFocusable(true);
+        icon.setOnClickListener(tapped -> EditMode.guard(onTap));
+        SettingsUi.markAsButton(icon);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            icon.setTooltipText(name);
+        } else {
+            icon.setOnLongClickListener(held -> {
+                Utils.showToastShort(name);
+                return true;
+            });
+        }
+        return icon;
     }
 
     private static TextView action(Context context, String label, Runnable onTap) {

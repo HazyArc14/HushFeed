@@ -26,6 +26,7 @@ import app.morphe.extension.tiktok.feed.VideoOverlayHider;
 import app.morphe.extension.tiktok.inbox.InboxFilter;
 import app.morphe.extension.tiktok.profile.ProfileTopBar;
 
+import com.ss.android.ugc.aweme.common.widget.ScrollingPage;
 import com.ss.android.ugc.aweme.common.widget.VerticalViewPager;
 import com.ss.android.ugc.aweme.feed.TagTap;
 import com.ss.android.ugc.profile.business.profile.tab.AwemeListFragmentImpl;
@@ -46,17 +47,6 @@ final class FakeTikTok implements AutoCloseable {
     /** Down to the end of a page's own bar, which starts under the status bar. */
     static final int HEAD = 72;
     private static final String[] TABS = {"HOME", "FRIENDS", "INBOX", "PROFILE"};
-
-    /** Like TikTok's own scrolling layouts and its lists, whose rows are their children. */
-    static final class Scrolling extends FrameLayout {
-        Scrolling(Activity activity) {
-            super(activity);
-        }
-
-        @Override public boolean canScrollVertically(int direction) {
-            return true;
-        }
-    }
 
     private final Map<String, Integer> ids = new HashMap<>();
     private final List<ResourceIdCache> caches = new ArrayList<>();
@@ -188,7 +178,7 @@ final class FakeTikTok implements AutoCloseable {
     FrameLayout listPage(Object fragment, int width, int height, int top, int bottom) {
         FrameLayout page = page(add(window, box(), View.NO_ID, 0, 0, width, height), fragment);
         add(page, text("Title"), View.NO_ID, 60, 24, width - 120, top - 24);
-        FrameLayout list = add(page, new Scrolling(activity), View.NO_ID, 0, top, width, height - top - bottom);
+        FrameLayout list = add(page, new ScrollingPage(activity), View.NO_ID, 0, top, width, height - top - bottom);
         for (int at = 0; at < height; at += 72) add(list, text("A row"), View.NO_ID, 0, at, width, 72);
         if (bottom > 0) add(page, text("Write something"), View.NO_ID, 12, height - bottom, width - 24, bottom);
         return page;
@@ -197,14 +187,14 @@ final class FakeTikTok implements AutoCloseable {
     /** A profile, whose {@code header} and videos scroll together under its bar. */
     FrameLayout profile(Object fragment, int width, int height, int header, boolean videos) {
         FrameLayout page = page(add(window, box(), View.NO_ID, 0, 0, width, height), fragment);
-        FrameLayout column = add(page, new Scrolling(activity), View.NO_ID, 0, HEAD, width, height - HEAD);
+        FrameLayout column = add(page, new ScrollingPage(activity), View.NO_ID, 0, HEAD, width, height - HEAD);
         add(column, picture(), View.NO_ID, width / 2 - 48, 0, 96, 96);
         add(column, text("@someone"), View.NO_ID, 0, 100, width, 24);
         add(column, text("A row of shortcuts"), View.NO_ID, 0, header - 90, width, 40);
         add(column, text("Videos"), View.NO_ID, 0, header - 40, width, 40);
         FrameLayout tab = page(add(column, box(), View.NO_ID, 0, header, width, height), new AwemeListFragmentImpl(activity));
         if (videos) {
-            FrameLayout grid = add(tab, new Scrolling(activity), View.NO_ID, 0, 0, width, height);
+            FrameLayout grid = add(tab, new ScrollingPage(activity), View.NO_ID, 0, 0, width, height);
             for (int i = 0; i < 12; i++) add(grid, picture(), View.NO_ID, i % 3 * width / 3, i / 3 * 160, width / 3, 160);
         } else {
             add(tab, text("No videos yet"), View.NO_ID, 0, 20, width, 24);
@@ -222,7 +212,7 @@ final class FakeTikTok implements AutoCloseable {
         add(page, picture(), id(InboxFilter.class, "HEADER_ADD_PEOPLE_IDS"), 4, 24, BAR, BAR);
         add(page, text("Inbox"), View.NO_ID, width / 3, 24, width / 3, BAR);
         add(page, picture(), id(InboxFilter.class, "HEADER_SEARCH_IDS"), width - 52, 24, BAR, BAR);
-        FrameLayout list = add(page, new Scrolling(activity), id(InboxFilter.class, "LIST_IDS"), 0, HEAD, width, height - HEAD);
+        FrameLayout list = add(page, new ScrollingPage(activity), id(InboxFilter.class, "LIST_IDS"), 0, HEAD, width, height - HEAD);
         FrameLayout stories = add(list, box(), View.NO_ID, 0, 0, width, 110);
         add(stories, text("Create"), id(InboxFilter.class, "STORIES_TITLE_IDS"), 12, 80, 72, 20);
         for (int at = 110; at < height; at += 72) add(list, text("A chat"), View.NO_ID, 0, at, width, 72);
@@ -254,6 +244,49 @@ final class FakeTikTok implements AutoCloseable {
         add(info, text("What the video is about"), feedId("CAPTION_IDS"), 12, 30, width - 100, 40);
         add(info, text("A song"), feedId("MUSIC_IDS"), 12, 90, 120, 24);
         add(info, box(), View.NO_ID, 0, 0, width, 118);
+    }
+
+    /** The round button of TikTok's AI chat, which has no words on it and none read out for it. */
+    FrameLayout tako(FrameLayout cell, int left, int top) {
+        return button(cell, "TAKO_IDS", left, top, 36);
+    }
+
+    /** Lies over the video in the window, and not in the video's own cell. */
+    FrameLayout autoScroll(int left, int top) {
+        return button(window, "AUTO_SCROLL_IDS", left, top, 36);
+    }
+
+    FrameLayout searchIcon(int left, int top) {
+        return button(window, "SEARCH_ICON_IDS", left, top, BAR);
+    }
+
+    private FrameLayout button(ViewGroup parent, String id, int left, int top, int size) {
+        FrameLayout button = add(parent, box(), feedId(id), left, top, size, size);
+        add(button, picture(), View.NO_ID, 6, 6, size - 12, size - 12);
+        button.setOnClickListener(new TagTap());
+        return button;
+    }
+
+    /** As Hushfeed's own setting for it does. */
+    void moveActionsToTheLeft(FrameLayout cell) {
+        for (String button : new String[] {"AVATAR", "LIKE", "COMMENT", "FAVORITE", "SHARE", "MUSIC"}) {
+            cell.findViewById(feedId(button + "_BUTTON_IDS")).setTranslationX(-280);
+        }
+        cell.findViewById(feedId("ANCHOR_IDS")).setTranslationX(76);
+    }
+
+    /** Has TikTok listen to every button, picture and text there is, as if there were something behind each. */
+    void listenToAll() {
+        listen(window, false);
+    }
+
+    private static void listen(View view, boolean inButton) {
+        boolean words = view instanceof ImageView || view instanceof TextView && ElementFinder.draws(view);
+        boolean button = view.getId() != View.NO_ID && view.getLayoutParams().width > 0 && view.getLayoutParams().width <= 120;
+        if (button || words && !inButton) view.setOnClickListener(new TagTap());
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) listen(group.getChildAt(i), inButton || view.isClickable());
     }
 
     /** A chip TikTok puts on some videos. Hushfeed has no setting about it. */

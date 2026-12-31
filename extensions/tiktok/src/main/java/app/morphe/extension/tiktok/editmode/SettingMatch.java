@@ -26,6 +26,7 @@ final class SettingMatch {
         SHARE(EditScreens.Section.VIDEO_ACTIONS, "share"),
         DISC(EditScreens.Section.VIDEO_ACTIONS, "disc"),
         COUNTS(EditScreens.Section.VIDEO_ACTIONS, "counts"),
+        TAKO(EditScreens.Section.VIDEO_ACTIONS, "tako"),
 
         CREATOR(EditScreens.Section.VIDEO_INFO, "name", "author", "handle", "engagement"),
         DATE(EditScreens.Section.VIDEO_INFO, "date", "month", "time"),
@@ -36,8 +37,11 @@ final class SettingMatch {
         TABS(EditScreens.Section.TOP_BAR, "tab", "tabs", "for you", "friends"),
         LIVE_BUTTON(EditScreens.Section.TOP_BAR, "live button"),
         SIDE_MENU(EditScreens.Section.TOP_BAR, "side menu"),
-        SEARCH(EditScreens.Section.TOP_BAR, "search"),
+        SEARCH(EditScreens.Section.TOP_BAR, "search button"),
+        OPENED_SEARCH(EditScreens.Section.TOP_BAR, "search bar"),
+        OPENED_BACK(EditScreens.Section.TOP_BAR, "back button"),
         FOLLOWING_ROW(EditScreens.Section.TOP_BAR, "on following", "story rows"),
+        AUTO_SCROLL(EditScreens.Section.TOP_BAR, "auto scroll icon"),
 
         HOME_TAB(EditScreens.Section.BOTTOM_BAR, "home"),
         INBOX_TAB(EditScreens.Section.BOTTOM_BAR, "inbox tab", "inbox"),
@@ -121,6 +125,7 @@ final class SettingMatch {
             case SHARE: return L10n.t(context, "Share");
             case DISC: return L10n.t(context, "Music disc");
             case COUNTS: return L10n.t(context, "Counts under the buttons");
+            case TAKO: return L10n.t(context, "Tako");
             case CREATOR:
             case COMMENT_NAME: return L10n.t(context, "Username");
             case DATE: return L10n.t(context, "Date");
@@ -130,10 +135,13 @@ final class SettingMatch {
             case TABS: return L10n.t(context, "Feed tabs");
             case LIVE_BUTTON: return L10n.t(context, "LIVE button");
             case SIDE_MENU: return L10n.t(context, "Side menu");
+            case OPENED_BACK: return L10n.t(context, "Back");
             case FOLLOWING_ROW: return L10n.t(context, "Stories");
+            case AUTO_SCROLL: return L10n.t(context, "Auto scroll");
             case HOME_TAB: return L10n.t(context, "Home");
             case INBOX_TAB: return L10n.t(context, "Inbox");
             case COMMENT_BAR: return L10n.t(context, "Comment bar");
+            case OPENED_SEARCH:
             case SEARCH_BAR: return L10n.t(context, "Search bar");
             case COMMENT_SORT: return L10n.t(context, "Sorting");
             case COMMENT_CLOSE: return L10n.t(context, "Close button");

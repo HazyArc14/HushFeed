@@ -41,14 +41,14 @@ final class ElementReport {
     }
 
     private final Activity activity;
-    private final LooseElement element;
+    private final ScreenElement element;
     private final Section section;
     private final ElementFinder found;
     private final Resources resources;
     private final StringBuilder text = new StringBuilder();
     private int children;
 
-    private ElementReport(Activity activity, LooseElement element, Section section, ElementFinder found) {
+    private ElementReport(Activity activity, ScreenElement element, Section section, ElementFinder found) {
         this.activity = activity;
         this.element = element;
         this.section = section;
@@ -56,7 +56,7 @@ final class ElementReport {
         resources = element.view.getResources();
     }
 
-    static String of(Activity activity, LooseElement element, Section section, ElementFinder found) {
+    static String of(Activity activity, ScreenElement element, Section section, ElementFinder found) {
         ElementReport report = new ElementReport(activity, element, section, found);
         report.write();
         return report.text.toString();
@@ -91,7 +91,7 @@ final class ElementReport {
         addLine("List adapter: ", this::adapter);
         text.append('\n');
         addLine("Named by: ", () -> element.known != null ? "edit mode" : !element.labels.isEmpty() ? "TikTok's own label"
-                : element.resource != null ? "the resource name " + element.resource : "its kind and place");
+                : element.resource() != null ? "the resource name " + element.resource() : "its kind and place");
         addLine("Text: ", this::texts);
         addLine("Icon: ", element::iconName);
         addLine("Place: ", this::place);
@@ -167,13 +167,13 @@ final class ElementReport {
 
     /** TikTok's own words. Anything else may be a person's, and only counts as being there. */
     private String texts() {
-        if (element.texts.isEmpty()) return "none";
+        if (element.texts().isEmpty()) return "none";
         List<String> parts = new ArrayList<>();
         for (TikTokLabels.Label label : element.labels) {
             String english = label.english == null || label.english.equals(label.text) ? "" : ", in English \"" + label.english + "\"";
             parts.add("\"" + label.text + "\"" + english + ", string " + strings(label.ids));
         }
-        if (parts.size() < element.texts.size()) parts.add(parts.isEmpty() ? "has text, left out" : "has other text, left out");
+        if (parts.size() < element.texts().size()) parts.add(parts.isEmpty() ? "has text, left out" : "has other text, left out");
         return TextUtils.join("; ", parts).replace('\n', ' ');
     }
 

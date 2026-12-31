@@ -13,6 +13,7 @@ import static app.morphe.extension.tiktok.editmode.SectionSheetTest.scrollDown;
 import static app.morphe.extension.tiktok.editmode.SectionSheetTest.sheet;
 import static app.morphe.extension.tiktok.editmode.SectionSheetTest.size;
 import static app.morphe.extension.tiktok.editmode.SectionSheetTest.tap;
+import static app.morphe.extension.tiktok.editmode.SectionSheetTest.tile;
 import static app.morphe.extension.tiktok.editmode.SectionSheetTest.tiles;
 import static app.morphe.extension.tiktok.editmode.SectionSheetTest.titles;
 
@@ -212,7 +213,8 @@ public class PinnedPreviewTest {
 
     @Test public void aSectionWithoutElementsHasItsPictureToo() {
         open(Section.VIDEO);
-        assertTrue(tiles().isEmpty());
+        assertEquals(List.of("Everything in this section"), tiles());
+        assertFalse("nothing to choose from", tile("Everything").isShown());
         assertEquals(PinnedPreview.HEIGHT_DP + 8, at(preview()).height());
     }
 

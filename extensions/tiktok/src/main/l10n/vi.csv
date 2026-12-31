@@ -4331,6 +4331,16 @@ Closes the settings and edits the TikTok screen behind them.,Đóng cài đặt 
 Turn on Edit mode first,Hãy bật Chế độ sửa trước
 More settings,Cài đặt khác
 Nothing here has a Hushfeed setting yet,Chưa có gì ở đây có cài đặt Hushfeed
+Tako,Tako
+Auto scroll,Tự động cuộn
+Pick something on the screen,Chọn một thứ trên màn hình
+Back to the outlines,Quay lại các khung
+Under your finger,Dưới ngón tay bạn
+Everything on the screen,Mọi thứ trên màn hình
+"No setting yet, opens a report","Chưa có cài đặt, sẽ mở báo cáo"
+No setting,Chưa có cài đặt
+1 setting,1 cài đặt
+%1$d settings,%1$d cài đặt
 Video actions,Nút trên video
 Top bar,Thanh trên cùng
 Bottom bar,Thanh dưới cùng
@@ -4363,7 +4373,6 @@ Keep editing,Tiếp tục chỉnh sửa
 Profile views,Lượt xem trang cá nhân
 Add friends,Thêm bạn bè
 Add people,Thêm người
-Elements without a setting,Phần tử chưa có cài đặt
 Hushfeed may already have this,Có thể Hushfeed đã có sẵn
 This is exactly what the file will hold. Nothing is sent.,Tệp sẽ chứa đúng nội dung này. Không có gì được gửi đi.
 Copy details,Sao chép chi tiết

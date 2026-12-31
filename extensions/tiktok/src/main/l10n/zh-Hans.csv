@@ -4331,6 +4331,16 @@ Closes the settings and edits the TikTok screen behind them.,关闭设置，然�
 Turn on Edit mode first,请先打开编辑模式
 More settings,更多设置
 Nothing here has a Hushfeed setting yet,这里还没有任何内容有 Hushfeed 设置
+Tako,Tako
+Auto scroll,自动滚动
+Pick something on the screen,在屏幕上选择内容
+Back to the outlines,返回区域框
+Under your finger,手指下方
+Everything on the screen,屏幕上的全部内容
+"No setting yet, opens a report",暂无设置，将打开报告
+No setting,没有设置
+1 setting,1 项设置
+%1$d settings,%1$d 项设置
 Video actions,视频按钮
 Top bar,顶部栏
 Bottom bar,底部栏
@@ -4363,7 +4373,6 @@ Keep editing,继续编辑
 Profile views,主页访客记录
 Add friends,添加朋友
 Add people,添加人员
-Elements without a setting,没有设置的元素
 Hushfeed may already have this,Hushfeed 可能已有此功能
 This is exactly what the file will hold. Nothing is sent.,文件内容与此完全相同. 不会发送任何内容.
 Copy details,复制详情

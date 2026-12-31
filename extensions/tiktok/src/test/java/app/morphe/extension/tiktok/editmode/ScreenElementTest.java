@@ -38,7 +38,7 @@ import java.util.Map;
 /** What edit mode calls an element, from the best clue there is on it. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {23, 35})
-public class LooseElementTest {
+public class ScreenElementTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
     private static final Rect AREA = new Rect(0, 0, 300, 600);
 
@@ -68,12 +68,13 @@ public class LooseElementTest {
         return picture;
     }
 
-    private LooseElement of(View view) {
+    private ScreenElement of(View view) {
         return of(view, new Rect(100, 200, 200, 230));
     }
 
-    private LooseElement of(View view, Rect at) {
-        LooseElement element = new LooseElement(view, ElementFinder.leaves(Collections.singletonList(view), null), at, AREA, null);
+    private ScreenElement of(View view, Rect at) {
+        ScreenElement element = new ScreenElement(view, at, AREA, null);
+        element.leaves.addAll(ElementFinder.leaves(Collections.singletonList(view), null));
         element.readLabels(known);
         return element;
     }
@@ -81,7 +82,7 @@ public class LooseElementTest {
     @Test public void tiktoksOwnLabelOnItIsItsName() {
         group.addView(picture());
         group.addView(text(" LIVE-Event\n"));
-        LooseElement tag = of(group);
+        ScreenElement tag = of(group);
 
         assertEquals("LIVE-Event", tag.title(context));
         assertEquals("LIVE event", tag.englishTitle(context));
@@ -99,7 +100,7 @@ public class LooseElementTest {
 
     @Test public void whatSomeoneWroteNeverNamesIt() {
         group.addView(text("zach_1999"));
-        LooseElement name = of(group);
+        ScreenElement name = of(group);
 
         assertEquals("Text, in the middle", name.title(context));
         assertNull(name.meaning(context));
@@ -142,9 +143,9 @@ public class LooseElementTest {
             {"tv_music_name", "Music name"}, {"icon_3pt_live_music", "Live music"}, {"tvSeeMore", "See more"},
             {"close_button", "Close button"}, {"iv_avatar_ring_2", "Avatar ring"}, {"btn_reset_all", "Reset all"},
         };
-        for (String[] each : names) assertEquals(each[1], LooseElement.wordsOf(each[0]));
+        for (String[] each : names) assertEquals(each[1], ScreenElement.wordsOf(each[0]));
         for (String nothing : new String[] {null, "", "ku8", "e86", "iv_icon", "text", "v_content", "view_2"}) {
-            assertNull(nothing, LooseElement.wordsOf(nothing));
+            assertNull(nothing, ScreenElement.wordsOf(nothing));
         }
     }
 
@@ -164,7 +165,7 @@ public class LooseElementTest {
     }
 
     @Test public void anotherOneOfTheSameNameHasANumber() {
-        LooseElement second = of(text("LIVE-Event"));
+        ScreenElement second = of(text("LIVE-Event"));
         second.number = 2;
 
         assertEquals("LIVE-Event (2)", second.title(context));
@@ -172,7 +173,7 @@ public class LooseElementTest {
     }
 
     @Test @Config(qualifiers = "de") public void aPhoneInAnotherLanguageStillGetsAnEnglishReport() {
-        LooseElement button = of(picture(), new Rect(0, 560, 40, 600));
+        ScreenElement button = of(picture(), new Rect(0, 560, 40, 600));
 
         assertEquals(L10n.f(context, "%1$s, %2$s", L10n.t(context, "Picture"), L10n.t(context, "bottom left")), button.title(context));
         assertEquals("Bild, unten links", button.title(context));
@@ -181,7 +182,8 @@ public class LooseElementTest {
 
     @Test @Config(qualifiers = "de") public void oneEditModeKnowsGoesByThatName() {
         TextView like = text("LIVE-Event");
-        LooseElement element = new LooseElement(like, Collections.singletonList(like), new Rect(0, 0, 40, 40), AREA, Element.LIKE);
+        ScreenElement element = new ScreenElement(like, new Rect(0, 0, 40, 40), AREA, Element.LIKE);
+        element.leaves.add(like);
         element.readLabels(known);
 
         assertEquals(L10n.t(context, "Like"), element.title(context));

@@ -7,7 +7,9 @@ package app.morphe.extension.tiktok.editmode;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
@@ -37,7 +39,7 @@ import java.util.Set;
 /** What edit mode finds in a section besides the elements it has settings for. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {23, 35}, qualifiers = "w360dp-h780dp-mdpi")
-public class LooseViewsTest {
+public class ScreenElementsTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
     private FakeTikTok tikTok;
     private FrameLayout cell;
@@ -52,18 +54,19 @@ public class LooseViewsTest {
         EditModeTestScreen.reset();
     }
 
-    private List<LooseElement> find(Section section, Element... withoutSettings) {
+    private List<ScreenElement> find(Section section, Element... withoutSettings) {
         EditModeTestScreen.idle(50);
         ElementFinder found = new ElementFinder(tikTok.activity);
         SectionBounds bounds = new SectionBounds(found.edges, found.rest, 48, SectionBounds.GAP_DP, SectionBounds.LEAST_DP);
         Set<Element> offered = EnumSet.allOf(Element.class);
         offered.removeAll(Arrays.asList(withoutSettings));
-        return LooseViews.find(found, section, bounds.outlines, offered);
+        found.elements.name(tikTok.activity, Collections.emptyMap());
+        return found.elements.besides(tikTok.activity, section, bounds.outlines, offered);
     }
 
-    private static List<View> views(List<LooseElement> elements) {
+    private static List<View> views(List<ScreenElement> elements) {
         List<View> views = new ArrayList<>();
-        for (LooseElement element : elements) views.add(element.view);
+        for (ScreenElement element : elements) views.add(element.view);
         return views;
     }
 
@@ -85,7 +88,7 @@ public class LooseViewsTest {
     @Test public void aTagOnTheVideoIsFoundWithWhatIsInIt() {
         View tag = tikTok.tag(cell, "LIVE event", 12, 500);
 
-        List<LooseElement> found = find(Section.VIDEO);
+        List<ScreenElement> found = find(Section.VIDEO);
         assertEquals(Collections.singletonList(tag), views(found));
         assertEquals("the tag and not its parts, which show what's on it", 2, found.get(0).leaves.size());
         assertEquals(Collections.emptyList(), views(find(Section.VIDEO_INFO)));
@@ -98,11 +101,17 @@ public class LooseViewsTest {
         assertEquals(Collections.emptyList(), views(find(Section.VIDEO)));
     }
 
+    private static final class Ours extends FrameLayout {
+        Ours(Context context) {
+            super(context);
+        }
+    }
+
     @Test public void whatHushfeedPutOnTheScreenIsLeftOut() {
         add(tikTok.text("0:12"), View.NO_ID, 12, 200, 60, 30).setTag("hushfeed_time_left");
         add(tikTok.text("Save"), View.NO_ID, 12, 240, 60, 30).setTag("morphe_save_media");
         add(tikTok.text("Block"), View.NO_ID, 12, 280, 60, 30).setOnClickListener(tapped -> { });
-        add(new FakeTikTok.Scrolling(tikTok.activity), View.NO_ID, 12, 320, 200, 100).addView(tikTok.text("One of ours"));
+        add(new Ours(tikTok.activity), View.NO_ID, 12, 320, 200, 100).addView(tikTok.text("One of ours"));
         View theirs = add(tappable(tikTok.text("Theirs")), View.NO_ID, 12, 440, 60, 30);
 
         assertEquals(Collections.singletonList(theirs), views(find(Section.VIDEO)));
@@ -149,6 +158,55 @@ public class LooseViewsTest {
         assertEquals(Arrays.asList(right, left, low, text), views(find(Section.VIDEO)));
     }
 
+    private Rect wanted(Section section) {
+        EditModeTestScreen.idle(50);
+        for (SectionBounds.Part part : new ElementFinder(tikTok.activity).all()) if (part.section == section) return part.wanted;
+        throw new AssertionError(section);
+    }
+
+    @Test public void aSmallButtonBesideASectionJoinsIt() {
+        Rect alone = wanted(Section.VIDEO_ACTIONS);
+        tikTok.tako(cell, 305, 288);
+        Rect with = wanted(Section.VIDEO_ACTIONS);
+        assertTrue(with.toString(), with.contains(305, 288, 341, 324));
+        assertEquals("and nothing more", new Rect(alone.left, with.top, alone.right, alone.bottom), with);
+        assertTrue(with.toString(), with.top >= 280);
+    }
+
+    @Test public void soDoesOneEditModeHasNoNameFor() {
+        add(tappable(tikTok.picture()), View.NO_ID, 305, 280, 40, 40);
+        assertTrue(wanted(Section.VIDEO_ACTIONS).contains(305, 280, 345, 320));
+    }
+
+    @Test public void whatsFurtherAwayLargerOrOnlyShownDoesnt() {
+        Rect alone = wanted(Section.VIDEO_ACTIONS);
+        View button = add(tappable(tikTok.picture()), View.NO_ID, 305, 250, 40, 40);
+        assertEquals("further away", alone, wanted(Section.VIDEO_ACTIONS));
+        cell.removeView(button);
+        View card = add(tappable(tikTok.picture()), View.NO_ID, 200, 280, 150, 40);
+        assertEquals("a card", alone, wanted(Section.VIDEO_ACTIONS));
+        cell.removeView(card);
+        add(tikTok.picture(), View.NO_ID, 305, 280, 40, 40);
+        assertEquals("nothing a tap is about", alone, wanted(Section.VIDEO_ACTIONS));
+    }
+
+    @Test public void anOutlineDoesntGrowOverAnotherElement() {
+        Rect alone = wanted(Section.VIDEO_ACTIONS);
+        tikTok.tako(cell, 305, 288);
+        View sticker = tikTok.tag(cell, "Poll", 200, 296);
+        assertEquals("it would cut the sticker", alone, wanted(Section.VIDEO_ACTIONS));
+        cell.removeView(sticker);
+        assertTrue(wanted(Section.VIDEO_ACTIONS).top < 296);
+    }
+
+    @Test public void autoScrollJoinsTheBarAboveIt() {
+        int bottom = wanted(Section.TOP_BAR).bottom;
+        tikTok.autoScroll(316, 86);
+        assertTrue(wanted(Section.TOP_BAR).contains(316, 86, 352, 122));
+        tikTok.tag(cell, "Recap", 6, 100);
+        assertEquals("the sticker beside it isn't one of the bar's", bottom, wanted(Section.TOP_BAR).bottom);
+    }
+
     @Test public void aRowThatHoldsAnotherElementDoesntStandForIt() {
         FrameLayout row = (FrameLayout) cell.findViewById(tikTok.feedId("ANCHOR_IDS"));
         tappable(row);
@@ -175,7 +233,7 @@ public class LooseViewsTest {
     }
 
     @Test public void anElementWhosePatchIsMissingIsOfferedByTheNameEditModeHasForIt() {
-        List<LooseElement> found = find(Section.VIDEO_ACTIONS, Element.LIKE, Element.COUNTS);
+        List<ScreenElement> found = find(Section.VIDEO_ACTIONS, Element.LIKE, Element.COUNTS);
 
         assertEquals(2, found.size());
         assertEquals(cell.findViewById(tikTok.feedId("LIKE_BUTTON_IDS")), found.get(0).view);

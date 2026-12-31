@@ -54,6 +54,17 @@ final class ElementPictures {
                 : Bitmap.createBitmap(screen, at.left - part.left, at.top - part.top, at.width(), at.height());
     }
 
+    /** The same, made smaller until it fits in {@code width} by {@code height}. */
+    @Nullable
+    Bitmap of(Rect at, int width, int height) {
+        if (at.isEmpty() || !part.contains(at)) return null;
+        float scale = Math.min(1, Math.min((float) width / at.width(), (float) height / at.height()));
+        Rect small = new Rect(0, 0, Math.max(1, Math.round(at.width() * scale)), Math.max(1, Math.round(at.height() * scale)));
+        Bitmap picture = Bitmap.createBitmap(small.width(), small.height(), Bitmap.Config.ARGB_8888);
+        draw(new Canvas(picture), at, small);
+        return picture;
+    }
+
     /** Draws what was at {@code from} over {@code to}. */
     void draw(Canvas canvas, Rect from, Rect to) {
         Rect in = new Rect(from);
