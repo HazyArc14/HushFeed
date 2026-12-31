@@ -12,6 +12,7 @@ import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.text.Layout;
 import android.view.Gravity;
 import android.widget.ImageView;
@@ -26,10 +27,13 @@ import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 /** One element in the sheet's strip: its picture off the screen, and its name. */
 final class ElementTile extends LinearLayout {
     private static final int WIDTH_DP = 96, PICTURE_DP = 56;
+    /** The check mark of what's picked, and how far into the corner it is. */
+    private static final int MARK_DP = 18, CORNER_DP = 4;
 
     private final ImageView picture;
-    private final TextView label;
+    private final TextView label, below;
     @Nullable private final String note;
+    private boolean gray;
 
     ElementTile(Context context, String name, Runnable onTap) {
         this(context, name, null, onTap);
@@ -50,17 +54,16 @@ final class ElementTile extends LinearLayout {
         label = SettingsUi.text(context, name, SettingsUi.TEXT_CAPTION, SettingsUi.textPrimary(), Typeface.NORMAL);
         label.setGravity(Gravity.CENTER);
         label.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_FULL);
+        // The mark is over the picture, and until there's one it needs its own room.
+        label.setPadding(0, SettingsUi.dp(context, CORNER_DP + MARK_DP) - edge, 0, 0);
         addView(label, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         this.note = note;
-        if (note != null) {
-            TextView below = SettingsUi.text(context, note, SettingsUi.TEXT_CAPTION, SettingsUi.textSecondary(), Typeface.NORMAL);
-            below.setGravity(Gravity.CENTER);
-            addView(below, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        }
+        below = SettingsUi.text(context, "", SettingsUi.TEXT_CAPTION, SettingsUi.textSecondary(), Typeface.NORMAL);
+        below.setGravity(Gravity.CENTER);
+        addView(below, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         setFocusable(true);
         setOnClickListener(tapped -> EditMode.guard(onTap));
         SettingsUi.markAsButton(this);
-        setForeground(focusRing(context, SettingsUi.RADIUS_CARD));
         setPicked(false);
         setGray(false);
     }
@@ -99,24 +102,46 @@ final class ElementTile extends LinearLayout {
     void show(Bitmap bitmap) {
         picture.setImageBitmap(bitmap);
         picture.setVisibility(VISIBLE);
+        label.setPadding(0, 0, 0, 0);
         // The pictures line up, however many lines the names take.
         setGravity(Gravity.TOP);
+        showNote();
     }
 
     void setPicked(boolean picked) {
         GradientDrawable surface = SettingsUi.roundedSurface(getContext(), SettingsUi.RADIUS_CARD, false);
         surface.setStroke(SettingsUi.dp(getContext(), picked ? 2 : 1), picked ? SettingsUi.accent() : SettingsUi.border());
         setBackground(SettingsUi.pressAndFocusOver(getContext(), SettingsUi.RADIUS_CARD, surface));
+        Drawable ring = focusRing(getContext(), SettingsUi.RADIUS_CARD);
+        setForeground(picked ? withMark(ring) : ring);
         setSelected(picked);
         // A tap can land on one the strip shows half of.
         if (picked) requestRectangleOnScreen(new Rect(0, 0, getWidth(), getHeight()));
     }
 
+    private Drawable withMark(Drawable ring) {
+        int size = SettingsUi.dp(getContext(), MARK_DP), corner = SettingsUi.dp(getContext(), CORNER_DP);
+        LayerDrawable marked = new LayerDrawable(new Drawable[] {ring, SettingsUi.checkMark(getContext())});
+        marked.setLayerSize(1, size, size);
+        marked.setLayerGravity(1, Gravity.TOP | Gravity.END);
+        marked.setLayerInsetRelative(1, 0, corner, corner, 0);
+        return marked;
+    }
+
     /** Wears the same gray as the element does on the screen. */
     void setGray(boolean gray) {
+        this.gray = gray;
         picture.setForeground(gray ? new HiddenMark(getContext()) : null);
         label.setTextColor(gray ? SettingsUi.textSecondary() : SettingsUi.textPrimary());
         String more = gray ? L10n.t(getContext(), "Hidden when you save") : note;
         setContentDescription(more == null ? label.getText() : L10n.f(getContext(), "%1$s. %2$s", label.getText(), more));
+        showNote();
+    }
+
+    /** The mark over a picture has the word for gray on it already. */
+    private void showNote() {
+        String text = gray && picture.getVisibility() == GONE ? L10n.t(getContext(), "Hidden") : note;
+        if (text != null) SettingsUi.setTextIfChanged(below, text);
+        below.setVisibility(text == null ? GONE : VISIBLE);
     }
 }

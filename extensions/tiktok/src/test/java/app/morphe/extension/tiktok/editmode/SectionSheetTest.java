@@ -48,13 +48,16 @@ import app.morphe.extension.tiktok.PreferenceCommitFailure;
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.blockauthor.BlockAuthorOverlay;
 import app.morphe.extension.tiktok.editmode.EditScreens.Section;
+import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsReturn;
 import app.morphe.extension.tiktok.settings.preference.DocumentOperation;
 import app.morphe.extension.tiktok.settings.preference.EditModeRows;
 import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
 import app.morphe.extension.tiktok.settings.preference.RestartPendingPreference;
+import app.morphe.extension.tiktok.settings.preference.ScreenColors;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
+import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
 
 import com.ss.android.ugc.aweme.feed.TagTap;
@@ -111,6 +114,7 @@ public class SectionSheetTest {
         Settings.HIDE_FEED_SAVE_BUTTON.resetToDefault();
         Settings.HIDE_FEED_CAPTION.resetToDefault();
         Settings.FEED_AUTHOR_TEXT_SIZE.resetToDefault();
+        Settings.HUSHFEED_LANGUAGE.resetToDefault();
         AbstractPreferenceFragment.restartPending.clear();
     }
 
@@ -360,6 +364,7 @@ public class SectionSheetTest {
         assertFalse(Settings.HIDE_FEED_CAPTION.savedValue());
         assertEquals(List.of(at(view("CAPTION_IDS"))), marks().hidden);
         assertEquals("Caption. Hidden when you save", tile("Caption").getContentDescription());
+        assertNull("its picture says so", wordOn(tile("Caption")));
         assertTrue("still in its place", view("CAPTION_IDS").isShown());
 
         tap(Settings.HIDE_FEED_CAPTION);
@@ -385,8 +390,78 @@ public class SectionSheetTest {
         pick("Everything");
         tap("Right column");
         tap(whole.setting());
-        for (String name : tiles()) assertEquals(name, !name.startsWith("Everything"), name.endsWith(". Hidden when you save"));
+        for (String name : tiles()) assertTrue(name, name.endsWith(". Hidden when you save"));
         assertTrue(marks().hidden.size() >= 7);
+        assertTrue("it has no picture that says so", wordOn(tile("Everything")).isShown());
+        tap(whole.setting());
+        for (String name : tiles()) assertFalse(name, name.contains("Hidden"));
+        assertNull(wordOn(tile("Everything")));
+    }
+
+    /** Null while it isn't there to be read. */
+    private static TextView wordOn(ElementTile tile) {
+        TextView word = EditModeWindowTest.withText(tile, L10n.t(tile.getContext(), "Hidden"));
+        return word == null || word.getVisibility() != View.VISIBLE ? null : word;
+    }
+
+    @Test @Config(sdk = 35) public void aHiddenElementWithNoPictureHasTheWordUnderItsName() {
+        for (float scale : new float[] {1, 2}) {
+            RuntimeEnvironment.setFontScale(scale);
+            for (String language : L10n.PICK_VALUES) {
+                Settings.HUSHFEED_LANGUAGE.save(language);
+                open(Section.BOTTOM_BAR);
+                ElementTile bar = tile(SettingMatch.title(tikTok.activity, SettingMatch.Element.COMMENT_BAR));
+                assertFalse("it isn't on the feed", all(bar, ImageView.class).get(0).isShown());
+                assertNull(language, wordOn(bar));
+                bar.setGray(true);
+                EditModeTestScreen.idle(50);
+                TextView word = wordOn(bar);
+                assertEquals(language, 1, word.getLineCount());
+                assertTrue(language, word.getLayout().getLineMax(0) <= word.getWidth() && word.getTop() > 0
+                        && word.getBottom() <= bar.getHeight() - bar.getPaddingBottom());
+                bar.show(Bitmap.createBitmap(9, 9, Bitmap.Config.ARGB_8888));
+                assertNull("its picture says so", wordOn(bar));
+                EditMode.close();
+                EditModeTestScreen.idle(300);
+            }
+        }
+    }
+
+    /** Its line is only another color and a little thicker. */
+    @Test @Config(sdk = 35) public void aPickedTileHasACheckMark() {
+        checkMarksAreAt(true);
+    }
+
+    @Test @Config(sdk = 35, qualifiers = "ar-w360dp-h780dp-mdpi") public void soItHasFromRightToLeft() {
+        checkMarksAreAt(false);
+    }
+
+    private void checkMarksAreAt(boolean right) {
+        open(Section.VIDEO_ACTIONS);
+        EditModeTestScreen.idle(700);
+        List<ElementTile> tiles = all(sheet(), ElementTile.class);
+        tiles.removeAll(sheet().loose.tiles.values());
+        for (ElementTile picked : tiles) {
+            picked.performClick();
+            EditModeTestScreen.idle(300);
+            for (ElementTile tile : tiles) {
+                Bitmap drawn = Bitmap.createBitmap(tile.getWidth(), tile.getHeight(), Bitmap.Config.ARGB_8888);
+                tile.draw(new Canvas(drawn));
+                int left = right ? tile.getWidth() - 22 : 4, box = 0, check = 0;
+                for (int x = left; x < left + 18; x++) for (int y = 4; y < 22; y++) {
+                    if (drawn.getPixel(x, y) == SettingsUi.accent()) box++;
+                    if (drawn.getPixel(x, y) == ScreenColors.current().onAccent) check++;
+                }
+                String where = tile.getContentDescription() + " " + box + " " + check;
+                if (tile == picked) assertTrue(where, box > 200 && check > 4);
+                else assertEquals(where, 0, box);
+            }
+        }
+        ElementTile alone = new ElementTile(tikTok.activity, "A long name without a picture over it", () -> { });
+        alone.measure(View.MeasureSpec.makeMeasureSpec(96, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+        alone.layout(0, 0, alone.getMeasuredWidth(), alone.getMeasuredHeight());
+        TextView name = all(alone, TextView.class).get(0);
+        assertTrue("the name is under the mark", name.getTop() + name.getPaddingTop() >= 22);
     }
 
     @Test public void leavingWithChangesAsksWhatToDoWithThem() throws Exception {

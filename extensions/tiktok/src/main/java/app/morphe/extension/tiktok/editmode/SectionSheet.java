@@ -699,6 +699,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host, Shee
         save.setText(saveLabel());
         restartFor.setText(restarts(MOST_RESTARTS));
         for (Map.Entry<Element, ElementTile> tile : tiles.entrySet()) tile.getValue().setGray(isGoing(tile.getKey()));
+        everything.setGray(isGoing(null));
         preview.showNow();
         showPicture();
         onChange.run();
