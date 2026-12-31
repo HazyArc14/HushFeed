@@ -173,7 +173,7 @@ final class SettingMatch {
             case COMMENT_CLOSE: return L10n.t(context, "Close button");
             case COMMENT_EXPAND: return L10n.t(context, "Expand button");
             case COMMENT_AVATAR:
-            case PROFILE_PHOTO: return L10n.t(context, "Profile picture");
+            case PROFILE_PHOTO: return L10n.t(context, "Profile photo");
             case COMMENT_DISLIKE: return L10n.t(context, "Thumbs down");
             case COMMENT_REPLIES: return L10n.t(context, "Replies");
             case PROFILE_COUNTS: return L10n.t(context, "Profile counts");

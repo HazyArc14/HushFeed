@@ -5037,8 +5037,10 @@ Edit mode closed. Your changes weren't saved.	Bearbeitungsmodus beendet. Änderu
 Progress bar	Fortschrittsleiste
 # context: Edit mode: the name of the Following, Followers and Likes numbers on a profile
 Profile counts	Profilzahlen
+# context: Edit mode: the name of someone's picture on their profile or beside their comment, by the word TikTok has for it
+Profile photo	Profilfoto
 # context: Edit mode: the name of the text a person wrote about themselves on their profile
-Bio	Bio
+Bio	Biografie
 # context: Edit mode: the name of the row of icons over the videos on a profile
 Profile tabs	Profil-Tabs
 # context: Edit mode: the name of that row in the Inbox
@@ -5056,7 +5058,7 @@ Couldn't undo your changes. Check Hushfeed settings.	Rückgängig machen ging ni
 # context: Edit mode: the round button TikTok's AI chat Tako has on a video. A name, so leave it as it is
 Tako	Tako
 # context: Edit mode: TikTok's Auto scroll button at the top of a video
-Auto scroll	Auto-Scroll
+Auto scroll	Automatisch scrollen
 # context: Edit mode: the name of a button with a pointing hand. After a tap on it, the next tap on the TikTok screen opens the settings of what's there
 Pick something on the screen	Etwas auf dem Bildschirm auswählen
 # context: Edit mode: the name of a button with a cross. The outlines are the frames edit mode draws around the parts of the TikTok screen
@@ -5103,7 +5105,7 @@ Save your changes?	Änderungen speichern?
 Discard	Verwerfen
 Keep editing	Weiter bearbeiten
 Profile views	Profilaufrufe
-Add friends	Freunde hinzufügen
+Add friends	Freund*innen hinzufügen
 Add people	Personen hinzufügen
 Hushfeed may already have this	Vielleicht hat Hushfeed das schon
 This is exactly what the file will hold. Nothing is sent.	Genau das steht dann in der Datei. Es wird nichts gesendet.

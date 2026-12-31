@@ -5034,8 +5034,10 @@ Edit mode closed. Your changes weren't saved.	Modalità modifica chiusa. Modific
 Progress bar	Barra di avanzamento
 # context: Edit mode: the name of the Following, Followers and Likes numbers on a profile
 Profile counts	Conteggi del profilo
+# context: Edit mode: the name of someone's picture on their profile or beside their comment, by the word TikTok has for it
+Profile photo	Foto del profilo
 # context: Edit mode: the name of the text a person wrote about themselves on their profile
-Bio	Bio
+Bio	Biografia
 # context: Edit mode: the name of the row of icons over the videos on a profile
 Profile tabs	Schede del profilo
 # context: Edit mode: the name of that row in the Inbox
@@ -5092,7 +5094,7 @@ Search bar	Barra di ricerca
 Sorting	Ordinamento
 Close button	Pulsante di chiusura
 Expand button	Pulsante di espansione
-Thumbs down	Pollice verso
+Thumbs down	Pollice in giù
 Replies	Risposte
 Everything in this section	Tutto in questa sezione
 Save and restart	Salva e riavvia

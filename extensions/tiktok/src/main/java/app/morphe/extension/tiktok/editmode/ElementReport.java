@@ -90,8 +90,9 @@ final class ElementReport {
         addLine("Page: ", this::page);
         addLine("List adapter: ", this::adapter);
         text.append('\n');
-        addLine("Named by: ", () -> element.known != null ? "edit mode" : !element.labels.isEmpty() ? "TikTok's own label"
-                : element.resource() != null ? "the resource name " + element.resource() : "its kind and place");
+        addLine("Named by: ", () -> element.known != null ? "edit mode"
+                : element.labels.isEmpty() ? "its kind and place" : "TikTok's own label");
+        addLine("Resource name: ", element::resource);
         addLine("Text: ", this::texts);
         addLine("Icon: ", element::iconName);
         addLine("Place: ", this::place);

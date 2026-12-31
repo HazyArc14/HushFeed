@@ -5037,6 +5037,8 @@ Edit mode closed. Your changes weren't saved.	โหมดแก้ไขปิ�
 Progress bar	แถบความคืบหน้า
 # context: Edit mode: the name of the Following, Followers and Likes numbers on a profile
 Profile counts	จำนวนบนโปรไฟล์
+# context: Edit mode: the name of someone's picture on their profile or beside their comment, by the word TikTok has for it
+Profile photo	รูปโปรไฟล์
 # context: Edit mode: the name of the text a person wrote about themselves on their profile
 Bio	ประวัติ
 # context: Edit mode: the name of the row of icons over the videos on a profile
@@ -5044,7 +5046,7 @@ Profile tabs	แท็บในโปรไฟล์
 # context: Edit mode: the name of that row in the Inbox
 Message requests	คำขอส่งข้อความ
 # context: Edit mode: the name of the row in the Inbox that opens archived chats
-Archive	คลัง
+Archive	จัดเก็บ
 # context: Edit mode: the name of the comments that run over a LIVE
 LIVE chat	แชท LIVE
 # context: Edit mode: the name of Hushfeed's own buttons over a LIVE, such as Record and Auto tap
@@ -5072,7 +5074,7 @@ No setting	ไม่มีการตั้งค่า
 # context: Edit mode: how many settings are about something on the screen
 1 setting	การตั้งค่า 1 รายการ
 %1$d settings	การตั้งค่า %1$d รายการ
-Video actions	ปุ่มบนวิดีโอ
+Video actions	การดำเนินการวิดีโอ
 Top bar	แถบด้านบน
 Bottom bar	แถบด้านล่าง
 Comments header	ส่วนหัวความคิดเห็น
@@ -5087,7 +5089,7 @@ Shows on the next video	จะแสดงในวิดีโอถัดไ�
 Shows when the video plays	จะแสดงเมื่อวิดีโอเล่น
 Date	วันที่
 Country	ประเทศ
-Caption	คำบรรยาย
+Caption	คำอธิบาย
 LIVE button	ปุ่ม LIVE
 Side menu	เมนูด้านข้าง
 Comment bar	แถบความคิดเห็น
@@ -5095,16 +5097,16 @@ Search bar	แถบค้นหา
 Sorting	การจัดเรียง
 Close button	ปุ่มปิด
 Expand button	ปุ่มขยาย
-Thumbs down	ปุ่มไม่ชอบ
+Thumbs down	นิ้วโป้งคว่ำลง
 Replies	การตอบกลับ
 Everything in this section	ทั้งหมดในส่วนนี้
 Save and restart	บันทึกและรีสตาร์ท
 Save your changes?	บันทึกการเปลี่ยนแปลงไหม?
 Discard	ทิ้ง
 Keep editing	แก้ไขต่อ
-Profile views	การดูโปรไฟล์
+Profile views	ยอดการดูโปรไฟล์
 Add friends	เพิ่มเพื่อน
-Add people	เพิ่มคน
+Add people	เพิ่มผู้คน
 Hushfeed may already have this	Hushfeed อาจมีสิ่งนี้อยู่แล้ว
 This is exactly what the file will hold. Nothing is sent.	ไฟล์จะมีข้อมูลตามนี้ทุกประการ ไม่มีการส่งอะไรออกไป
 Copy details	คัดลอกรายละเอียด

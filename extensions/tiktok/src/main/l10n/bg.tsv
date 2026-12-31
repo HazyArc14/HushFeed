@@ -5037,8 +5037,10 @@ Edit mode closed. Your changes weren't saved.	Режимът на промяна
 Progress bar	Лента за напредъка
 # context: Edit mode: the name of the Following, Followers and Likes numbers on a profile
 Profile counts	Бройки в профила
+# context: Edit mode: the name of someone's picture on their profile or beside their comment, by the word TikTok has for it
+Profile photo	Профилна снимка
 # context: Edit mode: the name of the text a person wrote about themselves on their profile
-Bio	Био
+Bio	Биография
 # context: Edit mode: the name of the row of icons over the videos on a profile
 Profile tabs	Раздели в профила
 # context: Edit mode: the name of that row in the Inbox
@@ -5095,16 +5097,16 @@ Search bar	Лента за търсене
 Sorting	Сортиране
 Close button	Бутон за затваряне
 Expand button	Бутон за разгъване
-Thumbs down	Палец надолу
+Thumbs down	Палци надолу
 Replies	Отговори
 Everything in this section	Всичко в този раздел
 Save and restart	Запази и рестартирай
 Save your changes?	Да се запазят ли промените?
 Discard	Отхвърли
 Keep editing	Продължи редактирането
-Profile views	Прегледи на профила
-Add friends	Добави приятели
-Add people	Добави хора
+Profile views	Преглеждания на профила
+Add friends	Добавяне на приятели
+Add people	Добавяне на хора
 Hushfeed may already have this	Hushfeed може вече да има това
 This is exactly what the file will hold. Nothing is sent.	Точно това ще съдържа файлът. Нищо не се изпраща.
 Copy details	Копирай подробностите

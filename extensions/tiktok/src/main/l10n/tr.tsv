@@ -5034,6 +5034,8 @@ Edit mode closed. Your changes weren't saved.	Düzenleme modu kapandı. Değişi
 Progress bar	İlerleme çubuğu
 # context: Edit mode: the name of the Following, Followers and Likes numbers on a profile
 Profile counts	Profil sayıları
+# context: Edit mode: the name of someone's picture on their profile or beside their comment, by the word TikTok has for it
+Profile photo	Profil fotoğrafı
 # context: Edit mode: the name of the text a person wrote about themselves on their profile
 Bio	Biyografi
 # context: Edit mode: the name of the row of icons over the videos on a profile
@@ -5092,7 +5094,7 @@ Search bar	Arama çubuğu
 Sorting	Sıralama
 Close button	Kapatma düğmesi
 Expand button	Genişletme düğmesi
-Thumbs down	Aşağı başparmak
+Thumbs down	Başparmak aşağı
 Replies	Yanıtlar
 Everything in this section	Bu bölümdeki her şey
 Save and restart	Kaydet ve yeniden başlat

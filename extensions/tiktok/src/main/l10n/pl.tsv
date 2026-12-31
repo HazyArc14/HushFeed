@@ -5193,12 +5193,14 @@ Edit mode closed. Your changes weren't saved.	Tryb edycji zamknięty. Nie zapisa
 Progress bar	Pasek postępu
 # context: Edit mode: the name of the Following, Followers and Likes numbers on a profile
 Profile counts	Liczniki profilu
+# context: Edit mode: the name of someone's picture on their profile or beside their comment, by the word TikTok has for it
+Profile photo	Zdjęcie profilowe
 # context: Edit mode: the name of the text a person wrote about themselves on their profile
-Bio	Bio
+Bio	Biografia
 # context: Edit mode: the name of the row of icons over the videos on a profile
 Profile tabs	Karty profilu
 # context: Edit mode: the name of that row in the Inbox
-Message requests	Prośby o wiadomość
+Message requests	Prośby o zaakceptowanie wiadomości
 # context: Edit mode: the name of the row in the Inbox that opens archived chats
 Archive	Archiwum
 # context: Edit mode: the name of the comments that run over a LIVE
@@ -5212,7 +5214,7 @@ Couldn't undo your changes. Check Hushfeed settings.	Nie udało się cofnąć zm
 # context: Edit mode: the round button TikTok's AI chat Tako has on a video. A name, so leave it as it is
 Tako	Tako
 # context: Edit mode: TikTok's Auto scroll button at the top of a video
-Auto scroll	Autoprzewijanie
+Auto scroll	Autom. przewijanie
 # context: Edit mode: the name of a button with a pointing hand. After a tap on it, the next tap on the TikTok screen opens the settings of what's there
 Pick something on the screen	Wybierz coś na ekranie
 # context: Edit mode: the name of a button with a cross. The outlines are the frames edit mode draws around the parts of the TikTok screen
@@ -5262,7 +5264,7 @@ Discard	Odrzuć
 Keep editing	Edytuj dalej
 Profile views	Wyświetlenia profilu
 Add friends	Dodaj znajomych
-Add people	Dodaj osoby
+Add people	Dodaj ludzi
 Hushfeed may already have this	Hushfeed może już to mieć
 This is exactly what the file will hold. Nothing is sent.	Dokładnie to znajdzie się w pliku. Nic nie jest wysyłane.
 Copy details	Kopiuj szczegóły

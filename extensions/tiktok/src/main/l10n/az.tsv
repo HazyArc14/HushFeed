@@ -5034,8 +5034,10 @@ Edit mode closed. Your changes weren't saved.	Düzəliş rejimi bağlandı. Dəy
 Progress bar	Gedişat zolağı
 # context: Edit mode: the name of the Following, Followers and Likes numbers on a profile
 Profile counts	Profil sayları
+# context: Edit mode: the name of someone's picture on their profile or beside their comment, by the word TikTok has for it
+Profile photo	Profil fotosu
 # context: Edit mode: the name of the text a person wrote about themselves on their profile
-Bio	Bio
+Bio	Təsvir
 # context: Edit mode: the name of the row of icons over the videos on a profile
 Profile tabs	Profil tabları
 # context: Edit mode: the name of that row in the Inbox
@@ -5053,7 +5055,7 @@ Couldn't undo your changes. Check Hushfeed settings.	Dəyişiklikləri geri qayt
 # context: Edit mode: the round button TikTok's AI chat Tako has on a video. A name, so leave it as it is
 Tako	Tako
 # context: Edit mode: TikTok's Auto scroll button at the top of a video
-Auto scroll	Auto scroll
+Auto scroll	Avtomatik sürüşdürmə
 # context: Edit mode: the name of a button with a pointing hand. After a tap on it, the next tap on the TikTok screen opens the settings of what's there
 Pick something on the screen	Ekranda nəyisə seçin
 # context: Edit mode: the name of a button with a cross. The outlines are the frames edit mode draws around the parts of the TikTok screen
@@ -5092,16 +5094,16 @@ Search bar	Axtarış çubuğu
 Sorting	Çeşidləmə
 Close button	Bağlama düyməsi
 Expand button	Genişləndirmə düyməsi
-Thumbs down	Bəyənməmə düyməsi
+Thumbs down	Baş barmaq aşağı
 Replies	Cavablar
 Everything in this section	Bu bölmədəki hər şey
 Save and restart	Saxla və yenidən başlat
 Save your changes?	Dəyişikliklər saxlanılsın?
 Discard	Ləğv et
 Keep editing	Redaktəyə davam et
-Profile views	Profil baxışları
-Add friends	Dost əlavə et
-Add people	İnsan əlavə et
+Profile views	Profilə baxış sayı
+Add friends	Dostlar əlavə edin
+Add people	İnsanlar əlavə edin
 Hushfeed may already have this	Hushfeed-də bu artıq ola bilər
 This is exactly what the file will hold. Nothing is sent.	Faylda məhz bu olacaq. Heç nə göndərilmir.
 Copy details	Təfərrüatları kopyala

@@ -4345,16 +4345,17 @@ Edit mode couldn't open here. Use Hushfeed settings.,Không mở được chế 
 Edit mode closed. Your changes weren't saved.,Chế độ sửa đã đóng. Các thay đổi của bạn chưa được lưu.
 Progress bar,Thanh tiến trình
 Profile counts,Số liệu trên hồ sơ
+Profile photo,Ảnh hồ sơ
 Bio,Tiểu sử
 Profile tabs,Thẻ trang cá nhân
 Message requests,Yêu cầu tin nhắn
-Archive,Kho lưu trữ
+Archive,Lưu trữ
 LIVE chat,Chat LIVE
 LIVE buttons,Nút LIVE
 TikTok closed in edit mode. Unsaved changes were undone.,TikTok đã đóng ở chế độ sửa. Đã hoàn tác thay đổi chưa lưu.
 Couldn't undo your changes. Check Hushfeed settings.,Không hoàn tác được thay đổi. Hãy kiểm tra cài đặt Hushfeed.
 Tako,Tako
-Auto scroll,Tự động cuộn
+Auto scroll,Cuộn tự động
 Pick something on the screen,Chọn một thứ trên màn hình
 Back to the outlines,Quay lại các khung
 Under your finger,Dưới ngón tay bạn
@@ -4385,15 +4386,15 @@ Search bar,Thanh tìm kiếm
 Sorting,Sắp xếp
 Close button,Nút đóng
 Expand button,Nút mở rộng
-Thumbs down,Nút không thích
+Thumbs down,Phản đối
 Replies,Phản hồi
 Everything in this section,Mọi thứ trong phần này
 Save and restart,Lưu và khởi động lại
 Save your changes?,Lưu các thay đổi?
 Discard,Bỏ
 Keep editing,Tiếp tục chỉnh sửa
-Profile views,Lượt xem trang cá nhân
-Add friends,Thêm bạn bè
+Profile views,Số lượt xem hồ sơ
+Add friends,Thêm bạn
 Add people,Thêm người
 Hushfeed may already have this,Có thể Hushfeed đã có sẵn
 This is exactly what the file will hold. Nothing is sent.,Tệp sẽ chứa đúng nội dung này. Không có gì được gửi đi.

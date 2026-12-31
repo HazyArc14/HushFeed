@@ -91,7 +91,7 @@ public class ElementReportTest {
                 "### Current behavior", "TikTok shows it, and edit mode found no Hushfeed setting for it.",
                 "Screen: video", "Section: Video", "Split view: no", "Window: 360 x 780 dp",
                 "Activity: com.ss.android.ugc.aweme.main.MainActivity", "List adapter: not found",
-                "Named by: TikTok's own label",
+                "Named by: TikTok's own label", "Resource name: not found",
                 "Text: \"LIVE-Event\", in English \"LIVE event\", string 0x7f110003, 0x7f110004, name not found",
                 "Place: 120 x 28 dp, 12 dp from the left and 500 dp from the top",
                 "Can be tapped: yes",
@@ -116,6 +116,16 @@ public class ElementReportTest {
         report = report(Section.VIDEO, EnumSet.allOf(Element.class));
         assertHas(report, "Named by: its kind and place", "Text: has text, left out", "A Hushfeed setting for \"Button, on the left\" in the section \"Video\".");
         assertFalse(report, report.contains("LIVE"));
+    }
+
+    @Test public void whatTikToksBuildersCallItIsOnlyInTheDetails() {
+        View button = FakeTikTok.add(tikTok.feed(360, 780), tikTok.picture(), android.R.id.closeButton, 250, 300, 100, 40);
+        button.setOnClickListener(new TagTap());
+        String report = report(button);
+
+        assertHas(report, "A Hushfeed setting for \"Button, top left\" in the section \"Video\".",
+                "Named by: its kind and place", "Resource name: closeButton");
+        assertFalse(report, report.contains("Close button"));
     }
 
     @Test public void aLookupThatFailsCostsItsOwnLine() {

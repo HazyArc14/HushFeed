@@ -5,6 +5,7 @@
 package app.morphe.extension.tiktok.editmode;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 
 import android.app.Activity;
@@ -106,18 +107,21 @@ public class ScreenElementTest {
         assertNull(name.meaning(context));
     }
 
-    @Test public void withoutALabelAReadableResourceNameDoes() {
+    @Test public void whatTikToksBuildersCallItIsAClueAndNeverItsName() {
         TextView title = text("zach_1999");
         title.setId(android.R.id.closeButton);
         group.addView(title);
-        assertEquals("Close button", of(title).title(context));
-        assertEquals("Close button", of(group).title(context));
+        for (View view : new View[] {title, group}) {
+            assertEquals("Close button", of(view).meaning(context));
+            assertEquals("Text, in the middle", of(view).title(context));
+            assertEquals("Text, in the middle", of(view).englishTitle(context));
+        }
 
         title.setId(View.NO_ID);
         group.setId(android.R.id.primary);
-        assertEquals("the only thing in it", "Primary", of(title).title(context));
+        assertEquals("the only thing in it", "Primary", of(title).meaning(context));
         group.addView(picture());
-        assertEquals("one of two", "Text, in the middle", of(title).title(context));
+        assertNull("one of two", of(title).meaning(context));
     }
 
     /** Stands in for the drawable TikTok's icons are. */
@@ -130,12 +134,27 @@ public class ScreenElementTest {
         }
     }
 
-    @Test public void anIconGoesByTheNameTikTokHasForIt() {
+    @Test public void soIsTheNameOfAnIcon() {
         ImageView icon = new ImageView(context);
         icon.setImageDrawable(new Icon(android.R.drawable.ic_menu_camera));
         group.addView(icon);
 
-        assertEquals("Menu camera", of(group).title(context));
+        assertEquals("Menu camera", of(group).meaning(context));
+        assertEquals("Picture, in the middle", of(group).title(context));
+    }
+
+    @Test public void thingsWithOneIdAreOfOneKindUnlessTheirIconsDiffer() {
+        ImageView first = new ImageView(context), second = new ImageView(context);
+        for (ImageView icon : new ImageView[] {first, second}) {
+            icon.setId(0x7f0b0901);
+            icon.setImageDrawable(new Icon(android.R.drawable.ic_menu_camera));
+        }
+        assertEquals("rows of a list", of(first).kind(), of(second).kind());
+        assertEquals(of(first).group(context), of(second).group(context));
+
+        second.setImageDrawable(new Icon(android.R.drawable.ic_menu_call));
+        assertNotEquals("tabs", of(first).kind(), of(second).kind());
+        assertNotEquals(of(first).group(context), of(second).group(context));
     }
 
     @Test public void resourceNamesTurnIntoWords() {
@@ -169,7 +188,13 @@ public class ScreenElementTest {
         second.number = 2;
 
         assertEquals("LIVE-Event (2)", second.title(context));
-        assertEquals("LIVE event", second.englishTitle(context));
+        assertEquals("LIVE event (2)", second.englishTitle(context));
+        assertEquals("and its settings are found without it", "LIVE event", second.meaning(context));
+
+        second = of(text("zach_1999"));
+        second.number = 3;
+        assertEquals("Text, in the middle (3)", second.title(context));
+        assertEquals("Text, in the middle (3)", second.englishTitle(context));
     }
 
     @Test @Config(qualifiers = "de") public void aPhoneInAnotherLanguageStillGetsAnEnglishReport() {

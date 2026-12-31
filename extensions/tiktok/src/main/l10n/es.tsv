@@ -5034,12 +5034,14 @@ Edit mode closed. Your changes weren't saved.	El modo de edición se cerró. Tus
 Progress bar	Barra de progreso
 # context: Edit mode: the name of the Following, Followers and Likes numbers on a profile
 Profile counts	Cifras del perfil
+# context: Edit mode: the name of someone's picture on their profile or beside their comment, by the word TikTok has for it
+Profile photo	Foto de perfil
 # context: Edit mode: the name of the text a person wrote about themselves on their profile
-Bio	Biografía
+Bio	Descripción corta
 # context: Edit mode: the name of the row of icons over the videos on a profile
 Profile tabs	Pestañas del perfil
 # context: Edit mode: the name of that row in the Inbox
-Message requests	Solicitudes de mensaje
+Message requests	Solicitudes de mensajes
 # context: Edit mode: the name of the row in the Inbox that opens archived chats
 Archive	Archivo
 # context: Edit mode: the name of the comments that run over a LIVE
@@ -5053,7 +5055,7 @@ Couldn't undo your changes. Check Hushfeed settings.	No se pudieron deshacer los
 # context: Edit mode: the round button TikTok's AI chat Tako has on a video. A name, so leave it as it is
 Tako	Tako
 # context: Edit mode: TikTok's Auto scroll button at the top of a video
-Auto scroll	Auto scroll
+Auto scroll	Desplazamiento automático
 # context: Edit mode: the name of a button with a pointing hand. After a tap on it, the next tap on the TikTok screen opens the settings of what's there
 Pick something on the screen	Elegir algo en la pantalla
 # context: Edit mode: the name of a button with a cross. The outlines are the frames edit mode draws around the parts of the TikTok screen

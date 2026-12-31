@@ -831,10 +831,10 @@ public class SectionSheetTest {
     @Test public void aProfileOpensOnAllOfItsSettingsWithItsPartsBesideThem() {
         tikTok.bindProfile(tikTok.profile(new I18nMyProfileFragment(tikTok.activity), 360, 780, 380, true));
         openOver(Section.PROFILE_HEADER);
-        assertEquals(List.of("Everything in this section", "Profile picture", "Profile counts", "Bio", "Profile views",
+        assertEquals(List.of("Everything in this section", "Profile photo", "Profile counts", "Bio", "Profile views",
                 "Add friends", "Profile tabs"), tiles());
         assertTrue(tile("Everything").isSelected());
-        pick("Profile picture");
+        pick("Profile photo");
         assertEquals("with the two the first one needs", List.of("Remove story rings", "Remove the LIVE ring",
                 "Remove rings on profiles", "Save a profile picture on a long press", "Show the picture before saving",
                 "Hide my profile photo on this phone", "Hide the + on my profile photo", "Default photo in Change photo"), titles());
@@ -856,11 +856,11 @@ public class SectionSheetTest {
             // Nobody else's profile has the profile views button.
             if (!own) ((ViewGroup) page.getChildAt(1)).removeViewAt(0);
             openOver(Section.PROFILE_HEADER);
-            pick("Profile picture");
+            pick("Profile photo");
             tap(Settings.HIDE_MY_PROFILE_PHOTO);
             assertEquals(own ? 1 : 0, marks().hidden.size());
-            assertEquals(own ? "Profile picture. Hidden when you save" : "Profile picture",
-                    tile("Profile picture").getContentDescription());
+            assertEquals(own ? "Profile photo. Hidden when you save" : "Profile photo",
+                    tile("Profile photo").getContentDescription());
             EditMode.close();
             tikTok.window.removeView(page);
             EditModeTestScreen.idle(300);
@@ -1273,7 +1273,7 @@ public class SectionSheetTest {
             outline(Section.COMMENT_LIST).performClick();
             EditModeTestScreen.idle(300);
             assertEquals("editing the comments", right ? 0 : 500, at(sheet()).left);
-            assertTrue(tiles().toString(), tiles().contains("Profile picture"));
+            assertTrue(tiles().toString(), tiles().contains("Profile photo"));
             EditMode.close();
             EditModeTestScreen.idle(300);
             tikTok.window.removeAllViews();

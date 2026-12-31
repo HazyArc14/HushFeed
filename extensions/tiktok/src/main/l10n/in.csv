@@ -4347,6 +4347,7 @@ Edit mode couldn't open here. Use Hushfeed settings.,Mode edit tidak dapat dibuk
 Edit mode closed. Your changes weren't saved.,Mode edit tertutup. Perubahanmu tidak disimpan.
 Progress bar,Bilah progres
 Profile counts,Jumlah profil
+Profile photo,Foto profil
 Bio,Bio
 Profile tabs,Tab profil
 Message requests,Permintaan pesan
@@ -4356,7 +4357,7 @@ LIVE buttons,Tombol LIVE
 TikTok closed in edit mode. Unsaved changes were undone.,TikTok tertutup di mode edit. Perubahanmu diurungkan.
 Couldn't undo your changes. Check Hushfeed settings.,Perubahan tidak bisa diurungkan. Periksa pengaturan.
 Tako,Tako
-Auto scroll,Auto scroll
+Auto scroll,Gulir otomatis
 Pick something on the screen,Pilih sesuatu di layar
 Back to the outlines,Kembali ke bingkai
 Under your finger,Di bawah jari Anda
@@ -4387,7 +4388,7 @@ Search bar,Bilah pencarian
 Sorting,Urutan
 Close button,Tombol tutup
 Expand button,Tombol perluas
-Thumbs down,Tombol tidak suka
+Thumbs down,Jempol ke bawah
 Replies,Balasan
 Everything in this section,Semua di bagian ini
 Save and restart,Simpan dan mulai ulang
@@ -4395,7 +4396,7 @@ Save your changes?,Simpan perubahan?
 Discard,Buang
 Keep editing,Lanjut mengedit
 Profile views,Tayangan profil
-Add friends,Tambah teman
+Add friends,Tambahkan teman
 Add people,Tambah orang
 Hushfeed may already have this,Hushfeed mungkin sudah punya ini
 This is exactly what the file will hold. Nothing is sent.,Persis inilah isi filenya nanti. Tidak ada yang dikirim.

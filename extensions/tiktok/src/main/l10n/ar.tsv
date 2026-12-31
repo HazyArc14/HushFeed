@@ -5389,8 +5389,10 @@ Edit mode closed. Your changes weren't saved.	أُغلق وضع التعديل. 
 Progress bar	شريط التقدم
 # context: Edit mode: the name of the Following, Followers and Likes numbers on a profile
 Profile counts	عدادات الملف الشخصي
+# context: Edit mode: the name of someone's picture on their profile or beside their comment, by the word TikTok has for it
+Profile photo	صورة الملف الشخصي
 # context: Edit mode: the name of the text a person wrote about themselves on their profile
-Bio	النبذة
+Bio	السيرة الذاتية
 # context: Edit mode: the name of the row of icons over the videos on a profile
 Profile tabs	علامات تبويب الملف الشخصي
 # context: Edit mode: the name of that row in the Inbox
@@ -5408,7 +5410,7 @@ Couldn't undo your changes. Check Hushfeed settings.	تعذر التراجع ع�
 # context: Edit mode: the round button TikTok's AI chat Tako has on a video. A name, so leave it as it is
 Tako	Tako
 # context: Edit mode: TikTok's Auto scroll button at the top of a video
-Auto scroll	التمرير التلقائي
+Auto scroll	تمرير تلقائي
 # context: Edit mode: the name of a button with a pointing hand. After a tap on it, the next tap on the TikTok screen opens the settings of what's there
 Pick something on the screen	اختر شيئًا على الشاشة
 # context: Edit mode: the name of a button with a cross. The outlines are the frames edit mode draws around the parts of the TikTok screen
@@ -5451,7 +5453,7 @@ Search bar	شريط البحث
 Sorting	الفرز
 Close button	زر الإغلاق
 Expand button	زر التوسيع
-Thumbs down	زر «لا يعجبني»
+Thumbs down	لا يعجبني
 Replies	الردود
 Everything in this section	كل ما في هذا القسم
 Save and restart	حفظ وإعادة التشغيل
@@ -5460,7 +5462,7 @@ Discard	تجاهل
 Keep editing	متابعة التعديل
 Profile views	مشاهدات الملف الشخصي
 Add friends	إضافة الأصدقاء
-Add people	إضافة الأشخاص
+Add people	إضافة أشخاص
 Hushfeed may already have this	قد يكون هذا موجودًا في Hushfeed بالفعل
 This is exactly what the file will hold. Nothing is sent.	هذا بالضبط ما سيحتويه الملف. لا يُرسَل أي شيء.
 Copy details	نسخ التفاصيل

@@ -111,14 +111,15 @@ final class ScreenElement {
         return view.isClickable() || view.isLongClickable();
     }
 
-    /** What the rows of a list have in common. */
+    /** What the rows of a list have in common. Some of TikTok's lists have another icon in each. */
     Object kind() {
-        return known != null ? known : view.getId() != View.NO_ID ? (Object) view.getId() : view;
+        if (known != null || view.getId() == View.NO_ID) return known != null ? known : view;
+        return labels.isEmpty() ? Arrays.asList(view.getId(), resource()) : (Object) view.getId();
     }
 
     /** The same for all that go by one name. Without a name of its own, a row goes with the other rows. */
     Object group(Context context) {
-        return known != null || labels.isEmpty() && resource() == null ? kind() : title(context);
+        return known != null || labels.isEmpty() ? kind() : title(context);
     }
 
     /** Its own, its picture's, then those of the views around it with nothing else in them. */
@@ -163,19 +164,23 @@ final class ScreenElement {
         return words.toString();
     }
 
+    /** Never a resource's name, which is a word of TikTok's builders and not of its users. */
     String title(Context context) {
-        String name = known != null ? SettingMatch.title(context, known) : !labels.isEmpty() ? labels.get(0).text
-                : resource() != null ? wordsOf(resource()) : kindAndPlace(context);
+        return numbered(context, known != null ? SettingMatch.title(context, known)
+                : labels.isEmpty() ? kindAndPlace(context) : labels.get(0).text);
+    }
+
+    /** The same name in English, for the report. */
+    String englishTitle(Context context) {
+        Context english = L10n.inEnglish(context);
+        return numbered(english, known == null && labels.isEmpty() ? kindAndPlace(english) : meaning(context));
+    }
+
+    private String numbered(Context context, String name) {
         return number > 1 ? L10n.f(context, "%1$s (%2$s)", name, number) : name;
     }
 
-    /** What the report calls it. */
-    String englishTitle(Context context) {
-        String meaning = meaning(context);
-        return meaning == null ? kindAndPlace(L10n.inEnglish(context)) : meaning;
-    }
-
-    /** What it is in English, or null when only its kind and place can be told. */
+    /** What it is in English, from the best clue there is, or null when only its kind and place can be told. */
     @Nullable
     String meaning(Context context) {
         if (known != null) return SettingMatch.title(L10n.inEnglish(context), known);
