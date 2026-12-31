@@ -199,13 +199,14 @@ public class EverythingCanBePickedTest {
 
     @Test public void everythingOnAProfileAndInTheInboxCanBePicked() throws Exception {
         everythingCanBePicked("own profile", MainActivity.class, tikTok -> {
-            tikTok.profile(new I18nMyProfileFragment(tikTok.activity), 360, 780, 380, true);
+            tikTok.bindProfile(tikTok.profile(new I18nMyProfileFragment(tikTok.activity), 360, 780, 380, true));
             tikTok.tabs(360, 780, "PROFILE");
         });
         everythingCanBePicked("profile", MainActivity.class, tikTok ->
                 tikTok.profile(new I18nUserProfileFragment(tikTok.activity), 360, 780, 380, true));
         everythingCanBePicked("inbox", MainActivity.class, tikTok -> {
-            tikTok.inbox(new InboxFragmentV2(tikTok.activity), 360, 780);
+            tikTok.bindInbox(tikTok.inbox(new InboxFragmentV2(tikTok.activity), 360, 780),
+                    "Activity", "New followers", "Message requests", "Archive");
             tikTok.tabs(360, 780, "INBOX");
         });
     }
@@ -216,7 +217,7 @@ public class EverythingCanBePickedTest {
         everythingCanBePicked("search", MainActivity.class, tikTok ->
                 tikTok.listPage(new SearchRootFragment(tikTok.activity), 360, 780, 120, 0));
         everythingCanBePicked("LIVE", LivePlayActivity.class, tikTok ->
-                tikTok.listPage(new Fragment(tikTok.activity), 360, 780, 480, 56));
+                tikTok.bindLive(tikTok.listPage(new Fragment(tikTok.activity), 360, 780, 480, 56)));
         everythingCanBePicked("Explore", MainActivity.class, tikTok -> {
             tikTok.feed(360, 780);
             tikTok.window.getChildAt(0).setTranslationX(-360);

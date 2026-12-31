@@ -29,6 +29,11 @@ import app.morphe.extension.tiktok.feed.AuthorRegion;
 import app.morphe.extension.tiktok.feed.FeedOverlayControls;
 import app.morphe.extension.tiktok.feed.VideoOverlayHider;
 import app.morphe.extension.tiktok.inbox.InboxFilter;
+import app.morphe.extension.tiktok.interaction.CopyIds;
+import app.morphe.extension.tiktok.live.LiveChat;
+import app.morphe.extension.tiktok.live.LiveRecordChip;
+import app.morphe.extension.tiktok.profile.LocalOtherProfiles;
+import app.morphe.extension.tiktok.profile.LocalProfileCounts;
 import app.morphe.extension.tiktok.profile.ProfileTopBar;
 import app.morphe.extension.tiktok.settings.Settings;
 
@@ -216,6 +221,65 @@ final class FakeTikTok implements AutoCloseable {
         add(bar, picture(), View.NO_ID, 48, 0, BAR, BAR);
         add(bar, picture(), View.NO_ID, 96, 0, BAR, BAR);
         return page;
+    }
+
+    /** The photo, counts and bio of {@code profile}, as TikTok hands them to Hushfeed when it binds them. */
+    void bindProfile(FrameLayout profile) {
+        FrameLayout header = (FrameLayout) profile.getChildAt(0);
+        LocalOtherProfiles.onHeaderAvatar(header.getChildAt(0), new Author());
+        String[] words = {"Following", "Followers", "Likes"};
+        for (int i = 0; i < words.length; i++) {
+            FrameLayout count = add(header, box(), View.NO_ID, 48 + i * 90, 130, 84, 44);
+            TextView number = add(count, text("12"), View.NO_ID, 0, 0, 84, 24);
+            add(count, text(words[i]), View.NO_ID, 0, 24, 84, 20);
+            LocalProfileCounts.styleCount(number, null);
+        }
+        CopyIds.onBio(add(header, text("I make videos"), View.NO_ID, 30, 190, 300, 30), "I make videos");
+    }
+
+    /** A row of TikTok's own in the Inbox, which is also what TikTok knows about it. */
+    public static final class InboxRow {
+        public final View itemView;
+        public final InboxRow entranceCell = this;
+        private final String name;
+
+        InboxRow(View itemView, String name) {
+            this.itemView = itemView;
+            this.name = name;
+        }
+
+        public String itemUniqueId() {
+            return "Archive".equals(name) ? "archive_entrance" : name;
+        }
+
+        public boolean isActivity() {
+            return "Activity".equals(name);
+        }
+    }
+
+    /** Puts TikTok's own rows in the place of the first chats in {@code inbox}. */
+    void bindInbox(FrameLayout inbox, String... names) {
+        ViewGroup list = (ViewGroup) inbox.getChildAt(inbox.getChildCount() - 1);
+        for (int i = 0; i < names.length; i++) {
+            list.getChildAt(i + 1).setVisibility(View.GONE);
+            FrameLayout row = add(list, box(), View.NO_ID, 0, 110 + i * 72, list.getLayoutParams().width, 72);
+            add(row, text(names[i]), View.NO_ID, 72, 12, 200, 48);
+            if ("Message requests".equals(names[i])) {
+                add(row, text("3"), id(InboxFilter.class, "MESSAGE_REQUESTS_IDS"), 300, 24, 24, 24);
+            }
+            InboxFilter.onRowBound(new InboxRow(row, names[i]), i, new InboxRow(row, names[i]));
+        }
+    }
+
+    /** The chat in {@code room}, and over it Hushfeed's own buttons with the line about the room. */
+    void bindLive(FrameLayout room) {
+        LiveChat.onLoad(room.getChildAt(1), new Object());
+        String[] words = {"Record", "Auto tap", "Room ID 12"};
+        int[] ranks = {LiveRecordChip.STACK_RECORD, LiveRecordChip.STACK_AUTO_TAP, LiveRecordChip.STACK_ROOM_INFO};
+        for (int i = 0; i < words.length; i++) {
+            View button = add(window, text(words[i]), View.NO_ID, 240, 132 + i * 56, 112, 48);
+            LiveRecordChip.markStacked(button, ranks[i], 132, 8);
+        }
     }
 
     FrameLayout inbox(Object fragment, int width, int height) {

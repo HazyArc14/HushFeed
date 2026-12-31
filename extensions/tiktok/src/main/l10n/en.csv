@@ -455,6 +455,7 @@ Apply a preset,Apply a preset
 Apply enables these overrides. Undo last Lab change puts your previous rules back until you change anything else in the Lab.,Apply enables these overrides. Undo last Lab change puts your previous rules back until you change anything else in the Lab.
 Apply overrides,Apply overrides
 "Apply saves these overrides. Turn on overrides in the Lab to use them. Turning them on is a Lab change too, so after that Undo turns them off rather than putting your previous rules back.","Apply saves these overrides. Turn on overrides in the Lab to use them. Turning them on is a Lab change too, so after that Undo turns them off rather than putting your previous rules back."
+Archive,Archive
 Archive new posts,Archive new posts
 Around the video,Around the video
 Arrange your feed and bottom tabs,Arrange your feed and bottom tabs
@@ -523,6 +524,7 @@ Best times show up once videos are noted in their first %1$s days.,Best times sh
 "Best times to post, by views an hour in a video's first %1$s days:","Best times to post, by views an hour in a video's first %1$s days:"
 Between two dates,Between two dates
 Bigger progress bar handle,Bigger progress bar handle
+Bio,Bio
 Bio copied,Bio copied
 Black,Black
 Black LIVE button,Black LIVE button
@@ -1861,7 +1863,9 @@ Kinds of post,Kinds of post
 LIVE,LIVE
 LIVE %1$d scheduled,LIVE %1$d scheduled
 LIVE button,LIVE button
+LIVE buttons,LIVE buttons
 LIVE buttons in the long-press menu,LIVE buttons in the long-press menu
+LIVE chat,LIVE chat
 LIVE chat auto-translate,LIVE chat auto-translate
 LIVE ended or dropped. Recording saved to %1$s,LIVE ended or dropped. Recording saved to %1$s
 LIVE feed,LIVE feed
@@ -2089,6 +2093,7 @@ Menu on a held bottom tab,Menu on a held bottom tab
 Message,Message
 Message box,Message box
 "Message bubble colors, Inbox archive and sharing to more chats","Message bubble colors, Inbox archive and sharing to more chats"
+Message requests,Message requests
 Message search isn't on for this account,Message search isn't on for this account
 Message text,Message text
 Message title,Message title
@@ -2622,6 +2627,7 @@ Profile,Profile
 Profile background,Profile background
 Profile banner,Profile banner
 Profile banner and new profile layout,Profile banner and new profile layout
+Profile counts,Profile counts
 Profile cover,Profile cover
 "Profile grids show the date the way TikTok writes it by the creator's name, like 2d ago or 10-12, in place of Oct 12. Day before month, Write the month as a word and Date instead of age change it the same way.","Profile grids show the date the way TikTok writes it by the creator's name, like 2d ago or 10-12, in place of Oct 12. Day before month, Write the month as a word and Date instead of age change it the same way."
 Profile picture,Profile picture
@@ -2631,6 +2637,7 @@ Profile picture (small),Profile picture (small)
 Profile picture links,Profile picture links
 Profile picture saved to %1$s,Profile picture saved to %1$s
 Profile share actions,Profile share actions
+Profile tabs,Profile tabs
 Profile text size,Profile text size
 Profile views,Profile views
 Progress bar,Progress bar

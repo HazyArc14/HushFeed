@@ -14,6 +14,7 @@ import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import androidx.fragment.app.Fragment;
 
@@ -21,6 +22,8 @@ import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.editmode.EditScreens.Section;
 import app.morphe.extension.tiktok.editmode.SettingMatch.Element;
+import app.morphe.extension.tiktok.inbox.InboxFilter;
+import app.morphe.extension.tiktok.profile.LocalProfileCounts;
 
 import com.ss.android.ugc.aweme.detail.ui.DetailActivity;
 import com.ss.android.ugc.aweme.detail.ui.DetailPageFragment;
@@ -40,6 +43,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -109,6 +113,51 @@ public class OtherScreensTest {
         assertEquals(1, found.views.get(Element.PROFILE_VIEWS).size());
         assertEquals(1, found.views.get(Element.ADD_FRIENDS).size());
         assertTrue(found.views.containsKey(Element.INBOX_TAB));
+    }
+
+    @Test public void aProfilesPhotoCountsAndBioAreFoundWhereTikTokBindsThem() {
+        show(MainActivity.class);
+        tikTok.bindProfile(tikTok.profile(new I18nUserProfileFragment(activity), 360, 780, 380, true));
+        EditModeTestScreen.idle(50);
+        FakeTikTok before = tikTok;
+        tikTok = null;
+        show(MainActivity.class);
+        FrameLayout page = tikTok.profile(new I18nMyProfileFragment(activity), 360, 780, 380, true);
+        tikTok.bindProfile(page);
+        read();
+        assertEquals("Not the last profile's", Arrays.asList(new Rect(132, 72, 228, 168)), found.placesOf(Element.PROFILE_PHOTO));
+        assertEquals("Each with its word, left to right", Arrays.asList(new Rect(48, 202, 132, 246),
+                new Rect(138, 202, 222, 246), new Rect(228, 202, 312, 246)), found.placesOf(Element.PROFILE_COUNTS));
+        assertEquals(Arrays.asList(new Rect(30, 262, 330, 292)), found.placesOf(Element.PROFILE_BIO));
+        assertFalse("TikTok doesn't hand the tabs over", found.views.containsKey(Element.PROFILE_TABS));
+
+        page.getChildAt(0).setScrollY(200);
+        read();
+        assertFalse("Scrolled away", found.views.containsKey(Element.PROFILE_PHOTO));
+        before.close();
+    }
+
+    @Test public void aNumberWithoutAWordIsACountToo() {
+        show(MainActivity.class);
+        FrameLayout page = tikTok.profile(new I18nMyProfileFragment(activity), 360, 780, 380, true);
+        TextView number = FakeTikTok.add((ViewGroup) page.getChildAt(0), tikTok.text("12"), View.NO_ID, 20, 130, 60, 24);
+        LocalProfileCounts.styleCount(number, null);
+        read();
+        assertEquals(Arrays.asList(new Rect(20, 202, 80, 226)), found.placesOf(Element.PROFILE_COUNTS));
+    }
+
+    @Test public void onlyOnesOwnProfileHasTheProfileViewsButton() {
+        show(MainActivity.class);
+        FrameLayout page = tikTok.profile(new I18nMyProfileFragment(activity), 360, 780, 380, true);
+        read();
+        assertTrue(found.ownProfile);
+        ViewGroup bar = (ViewGroup) page.getChildAt(1);
+        bar.getChildAt(0).setVisibility(View.GONE);
+        read();
+        assertTrue("Also with the button hidden", found.ownProfile);
+        bar.removeViewAt(0);
+        read();
+        assertFalse(found.ownProfile);
     }
 
     @Test public void aProfileWithNoVideosInSightIsAllHeader() {
@@ -191,6 +240,25 @@ public class OtherScreensTest {
         assertTrue("A hidden tray can come back", found.panes.containsKey(Section.INBOX_STORIES));
     }
 
+    @Test public void theInboxsOwnRowsAreKnownByWhatTikTokSaysTheyAre() {
+        show(MainActivity.class);
+        FrameLayout page = tikTok.inbox(new InboxFragmentV2(activity), 360, 780);
+        tikTok.bindInbox(page, "Activity", "New followers", "Message requests", "Archive");
+        read();
+        assertEquals(Arrays.asList(new Rect(0, 182, 360, 254)), found.placesOf(Element.INBOX_ACTIVITY));
+        assertEquals(Arrays.asList(new Rect(0, 326, 360, 398)), found.placesOf(Element.MESSAGE_REQUESTS));
+        assertEquals(Arrays.asList(new Rect(0, 398, 360, 470)), found.placesOf(Element.ARCHIVE));
+
+        InboxFilter.namedRows(activity)[2].setVisibility(View.GONE);
+        read();
+        assertFalse("Hidden by its setting", found.views.containsKey(Element.ARCHIVE));
+        show(MainActivity.class);
+        tikTok.inbox(new InboxFragmentV2(activity), 360, 780);
+        read();
+        assertFalse("Only chats", found.views.containsKey(Element.INBOX_ACTIVITY)
+                || found.views.containsKey(Element.MESSAGE_REQUESTS) || found.views.containsKey(Element.ARCHIVE));
+    }
+
     @Test public void aChatIsItsBarItsMessagesAndTheBox() {
         show(MainActivity.class);
         tikTok.tabs(360, 780, "INBOX").setVisibility(View.GONE);
@@ -214,6 +282,26 @@ public class OtherScreensTest {
         assertEquals(EnumSet.of(Section.LIVE_ROOM), read());
         assertNull(wanted(Section.LIVE_ROOM));
         assertEquals(found.area, found.panes.get(Section.LIVE_ROOM));
+    }
+
+    @Test public void aLivesChatAndHushfeedsButtonsOverItAreFound() {
+        show(LivePlayActivity.class);
+        tikTok.bindLive(tikTok.listPage(new Fragment(activity), 360, 780, 300, 56));
+        FakeTikTok before = tikTok;
+        tikTok = null;
+        show(LivePlayActivity.class);
+        FrameLayout room = tikTok.listPage(new Fragment(activity), 360, 780, 480, 56);
+        tikTok.bindLive(room);
+        read();
+        assertEquals("Not the last room's", Arrays.asList(new Rect(0, 480, 360, 724)), found.placesOf(Element.LIVE_CHAT));
+        assertEquals(Arrays.asList(new Rect(240, 132, 352, 180), new Rect(240, 188, 352, 236)), found.placesOf(Element.LIVE_BUTTONS));
+        assertEquals(Arrays.asList(new Rect(240, 244, 352, 292)), found.placesOf(Element.ROOM_ID));
+
+        room.getChildAt(1).setVisibility(View.INVISIBLE);
+        read();
+        assertFalse("Hidden by its setting", found.views.containsKey(Element.LIVE_CHAT));
+        assertTrue(found.views.containsKey(Element.LIVE_BUTTONS));
+        before.close();
     }
 
     @Test public void aStoryIsAVideoWithoutTheFeedsPartsUnderIt() {

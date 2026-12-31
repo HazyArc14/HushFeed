@@ -467,6 +467,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
 
     /** Whether Save hides {@code element}, or the section it's in. Null asks about the section alone. */
     private boolean isGoing(@Nullable Element element) {
+        // Someone else's photo stays when you hide your own.
+        if (element == Element.PROFILE_PHOTO && !found.ownProfile) return false;
         for (SettingsPageRows.Row row : settings) {
             if (session.hides(row.setting()) && (SettingMatch.isAbout(row, section.names)
                     || element != null && element.isHiddenBy(row))) return true;

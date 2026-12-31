@@ -85,14 +85,17 @@ public final class LiveChat {
         return !watched.isEmpty();
     }
 
+    /** Every loaded chat, shown or not. */
+    public static List<View> chats() {
+        synchronized (watched) {
+            return new ArrayList<>(watched.keySet());
+        }
+    }
+
     /** Has every loaded chat draw again, from any thread. */
     static void redraw() {
         Utils.runOnMainThread(() -> {
-            List<View> chats;
-            synchronized (watched) {
-                chats = new ArrayList<>(watched.keySet());
-            }
-            for (View chat : chats) chat.invalidate();
+            for (View chat : chats()) chat.invalidate();
         });
     }
 

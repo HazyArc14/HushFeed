@@ -5012,6 +5012,20 @@ Edit mode couldn't open here. Use Hushfeed settings.	El modo de edición no se a
 Edit mode closed. Your changes weren't saved.	El modo de edición se cerró. Tus cambios no se guardaron.
 # context: Edit mode: the name of the line at the bottom of a video that shows how far it has played
 Progress bar	Barra de progreso
+# context: Edit mode: the name of the Following, Followers and Likes numbers on a profile
+Profile counts	Cifras del perfil
+# context: Edit mode: the name of the text a person wrote about themselves on their profile
+Bio	Biografía
+# context: Edit mode: the name of the row of icons over the videos on a profile
+Profile tabs	Pestañas del perfil
+# context: Edit mode: the name of that row in the Inbox
+Message requests	Solicitudes de mensaje
+# context: Edit mode: the name of the row in the Inbox that opens archived chats
+Archive	Archivo
+# context: Edit mode: the name of the comments that run over a LIVE
+LIVE chat	Chat de LIVE
+# context: Edit mode: the name of Hushfeed's own buttons over a LIVE, such as Record and Auto tap
+LIVE buttons	Botones de LIVE
 # context: Edit mode: a notice after TikTok crashed or was closed during an edit, once it has started again and the old settings are back
 TikTok closed in edit mode. Unsaved changes were undone.	TikTok se cerró en modo de edición. Cambios deshechos.
 # context: Edit mode: a notice when it closed without saving and the old settings couldn't be put back, so the new ones are still there

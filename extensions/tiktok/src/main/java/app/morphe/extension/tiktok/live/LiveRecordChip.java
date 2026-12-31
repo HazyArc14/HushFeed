@@ -491,6 +491,16 @@ public final class LiveRecordChip {
         return stackRank(view) > 0;
     }
 
+    /** The buttons stacked in {@code content}, shown or not, or only the line about the room under them. */
+    public static List<View> stackedIn(ViewGroup content, boolean roomLine) {
+        List<View> stacked = new ArrayList<>();
+        for (int i = 0; i < content.getChildCount(); i++) {
+            int rank = stackRank(content.getChildAt(i));
+            if (rank > 0 && (rank == STACK_ROOM_INFO) == roomLine) stacked.add(content.getChildAt(i));
+        }
+        return stacked;
+    }
+
     private static int stackRank(View view) {
         Object tag = view == null ? null : view.getTag();
         return tag instanceof StackSlot ? ((StackSlot) tag).rank : 0;

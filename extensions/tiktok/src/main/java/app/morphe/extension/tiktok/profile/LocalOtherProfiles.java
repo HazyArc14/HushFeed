@@ -923,6 +923,7 @@ public final class LocalOtherProfiles {
         try {
             if (avatar == null) return;
             HookStatus.bound(FAMILY, "avatar bind");
+            ProfileParts.bound(avatar, ProfileParts.Part.PHOTO);
             String uid = Reflect.string(user, "getUid", "uid");
             ProfilePhotoPlus.bound(avatar, uid);
             show(avatar, uid, Picture.AVATAR);

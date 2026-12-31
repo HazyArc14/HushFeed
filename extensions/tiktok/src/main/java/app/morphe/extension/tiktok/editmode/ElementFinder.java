@@ -29,6 +29,9 @@ import app.morphe.extension.tiktok.feed.VideoOverlayHider;
 import app.morphe.extension.tiktok.feed.VideoOverlayHider.Part;
 import app.morphe.extension.tiktok.inbox.InboxFilter;
 import app.morphe.extension.tiktok.interaction.PausedVideoButtons;
+import app.morphe.extension.tiktok.live.LiveChat;
+import app.morphe.extension.tiktok.live.LiveRecordChip;
+import app.morphe.extension.tiktok.profile.ProfileParts;
 import app.morphe.extension.tiktok.profile.ProfileTopBar;
 import app.morphe.extension.tiktok.settings.SystemBarInsets;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
@@ -63,6 +66,8 @@ final class ElementFinder {
     final Rect area;
     /** What's in front, or null when the comments leave no room for it. */
     @Nullable final Screen screen;
+    /** Whether the profile in front is the user's. */
+    boolean ownProfile;
     /** All of TikTok's views on this screen. */
     final View window;
     /** The open comments, and where they are. */
@@ -254,6 +259,11 @@ final class ElementFinder {
         if (screen.top == null) {
             panes.put(screen.content, pane);
             rest.add(new SectionBounds.Part(screen.content, pane, null));
+            if (screen != Screen.LIVE) return;
+            put(Element.LIVE_CHAT, here(LiveChat.chats()));
+            ViewGroup content = window.findViewById(android.R.id.content);
+            put(Element.LIVE_BUTTONS, LiveRecordChip.stackedIn(content, false));
+            put(Element.ROOM_ID, LiveRecordChip.stackedIn(content, true));
             return;
         }
         Rect page = new Rect(pane);
@@ -268,7 +278,11 @@ final class ElementFinder {
         }
         addAround(window, page, screen.top, screen.content, screen.bottom);
         if (screen == Screen.PROFILE) {
+            put(Element.PROFILE_PHOTO, ProfileParts.in(window, ProfileParts.Part.PHOTO));
+            put(Element.PROFILE_COUNTS, ProfileParts.in(window, ProfileParts.Part.COUNT));
+            put(Element.PROFILE_BIO, ProfileParts.in(window, ProfileParts.Part.BIO));
             View[] buttons = ProfileTopBar.buttons(window);
+            ownProfile = buttons[0] != null;
             put(Element.PROFILE_VIEWS, Collections.singletonList(buttons[0]));
             put(Element.ADD_FRIENDS, Collections.singletonList(buttons[1]));
         } else if (screen == Screen.INBOX) {
@@ -276,6 +290,10 @@ final class ElementFinder {
             put(Element.ADD_PEOPLE, Collections.singletonList(buttons[0]));
             put(Element.INBOX_SEARCH, Collections.singletonList(buttons[1]));
             put(Element.ACTIVITY_STATUS, Collections.singletonList(buttons[2]));
+            View[] rows = InboxFilter.namedRows(activity);
+            put(Element.INBOX_ACTIVITY, Collections.singletonList(rows[0]));
+            put(Element.MESSAGE_REQUESTS, Collections.singletonList(rows[1]));
+            put(Element.ARCHIVE, Collections.singletonList(rows[2]));
             panes.put(Section.INBOX_STORIES, page);
             View stories = InboxFilter.storiesTray(activity);
             if (stories != null) add(edges, Section.INBOX_STORIES, page, Collections.singletonList(stories));

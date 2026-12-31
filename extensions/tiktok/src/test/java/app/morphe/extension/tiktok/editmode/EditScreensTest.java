@@ -69,22 +69,34 @@ public class EditScreensTest {
     @Test public void rowsForOtherScreensLandThere() {
         assertPlaced(Section.COMMENT_LIST, row(INTERFACE, "Right column", "Remove rings in comments"),
                 Element.COMMENT_AVATAR);
-        assertPlaced(Section.PROFILE_HEADER, row(INTERFACE, "Right column", "Remove rings on profiles"));
+        assertPlaced(Section.PROFILE_HEADER, row(INTERFACE, "Right column", "Remove rings on profiles"),
+                Element.PROFILE_PHOTO);
         assertPlaced(Section.PROFILE_VIDEOS, row(INTERFACE, "Video info", "Show dates on profile grids"));
         assertPlaced(Section.COMMENT_HEADER, row(COMMENTS, "Hiding", "Hide the close button in comments"),
                 Element.COMMENT_CLOSE);
         assertPlaced(Section.COMMENT_BOX, row(COMMENTS, "Hiding", "Hide the comment bar"));
         assertPlaced(Section.INBOX_STORIES, row(INBOX, "Rows", "Story circle size"));
-        assertPlaced(Section.INBOX_MESSAGES, row(INBOX, "Streak", "Who to message"));
+        assertPlaced(Section.INBOX_MESSAGES, row(INBOX, "Streak", "Who to message"), Element.STREAK);
+        assertPlaced(Section.INBOX_MESSAGES, row(INBOX, "Controls", "Show full Activity text"), Element.INBOX_ACTIVITY);
+        assertPlaced(Section.INBOX_MESSAGES, row(INBOX, "Rows", "Hide message requests"), Element.MESSAGE_REQUESTS);
+        assertPlaced(Section.INBOX_MESSAGES, row(INBOX, "Rows", "Hide archive"), Element.ARCHIVE);
+        assertPlaced(Section.INBOX_MESSAGES, row(INBOX, "", "Pin more chats"));
         assertPlaced(Section.CHAT_BOX, row(INBOX, "In a chat", "Hide the camera button"));
         assertPlaced(Section.PROFILE_HEADER, row(BEHAVIOR, "Profile", "Profile text size"));
+        assertPlaced(Section.PROFILE_HEADER, row(BEHAVIOR, "Profile", "Own profile counts"), Element.PROFILE_COUNTS);
+        assertPlaced(Section.PROFILE_HEADER, row(BEHAVIOR, "Profile", "Tap @names in bios"), Element.PROFILE_BIO);
+        assertPlaced(Section.PROFILE_HEADER, row(BEHAVIOR, "Profile", "Keep the Favorites tab"), Element.PROFILE_TABS);
         assertPlaced(Section.PROFILE_HEADER, row(BEHAVIOR, "Profile", "Hide profile views"), Element.PROFILE_VIEWS);
         assertPlaced(Section.PROFILE_HEADER, row(BEHAVIOR, "Profile", "Hide Add friends"), Element.ADD_FRIENDS);
         assertPlaced(Section.INBOX_TOP, row(INBOX, "Rows", "Hide the add people icon"), Element.ADD_PEOPLE);
         assertPlaced(Section.INBOX_TOP, row(INBOX, "Rows", "Hide the Inbox search button"), Element.INBOX_SEARCH);
         assertPlaced(Section.INBOX_TOP, row(INBOX, "Rows", "Hide activity status"), Element.ACTIVITY_STATUS);
         assertPlaced(Section.SEARCH_RESULTS, row(BEHAVIOR, "Search", "Hide search rewards"));
-        assertPlaced(Section.LIVE_ROOM, row(PLAYBACK, "Staying on a video", "Hide LIVE chat"));
+        assertPlaced(Section.LIVE_ROOM, row(PLAYBACK, "Staying on a video", "Hide LIVE chat"), Element.LIVE_CHAT);
+        assertPlaced(Section.LIVE_ROOM, row(PLAYBACK, "Staying on a video", "Record LIVEs you watch"), Element.LIVE_BUTTONS);
+        assertPlaced(Section.LIVE_ROOM, row(PLAYBACK, "Staying on a video", "Show how long a LIVE has been on"),
+                Element.ROOM_ID);
+        assertPlaced(Section.LIVE_ROOM, row(PLAYBACK, "Staying on a video", "Pinch to zoom in LIVEs"));
     }
 
     @Test public void aNewRowIsPlacedByItsHeadingAndMatchedByItsTitle() {
@@ -114,7 +126,16 @@ public class EditScreensTest {
 
     @Test public void aChecklistsBoxesFollowTheirChecklist() {
         Row ping = new Row(PLAYBACK, "Staying on a video", "Ping", "", "made_up", "Show the room ID", "made_up_ping", false);
-        assertPlaced(Section.LIVE_ROOM, ping);
+        assertPlaced(Section.LIVE_ROOM, ping, Element.ROOM_ID);
+        Row id = new Row(PLAYBACK, "Staying on a video", "Room ID", "", "made_up", "Hide parts of the room line", "made_up_id", true);
+        assertFalse("The rest of the line stays", Element.ROOM_ID.isHiddenBy(id));
+        Row followers = new Row(BEHAVIOR, "Profile", "Follower count", "", "made_up", "Hide profile counts", "made_up_count", true);
+        assertPlaced(Section.PROFILE_HEADER, followers, Element.PROFILE_COUNTS);
+        assertPlaced(Section.PROFILE_HEADER, row(BEHAVIOR, "Profile", "Search your followers"));
+        assertFalse("The other counts stay", Element.PROFILE_COUNTS.isHiddenBy(followers));
+        Row chat = new Row(PLAYBACK, "Staying on a video", "Group chat", "", "made_up", "Hide rows on LIVE profile cards",
+                "made_up_chat", true);
+        assertPlaced(Section.LIVE_ROOM, chat);
         Row like = new Row(INTERFACE, "Right column", "Like", "", "made_up", "Right column buttons", "made_up_like", false);
         assertPlaced(Section.VIDEO_ACTIONS, like, Element.LIKE);
     }

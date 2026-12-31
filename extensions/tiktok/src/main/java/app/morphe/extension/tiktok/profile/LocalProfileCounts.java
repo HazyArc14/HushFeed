@@ -73,6 +73,7 @@ public final class LocalProfileCounts {
     public static void styleCount(@Nullable TextView count, @Nullable String component) {
         try {
             if (count == null) return;
+            ProfileParts.bound(count, ProfileParts.Part.COUNT);
             Metric metric = SettingsStatus.followStatusEnabled ? Metric.from(component) : null;
             boolean hideTab = metric == Metric.FOLLOWERS ? Settings.HIDE_FOLLOWERS_TAB.get()
                     : metric == Metric.FOLLOWING && Settings.HIDE_FOLLOWING_TAB.get();

@@ -923,6 +923,21 @@ public final class InboxFilter {
                 findOptional(activity, HEADER_ACTIVITY_STATUS_IDS)};
     }
 
+    /** The Inbox's activity, message requests and archive rows, null where there's none on screen. */
+    public static View[] namedRows(Activity activity) {
+        View[] rows = new View[3];
+        View list = findOptional(activity, LIST_IDS);
+        if (!(list instanceof ViewGroup)) return rows;
+        for (int i = 0; i < ((ViewGroup) list).getChildCount(); i++) {
+            View row = ((ViewGroup) list).getChildAt(i);
+            BooleanSetting category = SYSTEM_ROWS.get(row);
+            if (category == Settings.HIDE_INBOX_ACTIVITY) rows[0] = row;
+            else if (findWithin(activity, row, MESSAGE_REQUESTS_IDS) != null) rows[1] = row;
+            else if (category == Settings.HIDE_INBOX_ARCHIVE) rows[2] = row;
+        }
+        return rows;
+    }
+
     private static boolean hasStoryHighlights(Class<?> rowClass) {
         Boolean known = STORIES_TRAY_CLASSES.get(rowClass);
         if (known != null) {

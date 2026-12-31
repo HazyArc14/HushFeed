@@ -42,6 +42,7 @@ import app.morphe.extension.tiktok.download.WholeProfileSave;
 import app.morphe.extension.tiktok.profile.FollowStatus;
 import app.morphe.extension.tiktok.profile.LocalOtherProfileEditor;
 import app.morphe.extension.tiktok.profile.LocalOtherProfiles;
+import app.morphe.extension.tiktok.profile.ProfileParts;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
@@ -151,6 +152,7 @@ public final class CopyIds {
     public static void onBio(@Nullable View view, @Nullable String bio) {
         try {
             if (!(view instanceof TextView)) return;
+            ProfileParts.bound(view, ProfileParts.Part.BIO);
             FollowStatus.sizeDetail((TextView) view);
             BioMentions.onBio((TextView) view);
             if (!enabled()) return;

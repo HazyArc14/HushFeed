@@ -58,6 +58,7 @@ import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
 import com.ss.android.ugc.aweme.feed.TagTap;
 import com.ss.android.ugc.aweme.inbox.v2.InboxFragmentV2;
 import com.ss.android.ugc.aweme.main.MainActivity;
+import com.ss.android.ugc.profile.business.profile.ui.v2.I18nMyProfileFragment;
 
 import org.junit.After;
 import org.junit.Before;
@@ -651,6 +652,62 @@ public class SectionSheetTest {
         pick("Search");
         assertEquals(List.of("Hide the Inbox search button"), titles());
         assertEquals(1, marks().picked.size());
+    }
+
+    @Test public void aProfileOpensOnAllOfItsSettingsWithItsPartsBesideThem() {
+        tikTok.bindProfile(tikTok.profile(new I18nMyProfileFragment(tikTok.activity), 360, 780, 380, true));
+        openOver(Section.PROFILE_HEADER);
+        assertEquals(List.of("Everything in this section", "Profile picture", "Profile counts", "Bio", "Profile views",
+                "Add friends", "Profile tabs"), tiles());
+        assertTrue(tile("Everything").isSelected());
+        pick("Profile picture");
+        assertEquals("with the two the first one needs", List.of("Remove story rings", "Remove the LIVE ring",
+                "Remove rings on profiles", "Hide my profile photo on this phone", "Hide the + on my profile photo",
+                "Default photo in Change photo"), titles());
+        pick("Profile counts");
+        assertEquals(List.of("Hide profile counts or tabs", "Yellow counts for private lists", "Local profile counts",
+                "Own profile counts"), titles());
+        assertEquals("One line around each", 3, marks().picked.size());
+        pick("Bio");
+        assertEquals(List.of("Copy bio and IDs", "Tap @names in bios", "Links to other apps in bios"), titles());
+        pick("Profile tabs");
+        assertEquals(List.of("Keep the Favorites tab", "Hide or reorder profile tabs"), titles());
+        assertTrue(marks().picked.isEmpty());
+    }
+
+    @Test public void onlyOnesOwnPhotoIsMarkedAsHidden() {
+        for (boolean own : new boolean[] {false, true}) {
+            FrameLayout page = tikTok.profile(new I18nMyProfileFragment(tikTok.activity), 360, 780, 380, true);
+            tikTok.bindProfile(page);
+            // Nobody else's profile has the profile views button.
+            if (!own) ((ViewGroup) page.getChildAt(1)).removeViewAt(0);
+            openOver(Section.PROFILE_HEADER);
+            pick("Profile picture");
+            tap(Settings.HIDE_MY_PROFILE_PHOTO);
+            assertEquals(own ? 1 : 0, marks().hidden.size());
+            assertEquals(own ? "Profile picture. Hidden when you save" : "Profile picture",
+                    tile("Profile picture").getContentDescription());
+            EditMode.close();
+            tikTok.window.removeView(page);
+            EditModeTestScreen.idle(300);
+        }
+    }
+
+    @Test public void theInboxsOwnRowsHaveTheirSettings() {
+        tikTok.bindInbox(tikTok.inbox(new InboxFragmentV2(tikTok.activity), 360, 780), "Activity", "Archive");
+        tikTok.tabs(360, 780, "INBOX");
+        openOver(Section.INBOX_MESSAGES);
+        assertEquals(List.of("Everything in this section", "Activity", "Archive", "Message requests", "Streak"), tiles());
+        pick("Archive");
+        assertEquals(List.of("Hide archive"), titles());
+        assertEquals(1, marks().picked.size());
+        tap("Hide archive");
+        assertEquals(1, marks().hidden.size());
+        pick("Message requests");
+        assertEquals("There are none now", List.of(), marks().picked);
+        assertEquals(List.of("Hide message requests"), titles());
+        pick("Streak");
+        assertTrue(titles().toString(), titles().containsAll(List.of("Hide message streaks", "Hide Streak Pet", "Who to message")));
     }
 
     /** The video info with a tag beside it, in TikTok's own words or in someone's. */

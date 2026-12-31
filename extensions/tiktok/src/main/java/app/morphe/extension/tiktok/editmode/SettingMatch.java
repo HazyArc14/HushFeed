@@ -65,12 +65,27 @@ final class SettingMatch {
         COMMENT_DISLIKE(EditScreens.Section.COMMENT_LIST, "thumbs down"),
         COMMENT_REPLIES(EditScreens.Section.COMMENT_LIST, "replies", "reply"),
 
+        PROFILE_PHOTO(EditScreens.Section.PROFILE_HEADER, "profile photo", "change photo", "rings"),
+        PROFILE_COUNTS(EditScreens.Section.PROFILE_HEADER, "counts", "count", "followers tab", "following tab"),
+        PROFILE_BIO(EditScreens.Section.PROFILE_HEADER, "bio", "bios"),
+        PROFILE_TABS(EditScreens.Section.PROFILE_HEADER, "profile tabs", "tabs", "favorites tab"),
         PROFILE_VIEWS(EditScreens.Section.PROFILE_HEADER, "profile views"),
         ADD_FRIENDS(EditScreens.Section.PROFILE_HEADER, "add friends"),
 
         ADD_PEOPLE(EditScreens.Section.INBOX_TOP, "add people"),
         INBOX_SEARCH(EditScreens.Section.INBOX_TOP, "search"),
-        ACTIVITY_STATUS(EditScreens.Section.INBOX_TOP, "activity status");
+        ACTIVITY_STATUS(EditScreens.Section.INBOX_TOP, "activity status"),
+
+        INBOX_ACTIVITY(EditScreens.Section.INBOX_MESSAGES, "activity"),
+        MESSAGE_REQUESTS(EditScreens.Section.INBOX_MESSAGES, "message requests"),
+        ARCHIVE(EditScreens.Section.INBOX_MESSAGES, "archive"),
+        STREAK(EditScreens.Section.INBOX_MESSAGES, "streaks", "streak"),
+
+        LIVE_CHAT(EditScreens.Section.LIVE_ROOM, "live chat", "comments"),
+        /** Hushfeed's own. */
+        LIVE_BUTTONS(EditScreens.Section.LIVE_ROOM, "live buttons", "auto tap", "record", "recording"),
+        /** The line under those. Hiding the ID leaves the rest of it. */
+        ROOM_ID(EditScreens.Section.LIVE_ROOM, "room line", "room id", "ping", "latency", "download speed", "how long");
 
         final EditScreens.Section section;
         private final String[] words;
@@ -157,13 +172,24 @@ final class SettingMatch {
             case COMMENT_SORT: return L10n.t(context, "Sorting");
             case COMMENT_CLOSE: return L10n.t(context, "Close button");
             case COMMENT_EXPAND: return L10n.t(context, "Expand button");
-            case COMMENT_AVATAR: return L10n.t(context, "Profile picture");
+            case COMMENT_AVATAR:
+            case PROFILE_PHOTO: return L10n.t(context, "Profile picture");
             case COMMENT_DISLIKE: return L10n.t(context, "Thumbs down");
             case COMMENT_REPLIES: return L10n.t(context, "Replies");
+            case PROFILE_COUNTS: return L10n.t(context, "Profile counts");
+            case PROFILE_BIO: return L10n.t(context, "Bio");
+            case PROFILE_TABS: return L10n.t(context, "Profile tabs");
             case PROFILE_VIEWS: return L10n.t(context, "Profile views");
             case ADD_FRIENDS: return L10n.t(context, "Add friends");
             case ADD_PEOPLE: return L10n.t(context, "Add people");
             case ACTIVITY_STATUS: return L10n.t(context, "Activity status");
+            case INBOX_ACTIVITY: return L10n.t(context, "Activity");
+            case MESSAGE_REQUESTS: return L10n.t(context, "Message requests");
+            case ARCHIVE: return L10n.t(context, "Archive");
+            case STREAK: return L10n.t(context, "Streak");
+            case LIVE_CHAT: return L10n.t(context, "LIVE chat");
+            case LIVE_BUTTONS: return L10n.t(context, "LIVE buttons");
+            case ROOM_ID: return L10n.t(context, "Room ID");
             default: return L10n.t(context, "Search");
         }
     }

@@ -5015,6 +5015,20 @@ Edit mode couldn't open here. Use Hushfeed settings.	Режимът не се о
 Edit mode closed. Your changes weren't saved.	Режимът на промяна спря. Промените не са запазени.
 # context: Edit mode: the name of the line at the bottom of a video that shows how far it has played
 Progress bar	Лента за напредъка
+# context: Edit mode: the name of the Following, Followers and Likes numbers on a profile
+Profile counts	Бройки в профила
+# context: Edit mode: the name of the text a person wrote about themselves on their profile
+Bio	Био
+# context: Edit mode: the name of the row of icons over the videos on a profile
+Profile tabs	Раздели в профила
+# context: Edit mode: the name of that row in the Inbox
+Message requests	Заявки за съобщения
+# context: Edit mode: the name of the row in the Inbox that opens archived chats
+Archive	Архив
+# context: Edit mode: the name of the comments that run over a LIVE
+LIVE chat	Чат в LIVE
+# context: Edit mode: the name of Hushfeed's own buttons over a LIVE, such as Record and Auto tap
+LIVE buttons	Бутони за LIVE
 # context: Edit mode: a notice after TikTok crashed or was closed during an edit, once it has started again and the old settings are back
 TikTok closed in edit mode. Unsaved changes were undone.	TikTok спря при промяна. Промените са отменени.
 # context: Edit mode: a notice when it closed without saving and the old settings couldn't be put back, so the new ones are still there
