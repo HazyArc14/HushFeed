@@ -44,6 +44,7 @@ public class EditRecoveryTest {
         Settings.HIDE_FEED_CAPTION.resetToDefault();
         Settings.FEED_AUTHOR_TEXT_SIZE.resetToDefault();
         Settings.VIDEO_BUTTONS_PLACE.resetToDefault();
+        EditModeTestScreen.reset();
     }
 
     private static boolean isNoted() {

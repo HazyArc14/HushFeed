@@ -15,6 +15,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 
@@ -22,6 +23,7 @@ import org.junit.Assert;
 import org.robolectric.Robolectric;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -64,6 +66,7 @@ public final class EditModeTestScreen {
         EditMode.resetForTests();
         idle(0);
         SettingsPageRows.resetForTests();
+        ReflectionHelpers.setStaticField(Utils.class, "isDarkModeEnabled", null);
         SettingsStatus.editModeEnabled = false;
         try {
             for (Map.Entry<Field, Boolean> patch : PATCHES.entrySet()) patch.getKey().setBoolean(null, patch.getValue());

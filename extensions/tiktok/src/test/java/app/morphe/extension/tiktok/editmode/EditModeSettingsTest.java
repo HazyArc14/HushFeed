@@ -38,8 +38,9 @@ public class EditModeSettingsTest {
     public static class Host extends PreferenceActivity { }
 
     @After public void tearDown() {
-        SettingsStatus.editModeEnabled = false;
         SettingsStatus.foldableSplitViewEnabled = false;
+        EditModeTestScreen.reset();
+        Utils.setActivity(null);
     }
 
     /** Every title on the App page, headings included. */

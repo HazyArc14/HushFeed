@@ -75,7 +75,9 @@ public class EditModeRowsTest implements EditModeRows.Host {
     @After public void close() {
         owner.close();
         for (Setting<?> setting : new ArrayList<>(told)) setting.resetToDefault();
+        Settings.AUTO_STREAK_STATE.resetToDefault();
         EditModeTestScreen.reset();
+        Utils.setActivity(null);
         AbstractPreferenceFragment.restartPending.clear();
     }
 
