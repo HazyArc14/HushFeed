@@ -28,7 +28,7 @@ import app.morphe.extension.shared.Logger;
  * {@link FeedButtonColors} clears the solid picture under it. The view's own drawable is never
  * replaced: Like is a Lottie view, and handing it a drawable cancels an animation being loaded.
  */
-final class RailOutlineIcons {
+public final class RailOutlineIcons {
     /** Which outline each button of VideoOverlayHider's rail takes, by its index. Null has none. */
     private static final String[] RAW_NAMES = {
             null, "icon_color_like_shadow_alt_3", "icon_color_comment_shadow_alt_3",
@@ -66,7 +66,8 @@ final class RailOutlineIcons {
         return name != null && name.contains(own);
     }
 
-    private static String nameOf(Resources resources, Drawable drawable) {
+    /** The name of the resource one of TikTok's icons was made from, or null. */
+    public static String nameOf(Resources resources, Drawable drawable) {
         if (!isIcon(drawable)) return null;
         try {
             int id = iconRes.getInt(drawable);

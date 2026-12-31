@@ -16,17 +16,35 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.tiktok.interaction.ScreenPicture;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** What the elements look like on the TikTok screen under edit mode. Nothing of it is written to disk. */
 final class ElementPictures {
+    interface Reader<T> {
+        void read(Map<T, Bitmap> pictures);
+    }
+
     private ElementPictures() {
     }
 
-    /** Hands {@code part} of the screen to {@code reader} without edit mode over it, or null. */
-    static void read(Activity activity, Rect part, ScreenPicture.Reader reader) {
-        ScreenPicture.copy(activity.getWindow(), part, copy ->
-                reader.read(copy != null ? copy : draw(activity.getWindow().getDecorView(), part)));
+    /** Hands over what's at {@code places} without edit mode over it, unless the screen can't be read. */
+    static <T> void read(Activity activity, Map<T, Rect> places, Reader<T> reader) {
+        Rect all = new Rect();
+        for (Rect at : places.values()) all.union(at);
+        if (all.isEmpty()) return;
+        ScreenPicture.copy(activity.getWindow(), all, copy -> {
+            Bitmap screen = copy != null ? copy : draw(activity.getWindow().getDecorView(), all);
+            if (screen == null) return;
+            Map<T, Bitmap> pictures = new HashMap<>();
+            for (Map.Entry<T, Rect> place : places.entrySet()) {
+                Rect at = place.getValue();
+                pictures.put(place.getKey(), Bitmap.createBitmap(
+                        screen, at.left - all.left, at.top - all.top, at.width(), at.height()));
+            }
+            reader.read(pictures);
+        });
     }
 
     /** For Android 7 and older, which can't copy a window. */

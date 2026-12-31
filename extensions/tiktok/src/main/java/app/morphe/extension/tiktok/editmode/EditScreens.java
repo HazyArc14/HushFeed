@@ -48,6 +48,11 @@ final class EditScreens {
         Section(String... names) {
             this.names = names;
         }
+
+        /** The comments can be open beside another screen's sections. */
+        boolean isInComments() {
+            return this == COMMENT_HEADER || this == COMMENT_LIST || this == COMMENT_BOX;
+        }
     }
 
     /** How a screen is split, and what the class names of its pages have in common. */

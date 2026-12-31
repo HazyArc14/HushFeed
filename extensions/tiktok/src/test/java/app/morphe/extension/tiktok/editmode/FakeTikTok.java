@@ -27,6 +27,7 @@ import app.morphe.extension.tiktok.inbox.InboxFilter;
 import app.morphe.extension.tiktok.profile.ProfileTopBar;
 
 import com.ss.android.ugc.aweme.common.widget.VerticalViewPager;
+import com.ss.android.ugc.aweme.feed.TagTap;
 import com.ss.android.ugc.profile.business.profile.tab.AwemeListFragmentImpl;
 
 import java.lang.reflect.Field;
@@ -64,6 +65,7 @@ final class FakeTikTok implements AutoCloseable {
 
     FakeTikTok(Activity activity) {
         this.activity = activity;
+        if (activity.getActionBar() != null) activity.getActionBar().hide();
         window = new FrameLayout(activity);
         // TikTok's content is as large as its window.
         activity.findViewById(android.R.id.content).setId(View.NO_ID);
@@ -254,6 +256,15 @@ final class FakeTikTok implements AutoCloseable {
         add(info, box(), View.NO_ID, 0, 0, width, 118);
     }
 
+    /** A chip TikTok puts on some videos. Hushfeed has no setting about it. */
+    FrameLayout tag(ViewGroup parent, String words, int left, int top) {
+        FrameLayout tag = add(parent, box(), View.NO_ID, left, top, 120, 28);
+        add(tag, picture(), View.NO_ID, 4, 4, 20, 20);
+        add(tag, text(words), View.NO_ID, 28, 0, 92, 28);
+        tag.setOnClickListener(new TagTap());
+        return tag;
+    }
+
     /** The open comments, whose panel is at these bounds inside a sheet as big as the window. */
     FrameLayout comments(int left, int top, int width, int height, int rows) {
         FrameLayout sheet = add(window, box(), id(FeedVisibility.class, "COMMENT_SHEET_RESOURCE_NAMES"), 0, 0,
@@ -267,6 +278,7 @@ final class FakeTikTok implements AutoCloseable {
         ScrollView list = add(panel, new ScrollView(activity), View.NO_ID, 0, BAR, width,
                 Math.min(rows * 80, height - BAR - 58));
         list.addView(lines);
+        lines.setTag("rows");
         for (int i = 0; i < rows; i++) {
             FrameLayout row = add(lines, box(), View.NO_ID, 0, i * 80, width, 80);
             add(row, picture(), id(CommentTools.class, "AVATAR_IDS"), 12, 8, 36, 36);

@@ -8,9 +8,15 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Fragment;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
@@ -38,6 +44,7 @@ import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
 import app.morphe.extension.tiktok.settings.preference.RestartPendingPreference;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 
+import com.ss.android.ugc.aweme.feed.TagTap;
 import com.ss.android.ugc.aweme.inbox.v2.InboxFragmentV2;
 import com.ss.android.ugc.aweme.main.MainActivity;
 
@@ -47,6 +54,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
@@ -65,11 +73,14 @@ import java.util.Set;
 public class SectionSheetTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
     private FakeTikTok tikTok;
-    private FrameLayout cell;
+    private FrameLayout cell, tag;
 
     @Before public void setUp() throws Exception {
         EditModeTestScreen.withEveryPatch();
         tikTok = new FakeTikTok(EditModeTestScreen.show(MainActivity.class).get());
+        FakeLabels labels = new FakeLabels();
+        labels.files.put(FakeLabels.ENGLISH, FakeLabels.pack("LIVE event", "Playlist"));
+        TikTokLabels.source = labels;
         ShadowToast.reset();
     }
 
@@ -77,6 +88,7 @@ public class SectionSheetTest {
         tikTok.close();
         EditModeTestScreen.reset();
         settle();
+        TikTokLabels.source = TikTokLabels.ASSETS;
         RestartPendingPreference.setRestarterForTests(null);
         Settings.HIDE_FEED_SAVE_BUTTON.resetToDefault();
         Settings.HIDE_FEED_CAPTION.resetToDefault();
@@ -130,9 +142,20 @@ public class SectionSheetTest {
         return all(window(), ElementMarks.class).get(0);
     }
 
+    /** The elements with settings. */
     private static List<String> tiles() {
+        List<ElementTile> tiles = all(sheet(), ElementTile.class);
+        tiles.removeAll(all(sheet().loose, ElementTile.class));
+        return names(tiles);
+    }
+
+    private static List<String> loose() {
+        return names(all(sheet().loose, ElementTile.class));
+    }
+
+    private static List<String> names(List<ElementTile> tiles) {
         List<String> names = new ArrayList<>();
-        for (ElementTile tile : all(sheet(), ElementTile.class)) names.add(String.valueOf(tile.getContentDescription()));
+        for (ElementTile tile : tiles) names.add(String.valueOf(tile.getContentDescription()));
         return names;
     }
 
@@ -499,6 +522,131 @@ public class SectionSheetTest {
         pick("Search");
         assertEquals(List.of("Hide the Inbox search button"), titles());
         assertEquals(1, marks().picked.size());
+    }
+
+    /** The video info with a tag beside it, in TikTok's own words or in someone's. */
+    private void openWithTag(String words) throws Exception {
+        View screen = tikTok.activity.getWindow().getDecorView();
+        cell = tikTok.feed(screen.getWidth(), screen.getHeight());
+        tag = tikTok.tag(cell, words, 140, 600);
+        openOver(Section.VIDEO_INFO);
+        settle();
+    }
+
+    private static ListView scrollDown() {
+        ListView list = (ListView) rows().getView();
+        while (list.canScrollVertically(1)) list.scrollListBy(list.getHeight() / 2);
+        EditModeTestScreen.idle(50);
+        return list;
+    }
+
+    private static void pickLoose(String name) {
+        scrollDown();
+        pick(name);
+    }
+
+    private static TextView report() {
+        for (TextView text : all(sheet(), TextView.class)) {
+            if (text.isShown() && text.getText().toString().startsWith("### Requested behavior")) return text;
+        }
+        return null;
+    }
+
+    @Test public void whatHasNoSettingIsUnderTheSettingsWithItsPicture() throws Exception {
+        openWithTag("LIVE event");
+        assertEquals(List.of("LIVE event"), loose());
+        assertFalse(tiles().toString(), tiles().contains("LIVE event"));
+        ListView list = scrollDown();
+        assertTrue(EditModeWindowTest.withText(sheet().loose, "Elements without a setting").isShown());
+        assertSame("the last thing in the list", sheet().loose, list.getChildAt(list.getChildCount() - 1));
+        Bitmap picture = ((BitmapDrawable) all(tile("LIVE event"), ImageView.class).get(0).getDrawable()).getBitmap();
+        assertEquals("120 x 28", picture.getWidth() + " x " + picture.getHeight());
+
+        tag.setVisibility(View.GONE);
+        cell.requestLayout();
+        EditModeTestScreen.idle(700);
+        settle();
+        assertEquals("gone with its video", List.of(), loose());
+        assertFalse(EditModeWindowTest.withText(sheet().loose, "Elements without a setting").isShown());
+    }
+
+    @Test public void aTapOnOneShowsExactlyWhatItsFileWillHold() throws Exception {
+        openWithTag("LIVE event");
+        pickLoose("LIVE event");
+
+        String text = report().getText().toString();
+        assertTrue(text, text.contains("A Hushfeed setting for \"LIVE event\"") && text.contains(TagTap.class.getName()));
+        assertEquals("marked on the screen", 1, marks().picked.size());
+        assertTrue(marks().picked.get(0).contains(at(tag)));
+        assertFalse("instead of the settings", rows().getView().isShown());
+        assertFalse(button("Close").isShown());
+
+        button("Copy details").performClick();
+        EditModeTestScreen.idle(50);
+        ClipboardManager clipboard = (ClipboardManager) tikTok.activity.getSystemService(Context.CLIPBOARD_SERVICE);
+        assertEquals(text, clipboard.getPrimaryClip().getItemAt(0).getText().toString());
+
+        button("Save report").performClick();
+        EditModeTestScreen.idle(50);
+        Intent asked = Shadows.shadowOf(tikTok.activity).getNextStartedActivity();
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, asked.getAction());
+        assertEquals("hushfeed-element-live-event.txt", asked.getStringExtra(Intent.EXTRA_TITLE));
+        assertNull("nothing else is opened", Shadows.shadowOf(tikTok.activity).getNextStartedActivity());
+    }
+
+    @Test public void aReportKeepsTheChangesThatArentSavedYet() throws Exception {
+        openWithTag("LIVE event");
+        pick("Caption");
+        tap(Settings.HIDE_FEED_CAPTION);
+        pickLoose("LIVE event");
+        button("Save report").performClick();
+        EditModeTestScreen.idle(50);
+        Fragment request = tikTok.activity.getFragmentManager().findFragmentByTag("hushfeed_element_report");
+        request.onActivityResult(Shadows.shadowOf(tikTok.activity).getNextStartedActivityForResult().requestCode,
+                Activity.RESULT_CANCELED, null);
+        settle();
+        assertNotNull("back to the report", report());
+
+        EditModeWindow.shown().getDialog().onBackPressed();
+        EditModeTestScreen.idle(50);
+        assertNull(question());
+        assertNull(report());
+        assertTrue(rows().getView().isShown());
+        assertTrue(button("Save").isEnabled());
+        assertEquals(List.of(at(view("CAPTION_IDS"))), marks().hidden);
+        assertEquals("the caption is marked again", 1, marks().picked.size());
+        assertTrue(marks().picked.get(0).contains(at(view("CAPTION_IDS"))));
+
+        pickLoose("LIVE event");
+        button("Back").performClick();
+        EditModeTestScreen.idle(50);
+        assertNull(report());
+        assertNotNull(sheet());
+    }
+
+    @Test public void aSettingThatMayAlreadyDoItOpensItsRow() throws Exception {
+        openWithTag("Playlist");
+        pickLoose("Playlist");
+        assertNotNull(EditModeWindowTest.withText(sheet(), "Hushfeed may already have this"));
+        TextView match = null;
+        for (TextView text : all(sheet(), TextView.class)) {
+            if (match == null && text.isShown() && text.isClickable() && text.getText().toString().contains("playlist")) match = text;
+        }
+        assertNotNull(match);
+        match.performClick();
+        Intent opened = Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity();
+        assertNotNull(opened);
+        assertNull(opened.getData());
+        assertTrue(EditMode.isOpen());
+    }
+
+    @Test public void whatSomeoneWroteIsNeverSearchedFor() throws Exception {
+        TikTokLabels.source = new FakeLabels();
+        openWithTag("Playlist");
+        assertEquals(List.of("Button, top right"), loose());
+        pickLoose("Button, top right");
+        assertNull(EditModeWindowTest.withText(sheet(), "Hushfeed may already have this"));
+        assertFalse(report().getText().toString().contains("Playlist"));
     }
 
     @Test public void aPhoneKeepsTheTopOfItsScreen() {

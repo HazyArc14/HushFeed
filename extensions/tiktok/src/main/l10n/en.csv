@@ -592,6 +592,7 @@ Built-in fonts,Built-in fonts
 Bulletin board,Bulletin board
 Burn-in guard,Burn-in guard
 Burn-in guard dim level,Burn-in guard dim level
+Button,Button
 Button gradient,Button gradient
 Buttons on videos,Buttons on videos
 CSV,CSV
@@ -761,6 +762,7 @@ Copy all,Copy all
 Copy bio and IDs,Copy bio and IDs
 Copy build details,Copy build details
 Copy comments without username,Copy comments without username
+Copy details,Copy details
 Copy name,Copy name
 Copy only the comment text when using TikTok's copy comment action.,Copy only the comment text when using TikTok's copy comment action.
 Copy or save which patches and options this Hushfeed was built with.,Copy or save which patches and options this Hushfeed was built with.
@@ -1039,6 +1041,7 @@ Edit on this phone,Edit on this phone
 Edit unread count,Edit unread count
 Effects,Effects
 "Effects ask TikTok's server whether your phone can run them, and some get turned down on older phones. This tells the effects server you have a Galaxy S24 Ultra instead, or the phone you type below. Sign-in and everything else still see your real phone. An effect your phone really can't run may still fail or look wrong.","Effects ask TikTok's server whether your phone can run them, and some get turned down on older phones. This tells the effects server you have a Galaxy S24 Ultra instead, or the phone you type below. Sign-in and everything else still see your real phone. An effect your phone really can't run may still fail or look wrong."
+Elements without a setting,Elements without a setting
 Empty,Empty
 "Empty the menu that opens when you press and hold TikTok's icon on the home screen. Turning this off asks TikTok to build them again. Tapping the icon still opens the app, and a shortcut you pinned yourself stays where you put it.","Empty the menu that opens when you press and hold TikTok's icon on the home screen. Turning this off asks TikTok to build them again. Tapping the icon still opens the app, and a shortcut you pinned yourself stays where you put it."
 Enable,Enable
@@ -1693,6 +1696,7 @@ Hushfeed is paused by the hushfeed-safe-mode file,Hushfeed is paused by the hush
 Hushfeed is paused. Ghost mode isn't active.,Hushfeed is paused. Ghost mode isn't active.
 Hushfeed is paused: TikTok kept closing at start,Hushfeed is paused: TikTok kept closing at start
 Hushfeed language,Hushfeed language
+Hushfeed may already have this,Hushfeed may already have this
 Hushfeed menu,Hushfeed menu
 Hushfeed menu in a LIVE's share panel,Hushfeed menu in a LIVE's share panel
 Hushfeed menu in the small window,Hushfeed menu in the small window
@@ -2498,6 +2502,7 @@ Pick who to unfollow,Pick who to unfollow
 Picked videos,Picked videos
 Picks one message a day for each chat from the lines in Message. Put each message on a line of its own.,Picks one message a day for each chat from the lines in Message. Put each message on a line of its own.
 Picks the older H.264 video format when TikTok also offers a newer one (HEVC or ByteVC2). It helps phones that stutter or run hot. Videos without an H.264 version still play.,Picks the older H.264 video format when TikTok also offers a newer one (HEVC or ByteVC2). It helps phones that stutter or run hot. Videos without an H.264 version still play.
+Picture,Picture
 Picture saved on this phone,Picture saved on this phone
 "Picture: %1$s, %2$s, then %3$s","Picture: %1$s, %2$s, then %3$s"
 Pill,Pill
@@ -2772,6 +2777,7 @@ Reply only from the Reply button,Reply only from the Reply button
 Report a newer phone to effects,Report a newer phone to effects
 Report a newer phone to game LIVE,Report a newer phone to game LIVE
 Report a problem,Report a problem
+Report saved,Report saved
 Report saved to %1$s,Report saved to %1$s
 Repost from a comment's menu,Repost from a comment's menu
 Repost with a comment,Repost with a comment
@@ -3599,6 +3605,7 @@ Technical details,Technical details
 "Technical details, %1$s","Technical details, %1$s"
 "Tells you when your name comes up in a LIVE, in the chat or said out loud in a room with captions on. You get a notification when TikTok's notifications are on, and a banner in the room when they're off.","Tells you when your name comes up in a LIVE, in the chat or said out loud in a room with captions on. You get a notification when TikTok's notifications are on, and a banner in the room when they're off."
 Terms and Policies,Terms and Policies
+Text,Text
 Text sticker words,Text sticker words
 That JSON file doesn't contain the supported TikTok watch history.,That JSON file doesn't contain the supported TikTok watch history.
 That account is already in the list,That account is already in the list
@@ -3797,6 +3804,7 @@ This configuration has no fields that can be copied and changed safely on this b
 This file has no loaded values in it,This file has no loaded values in it
 This file isn't a loaded-values export,This file isn't a loaded-values export
 This gate type isn't supported,This gate type isn't supported
+This is exactly what the file will hold. Nothing is sent.,This is exactly what the file will hold. Nothing is sent.
 "This key isn't in Hushfeed's list, so its type can't be checked. Reset the override.","This key isn't in Hushfeed's list, so its type can't be checked. Reset the override."
 "This key touches account safety. Forcing it can change login, region, payment or security checks.","This key touches account safety. Forcing it can change login, region, payment or security checks."
 "This line opens a rule and doesn't finish it: %1$s. Write two phrases as ""a"" & ""b"" for both, or ""a"" !& ""b"" for the first without the second.","This line opens a rule and doesn't finish it: %1$s. Write two phrases as ""a"" & ""b"" for both, or ""a"" !& ""b"" for the first without the second."
@@ -4341,8 +4349,12 @@ Your video stats,Your video stats
 [No text],[No text]
 [Sticker],[Sticker]
 [Voice comment],[Voice comment]
+at the bottom,at the bottom
+at the top,at the top
 autoplay auto play,autoplay auto play
 banned ban appeal,banned ban appeal
+bottom left,bottom left
+bottom right,bottom right
 bug issue broken crash,bug issue broken crash
 buy me a coffee donate donation,buy me a coffee donate donation
 collapsed,collapsed
@@ -4350,11 +4362,16 @@ debug debugging logs logging,debug debugging logs logging
 dialog popup greeting,dialog popup greeting
 download button,download button
 expanded,expanded
+in the middle,in the middle
 "launcher shortcut, home screen shortcut","launcher shortcut, home screen shortcut"
+on the left,on the left
+on the right,on the right
 picture in picture PiP,picture in picture PiP
 save photos,save photos
 search suggestions,search suggestions
 this creator,this creator
+top left,top left
+top right,top right
 transparent navigation bar transparent bottom bar translucent bar,transparent navigation bar transparent bottom bar translucent bar
 your text,your text
 Русский,Русский

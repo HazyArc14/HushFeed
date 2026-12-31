@@ -58,6 +58,7 @@ public final class EditModeWindow extends DialogFragment {
     private static volatile WeakReference<EditModeWindow> shown = new WeakReference<>(null);
 
     private final GlobalLayoutHook layouts = new GlobalLayoutHook();
+    private final TikTokLabels labels = new TikTokLabels();
     private EditModeRows rows;
     /** Holds what's drawn at the places it has in TikTok's window. */
     private FrameLayout layer;
@@ -115,7 +116,7 @@ public final class EditModeWindow extends DialogFragment {
             @Override
             public void onBackPressed() {
                 if (sheet == null) super.onBackPressed();
-                else sheet.close();
+                else sheet.back();
             }
         };
         dialog.setTitle(L10n.t(getActivity(), "Edit mode"));
@@ -222,7 +223,7 @@ public final class EditModeWindow extends DialogFragment {
             SectionOutlines.move(bar, new Rect(at.left + side, at.top, at.right - side, at.top + height));
             bar.setVisibility(sheet == null ? View.VISIBLE : View.GONE);
             if (sheet == null) return;
-            sheet.update(found);
+            sheet.update(found, placed);
             sheet.fit(getView(), placed.get(editing));
             mark();
         } catch (Throwable ex) {
@@ -285,7 +286,7 @@ public final class EditModeWindow extends DialogFragment {
         if (activity == null || sheet != null) return;
         try {
             SettingsUi.syncDarkMode(activity);
-            sheet = new SectionSheet(activity, getDialog().getContext(), section, found, rows,
+            sheet = new SectionSheet(activity, getDialog().getContext(), section, found, placed, labels, rows,
                     this::mark, this::closeSheet);
             editing = section;
             ((ViewGroup) getView()).addView(sheet);

@@ -5,6 +5,7 @@
 package app.morphe.extension.tiktok.editmode;
 
 import android.content.Context;
+import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -16,6 +17,24 @@ import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 final class TitleRow extends LinearLayout {
     private final TextView title;
     private final ViewGroup actions;
+
+    /** On top of the sheet, or of a page in it. */
+    static TitleRow inSheet(Context context, String title, TextView... actions) {
+        TitleRow row = new TitleRow(context, SettingsUi.text(context, title,
+                SettingsUi.TEXT_TITLE_LARGE, SettingsUi.textPrimary(), Typeface.BOLD), actions);
+        int edge = SettingsUi.dp(context, 4);
+        row.setPaddingRelative(SettingsUi.dp(context, 16), edge, edge, edge);
+        return row;
+    }
+
+    static TextView action(Context context, String label, boolean primary, Runnable onTap) {
+        TextView action = SettingsUi.text(context, label, SettingsUi.TEXT_BODY, 0, Typeface.NORMAL);
+        int side = SettingsUi.dp(context, 12);
+        action.setPadding(side, 0, side, 0);
+        action.setOnClickListener(tapped -> onTap.run());
+        SettingsUi.styleTextAction(action, primary);
+        return action;
+    }
 
     TitleRow(Context context, TextView title, TextView... actions) {
         super(context);

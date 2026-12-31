@@ -96,14 +96,14 @@ public final class ProblemReport {
      * Play Store update block installs TikTok with the highest code there is, so that number says
      * only that the block went in (S22, 2026-10-13: "version code 2147483647" on 47.1.4).
      */
-    static String versions(Facts facts) {
+    public static String versions(Facts facts) {
         String code = facts.appVersionCode == Integer.MAX_VALUE ? " (store updates blocked)"
                 : facts.appVersionCode >= 0 ? " (version code " + facts.appVersionCode + ")" : "";
         return "Version " + facts.hushVersion + " for TikTok " + facts.appVersionName + code;
     }
 
     /** The phone field: make, model and Android, the way the form's example puts it. */
-    static String device(Facts facts) {
+    public static String device(Facts facts) {
         String model = facts.model.regionMatches(true, 0, facts.manufacturer, 0, facts.manufacturer.length())
                 ? facts.model : facts.manufacturer + " " + facts.model;
         return model + ", Android " + facts.androidRelease + " (SDK " + facts.sdk + ")";

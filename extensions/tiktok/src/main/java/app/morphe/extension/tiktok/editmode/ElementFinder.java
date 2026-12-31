@@ -57,7 +57,11 @@ final class ElementFinder {
     final Map<Element, List<View>> views = new EnumMap<>(Element.class);
     /** The window without the system bars. */
     final Rect area;
+    /** What's in front, or null when the comments leave no room for it. */
+    @Nullable final Screen screen;
     private final Activity activity;
+    private final List<View> discFrames;
+    @Nullable private final View panel;
 
     ElementFinder(Activity activity) {
         this.activity = activity;
@@ -65,17 +69,17 @@ final class ElementFinder {
         Rect bars = SystemBarInsets.current(window);
         area = new Rect(bars.left, bars.top, window.getWidth() - bars.right, window.getHeight() - bars.bottom);
         Map<Part, List<View>> parts = VideoOverlayHider.parts(activity);
-        View panel = commentPanel();
+        discFrames = parts.get(Part.DISC);
+        panel = commentPanel();
         Rect comments = panel == null ? null : seenIn(panel, area);
         int least = dp(SectionBounds.LEAST_DP);
         Rect pane = comments == null ? area
                 : SectionBounds.largestFree(area, Collections.singletonList(comments), 0, least);
-        if (pane != null && (comments == null || pane.width() >= least && pane.height() >= least)) {
-            Screen screen = screen(window, pane);
-            if (screen == Screen.VIDEO) addVideo(parts, pane);
-            else addPage(parts, window, pane, screen);
-        }
-        if (comments != null) addComments(parts, panel, comments);
+        boolean room = pane != null && (comments == null || pane.width() >= least && pane.height() >= least);
+        screen = room ? screen(window, pane) : null;
+        if (screen == Screen.VIDEO) addVideo(parts, pane);
+        else if (screen != null) addPage(parts, window, pane, screen);
+        if (comments != null) addComments(parts, comments);
     }
 
     /** Every section on the screen, whether or not there's room for its outline. */
@@ -83,6 +87,11 @@ final class ElementFinder {
         List<SectionBounds.Part> parts = new ArrayList<>(edges);
         parts.addAll(rest);
         return parts;
+    }
+
+    /** What {@code section} is somewhere inside of. */
+    View rootOf(Section section) {
+        return section.isInComments() ? panel : activity.getWindow().getDecorView();
     }
 
     private Screen screen(View window, Rect pane) {
@@ -133,7 +142,7 @@ final class ElementFinder {
             put(Element.valueOf(part.name()), parts.get(part));
         }
         List<View> disc = new ArrayList<>();
-        for (View leaf : leaves(parts.get(Part.DISC), null)) {
+        for (View leaf : leaves(discFrames, null)) {
             if (Math.max(leaf.getWidth(), leaf.getHeight()) <= dp(DISC_DP)) disc.add(leaf);
         }
         put(Element.DISC, disc);
@@ -229,7 +238,7 @@ final class ElementFinder {
         return false;
     }
 
-    private void addComments(Map<Part, List<View>> parts, View panel, Rect pane) {
+    private void addComments(Map<Part, List<View>> parts, Rect pane) {
         addAround(panel, pane, Section.COMMENT_HEADER, Section.COMMENT_LIST, Section.COMMENT_BOX);
         List<View> sheet = Collections.singletonList(panel);
         int[] buttons = CommentHeaderButtons.buttonIds(activity), controls = CommentTools.controlIds(activity);
@@ -275,6 +284,13 @@ final class ElementFinder {
         List<View> shown = new ArrayList<>();
         for (View view : found) if (view != null && seenIn(view, panes.get(element.section)) != null) shown.add(view);
         if (!shown.isEmpty()) views.put(element, shown);
+    }
+
+    /** Its views, and around the disc the frame that also holds the notes that float off it. */
+    List<View> allOf(Element element) {
+        List<View> all = new ArrayList<>(views.get(element));
+        if (element == Element.DISC) all.addAll(discFrames);
+        return all;
     }
 
     /** Where {@code element} is now, once for each of its views still in sight. */
@@ -341,7 +357,7 @@ final class ElementFinder {
         }
     }
 
-    private static boolean draws(View view) {
+    static boolean draws(View view) {
         if (view instanceof TextView) return ((TextView) view).length() > 0 || ((TextView) view).getHint() != null;
         if (view instanceof ImageView) return ((ImageView) view).getDrawable() != null || view.getBackground() != null;
         return view.getClass() != View.class && !(view instanceof Space) && !(view instanceof ViewStub);
@@ -395,7 +411,7 @@ final class ElementFinder {
         for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) collectId(((ViewGroup) view).getChildAt(i), id, found);
     }
 
-    private int dp(int dp) {
+    int dp(int dp) {
         return SettingsUi.dp(activity, dp);
     }
 }

@@ -243,7 +243,7 @@ public final class ScreenLayout {
     }
 
     /** Framework classes by their short name; TikTok's own, which are the point, in full. */
-    static String className(Class<?> type) {
+    public static String className(Class<?> type) {
         String name = type.getName();
         for (String framework : new String[]{"android.widget.", "android.view.", "android.webkit."}) {
             if (name.startsWith(framework) && name.indexOf('.', framework.length()) < 0) {
@@ -253,7 +253,8 @@ public final class ScreenLayout {
         return name;
     }
 
-    private static String entryName(View view, Resources resources) {
+    /** The name of the view's resource id, or null when it has none. */
+    public static String entryName(View view, Resources resources) {
         int id = view.getId();
         if (id == View.NO_ID || resources == null) return null;
         try {

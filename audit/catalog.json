@@ -4920,13 +4920,22 @@
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/ElementFinder.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/ElementMarks.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/ElementPictures.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/ElementReport.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/ElementTile.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/LooseElement.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/LooseStrip.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/LooseViews.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/Pages.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/ReportFile.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/ReportPage.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/SectionBounds.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/SectionOutlines.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/SectionSheet.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/SettingMatch.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/TikTokLabels.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/TileStrip.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/TitleRow.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/editmode/ViewListeners.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/settings/preference/EditModeRows.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/settings/preference/OpenEditModePreference.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/settings/preference/SettingsPageRows.java"
@@ -4954,7 +4963,7 @@
     "auto": true
    }
   ],
-  "notes": "A two-finger hold can't be sent through the probe, so opening it is owed on a phone: hold two still fingers on the feed for a second, tap a section, change a size, then hide a button, see it gray, and Discard."
+  "notes": "A two-finger hold can't be sent through the probe, so opening it is owed on a phone: hold two still fingers on the feed for a second, tap a section, change a size, then hide a button, see it gray, and Discard. Then tap something under Elements without a setting, save its report and read the file."
  },
  {
   "name": "Enable creator playlists",

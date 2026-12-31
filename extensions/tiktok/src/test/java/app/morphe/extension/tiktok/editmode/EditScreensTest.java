@@ -23,7 +23,7 @@ import java.util.Set;
 /** Where edit mode puts a settings row. Every row here is typed out, so no settings page can break it. */
 public class EditScreensTest {
     private static Row row(TikTokPreferenceFragment.Section page, String heading, String title) {
-        return new Row(page, heading, title, "made_up", null, null, false);
+        return new Row(page, heading, title, "", "made_up", null, null, false);
     }
 
     private static Set<Element> elements(Row row) {
@@ -103,9 +103,9 @@ public class EditScreensTest {
     }
 
     @Test public void aChecklistsBoxesFollowTheirChecklist() {
-        Row ping = new Row(PLAYBACK, "Staying on a video", "Ping", "made_up", "Show the room ID", "made_up_ping", false);
+        Row ping = new Row(PLAYBACK, "Staying on a video", "Ping", "", "made_up", "Show the room ID", "made_up_ping", false);
         assertPlaced(Section.LIVE_ROOM, ping);
-        Row like = new Row(INTERFACE, "Right column", "Like", "made_up", "Right column buttons", "made_up_like", false);
+        Row like = new Row(INTERFACE, "Right column", "Like", "", "made_up", "Right column buttons", "made_up_like", false);
         assertPlaced(Section.VIDEO_ACTIONS, like, Element.LIKE);
     }
 

@@ -109,6 +109,7 @@ public class SettingsPageRowsTest {
         SettingsPageRows.Row last = rows.get(rows.size() - 1);
         assertEquals("edit_mode_made_up", last.key);
         assertEquals("Shrink the Like button", last.title);
+        assertEquals("A made-up row.", last.summary);
         assertEquals(heading, last.heading);
         assertNull(last.box);
     }
@@ -135,6 +136,18 @@ public class SettingsPageRowsTest {
         assertEquals("Made-up boxes", rows.get(0).checklist);
         assertEquals(first.key, rows.get(0).box);
         assertEquals(second.key, rows.get(1).box);
+    }
+
+    @Test public void aLabelIsLookedUpAsWholeWordsWithTitlesFirst() {
+        SettingsPageRows.Row inSummary = row("Hide badges", "Such as the LIVE event badge.");
+        SettingsPageRows.Row inTitle = row("Hide the live event row", "");
+        SettingsPageRows.Row insideAWord = row("Keep olive events", "");
+        assertEquals(List.of(inTitle, inSummary),
+                SettingsPageRows.matching(List.of(insideAWord, inSummary, inTitle), "LIVE event"));
+    }
+
+    private static SettingsPageRows.Row row(String title, String summary) {
+        return new SettingsPageRows.Row(TikTokPreferenceFragment.Section.INTERFACE, "", title, summary, "key", null, null, false);
     }
 
     @Test public void readingThePagesWritesNothing() {

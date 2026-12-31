@@ -347,11 +347,16 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         link.setSummary(row.getSummary());
         String key = row.getKey();
         link.setOnPreferenceClickListener(tapped -> {
-            left = true;
-            TikTokActivityHook.openSettingsRow(page.name(), key);
+            openPage(page, key);
             return true;
         });
         return link;
+    }
+
+    /** Opens the settings at a row of {@code page}. The rows here are read again after it. */
+    public void openPage(TikTokPreferenceFragment.Section page, String key) {
+        left = true;
+        TikTokActivityHook.openSettingsRow(page.name(), key);
     }
 
     private final SwitchListPreference.Boxes boxes = new SwitchListPreference.Boxes() {

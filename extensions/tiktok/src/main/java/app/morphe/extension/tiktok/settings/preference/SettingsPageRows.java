@@ -14,6 +14,8 @@ import android.preference.PreferenceManager;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.settings.L10n;
+import app.morphe.extension.tiktok.settings.SearchMatch;
+import app.morphe.extension.tiktok.settings.SearchText;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,11 +25,13 @@ import java.util.List;
 @SuppressWarnings("deprecation")
 public final class SettingsPageRows {
     /** A row that changes something, or one box of a checklist. */
-    public static final class Row {
+    public static final class Row implements SearchMatch.Row {
         public final TikTokPreferenceFragment.Section page;
         /** Empty above the page's first heading. */
         public final String heading;
         public final String title;
+        /** What stands under the title, or an empty string. */
+        public final String summary;
         /** The row's key on its page. A box has its checklist's. */
         public final String key;
         /** The title of the checklist a box is in, or null for a whole row. */
@@ -37,11 +41,12 @@ public final class SettingsPageRows {
         /** Whether turning it on takes something off the screen. */
         public final boolean hides;
 
-        public Row(TikTokPreferenceFragment.Section page, String heading, String title, String key,
+        public Row(TikTokPreferenceFragment.Section page, String heading, String title, String summary, String key,
                 String checklist, String box, boolean hides) {
             this.page = page;
             this.heading = heading;
             this.title = title;
+            this.summary = summary;
             this.key = key;
             this.checklist = checklist;
             this.box = box;
@@ -51,6 +56,14 @@ public final class SettingsPageRows {
         /** The setting behind the row, or null when the row saves under keys of its own. */
         public Setting<?> setting() {
             return Setting.getSettingFromPath(box == null ? key : box);
+        }
+
+        @Override public String searchedText() {
+            return SearchText.normalize(title + " " + summary + " " + heading);
+        }
+
+        @Override public String titleText() {
+            return SearchText.normalize(title);
         }
     }
 
@@ -85,6 +98,16 @@ public final class SettingsPageRows {
         return pagesRead < pages.length;
     }
 
+    /** What the settings search finds for {@code words}, best first, except inside a word, as "ok" is in "TikTok". */
+    public static List<Row> matching(List<Row> rows, String words) {
+        List<Row> matching = new ArrayList<>();
+        String folded = SearchText.normalize(words);
+        for (Row row : SearchMatch.rank(rows, words)) {
+            if (SearchText.containsWord(row.searchedText(), folded)) matching.add(row);
+        }
+        return matching;
+    }
+
     /** Whether the bundle carries the patches behind {@code page}. */
     public static boolean isAvailable(TikTokPreferenceFragment.Section page) {
         return SettingsPageIndex.isAvailable(page);
@@ -107,13 +130,14 @@ public final class SettingsPageRows {
             } else if (row instanceof SwitchListPreference) {
                 SwitchListPreference list = (SwitchListPreference) row;
                 for (SwitchListPreference.Item box : list.items()) {
-                    rows.add(new Row(section, heading, box.label, row.getKey(),
+                    rows.add(new Row(section, heading, box.label, "", row.getKey(),
                             String.valueOf(row.getTitle()), box.setting.key, list.hides()));
                 }
             } else if (Setting.getSettingFromPath(row.getKey()) != null || row instanceof DialogPreference) {
                 // The other checklists save under keys of their own. What's left only acts or links.
                 String title = String.valueOf(row.getTitle());
-                rows.add(new Row(section, heading, title, row.getKey(), null, null,
+                String summary = row.getSummary() == null ? "" : row.getSummary().toString();
+                rows.add(new Row(section, heading, title, summary, row.getKey(), null, null,
                         row instanceof TogglePreference && title.startsWith("Hide ")));
             }
         }
