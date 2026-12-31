@@ -5020,6 +5020,8 @@ Search results	ผลการค้นหา
 Shows after a restart	จะแสดงหลังรีสตาร์ท
 Hidden when you save	จะถูกซ่อนเมื่อบันทึก
 Shows on the next video	จะแสดงในวิดีโอถัดไป
+# context: Under a setting changed while the video on the screen is paused
+Shows when the video plays	จะแสดงเมื่อวิดีโอเล่น
 Date	วันที่
 Country	ประเทศ
 Caption	คำบรรยาย

@@ -6,6 +6,8 @@ package app.morphe.extension.tiktok.editmode;
 
 import android.content.Context;
 
+import androidx.annotation.Nullable;
+
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 
@@ -91,6 +93,22 @@ final class SettingMatch {
     /** Whether a hide is about the named thing itself. "Hide hashtags in captions" leaves the caption. */
     static boolean takesAway(SettingsPageRows.Row row, String... names) {
         return names(row.title.split(" (in|on|under|above|below|from|to) ")[0], names);
+    }
+
+    /** When a change to {@code row} that isn't on the screen yet will be, or null when no video brings it. */
+    @Nullable
+    static String showsLater(Context context, SettingsPageRows.Row row) {
+        EditScreens.Section section = EditScreens.place(row);
+        boolean video = section == EditScreens.Section.VIDEO;
+        if (!video && section != EditScreens.Section.VIDEO_INFO && section != EditScreens.Section.VIDEO_ACTIONS
+                || names(row.heading + " " + row.title, "clear display")) return null;
+        // TikTok draws these as the video runs, and it stands still under edit mode.
+        if (names(row.heading, "captions") || names(row.title, "progress bar")) {
+            return L10n.t(context, "Shows when the video plays");
+        }
+        // Most of the video's own settings are about what it does, which never shows.
+        if (video && !(names(row.heading, "speed") && names(row.title, "default", "last"))) return null;
+        return L10n.t(context, "Shows on the next video");
     }
 
     static String title(Context context, Element element) {

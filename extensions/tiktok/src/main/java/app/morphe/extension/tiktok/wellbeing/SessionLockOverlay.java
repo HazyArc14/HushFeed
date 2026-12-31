@@ -765,6 +765,7 @@ public final class SessionLockOverlay {
         SessionPlaybackHold.release(mayResume);
         View overlay = overlayReference.get();
         overlayReference = new WeakReference<>(null);
+        EditMode.uncovered();
         titleReference = new WeakReference<>(null);
         remainingReference = new WeakReference<>(null);
         releaseReference = new WeakReference<>(null);

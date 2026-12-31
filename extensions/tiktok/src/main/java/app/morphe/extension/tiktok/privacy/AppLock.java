@@ -322,10 +322,11 @@ public final class AppLock {
         locked = true;
         declined = false;
         systemCancels = 0;
-        EditMode.close();
         watchWindows();
         // The cover hides the feed but not its sound, and TikTok plays on under a prompt.
         SessionPlaybackHold.pauseForLock();
+        // After the pause, so a video edit mode had stopped is the lock's to play on.
+        EditMode.close();
         Logger.printDebug(() -> "App lock is up");
     }
 
@@ -339,9 +340,10 @@ public final class AppLock {
         COVERED.clear();
         untuckAll();
         SessionPlaybackHold.releaseForLock(resume);
+        EditMode.uncovered();
     }
 
-    static boolean isLocked() {
+    public static boolean isLocked() {
         return locked;
     }
 

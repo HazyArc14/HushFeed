@@ -507,6 +507,7 @@ public class SessionLockOverlayTest {
         try (var owner = Robolectric.buildActivity(HostActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setActivity(activity);
+            FakeFeedPlayer video = new FakeFeedPlayer("a");
             assertTrue(EditModeTestScreen.open(activity));
             Settings.SESSION_BUDGET_VIDEOS.save(1);
             Settings.SESSION_BUDGET_LOCK_MINUTES.save(5);
@@ -516,8 +517,10 @@ public class SessionLockOverlayTest {
             assertTrue(SessionLockOverlay.isShowing());
             assertFalse("edit mode stayed over the hold", EditMode.isOpen());
             assertFalse("edit mode opened over the hold", EditModeTestScreen.open(activity));
+            assertFalse("closing edit mode played it under the hold", video.isPlaying());
         } finally {
             EditModeTestScreen.reset();
+            FakeFeedPlayer.remove();
         }
     }
 

@@ -61,6 +61,12 @@ public final class EditModeTestScreen {
         return opened;
     }
 
+    /** Its button in the bar. */
+    public static void done() {
+        EditModeWindowTest.withText(EditModeWindow.shown().getView(), "Done").performClick();
+        idle(0);
+    }
+
     /** What a test that opened edit mode leaves behind goes with this. */
     public static void reset() {
         EditMode.resetForTests();

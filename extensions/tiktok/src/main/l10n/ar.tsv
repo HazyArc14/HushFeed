@@ -5368,6 +5368,8 @@ Search results	نتائج البحث
 Shows after a restart	يظهر بعد إعادة التشغيل
 Hidden when you save	سيُخفى عند الحفظ
 Shows on the next video	يظهر في الفيديو التالي
+# context: Under a setting changed while the video on the screen is paused
+Shows when the video plays	يظهر عند تشغيل الفيديو
 Date	التاريخ
 Country	البلد
 Caption	الوصف

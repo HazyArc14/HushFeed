@@ -4,6 +4,8 @@
  */
 package app.morphe.extension.tiktok.editmode;
 
+import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.Section.*;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -50,6 +52,7 @@ import app.morphe.extension.tiktok.settings.preference.EditModeRows;
 import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
 import app.morphe.extension.tiktok.settings.preference.RestartPendingPreference;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
+import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
 
 import com.ss.android.ugc.aweme.feed.TagTap;
 import com.ss.android.ugc.aweme.inbox.v2.InboxFragmentV2;
@@ -525,6 +528,38 @@ public class SectionSheetTest {
         tikTok.fill(cell, tikTok.window.getWidth(), tikTok.window.getHeight() - FakeTikTok.BAR);
         EditModeTestScreen.idle(200);
         assertFalse("another video", note(Settings.FEED_AUTHOR_TEXT_SIZE).equals(later));
+    }
+
+    private String later(TikTokPreferenceFragment.Section page, String heading, String title) {
+        return SettingMatch.showsLater(tikTok.activity,
+                new SettingsPageRows.Row(page, heading, title, "", "made_up", null, null, false));
+    }
+
+    @Test public void theNextVideoIsOnlyNamedWhereOneBringsTheChange() {
+        String next = "Shows on the next video", playing = "Shows when the video plays";
+        assertEquals(next, later(PLAYBACK, "Speed", "Default playback speed"));
+        assertEquals(next, later(PLAYBACK, "Speed", "Remember the last speed"));
+        assertEquals(next, later(INTERFACE, "Video info", "Username text size"));
+        assertEquals("this one is only standing still", playing, later(INTERFACE, "Captions", "Caption boldness"));
+        assertEquals(playing, later(PLAYBACK, "Player", "Bigger progress bar handle"));
+        assertNull("only a hold shows it", later(PLAYBACK, "Speed", "Speed while you hold the video"));
+        assertNull(later(DOWNLOADS, "Video", "Video download quality"));
+        assertNull("no video brings it", later(INTERFACE, "Clear display", "Pill corners"));
+        assertNull(later(INTERFACE, "Captions", "Caption height in Clear display"));
+        assertNull(later(COMMENTS, "", "Comment text size"));
+        assertNull(later(FEED_NAVIGATION, "", "For You tab name"));
+    }
+
+    @Test @Config(sdk = 35) public void whatOnlyMovesWithTheVideoIsSavedWhileItStands() {
+        open(Section.VIDEO);
+        assertFalse(Settings.SEEKBAR_TIME.savedValue());
+        tap("Player");
+        tap("Show the time beside the progress bar");
+        assertFalse(note(Settings.SEEKBAR_TIME).equals("Shows when the video plays"));
+        EditModeTestScreen.idle(600);
+        assertTrue(Settings.SEEKBAR_TIME.savedValue());
+        assertEquals("Shows when the video plays", note(Settings.SEEKBAR_TIME));
+        Settings.SEEKBAR_TIME.resetToDefault();
     }
 
     @Test public void theSheetStaysWhenTheVideoTakesItsSectionAway() {

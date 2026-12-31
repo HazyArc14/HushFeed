@@ -8,6 +8,7 @@ import app.morphe.util.addInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patches.tiktok.interaction.blockauthor.sessionPlaybackBridgePatch
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.inbox.MainActivityOnCreateFingerprint
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
@@ -32,10 +33,11 @@ val editModePatch = bytecodePatch(
 ) {
     category("Interface")
     compatibleWith(*AppCompatibilities.tiktok())
-    dependsOn(sharedExtensionPatch, settingsPatch)
+    dependsOn(sharedExtensionPatch, settingsPatch, sessionPlaybackBridgePatch)
 
     execute {
         SettingsStatusLoadFingerprint.method.addInstruction(0, "invoke-static {}, $SETTINGS_STATUS->enableEditMode()V")
         MainActivityOnCreateFingerprint.method.handScreensToEditMode()
+        handPlayersToEditMode()
     }
 }

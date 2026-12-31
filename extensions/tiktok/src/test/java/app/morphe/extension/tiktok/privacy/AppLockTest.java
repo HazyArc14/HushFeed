@@ -34,6 +34,7 @@ import app.morphe.extension.tiktok.navigation.StartPage;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
+import app.morphe.extension.tiktok.wellbeing.FakeFeedPlayer;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -324,6 +325,30 @@ public class AppLockTest {
             assertFalse("edit mode came back over the lock", EditMode.isOpen());
         } finally {
             EditModeTestScreen.reset();
+        }
+    }
+
+    @Test public void theVideoEditModeStoppedPlaysOnOnceTheLockLiftsAndAPausedOneDoesnt() {
+        Settings.APP_LOCK_TIMEOUT.save("0");
+        try (ActivityController<Screen> screen = Robolectric.buildActivity(Screen.class).setup()) {
+            AppLock.succeeded();
+            FakeFeedPlayer video = new FakeFeedPlayer("first");
+            for (boolean played : new boolean[] {true, false}) {
+                if (!played) video.pause();
+                assertTrue(EditModeTestScreen.open(screen.get()));
+                assertFalse(video.isPlaying());
+                screen.pause();
+                video.pause();
+                screen.stop().restart().start().resume();
+                if (played) video.play();
+                idleFor(100);
+                assertFalse("it plays behind the lock", video.isPlaying());
+                AppLock.succeeded();
+                assertEquals("playing before edit mode", played, video.isPlaying());
+            }
+        } finally {
+            EditModeTestScreen.reset();
+            FakeFeedPlayer.remove();
         }
     }
 

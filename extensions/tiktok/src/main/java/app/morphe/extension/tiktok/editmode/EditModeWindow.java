@@ -66,6 +66,7 @@ public final class EditModeWindow extends DialogFragment {
 
     private final GlobalLayoutHook layouts = new GlobalLayoutHook();
     private final TikTokLabels labels = new TikTokLabels();
+    private final EditModePlayback playback = new EditModePlayback();
     private EditModeRows rows;
     /** Holds what's drawn at the places it has in TikTok's window. */
     private FrameLayout layer;
@@ -73,6 +74,7 @@ public final class EditModeWindow extends DialogFragment {
     private ElementMarks marks;
     private EditModeBar bar;
     private boolean placing;
+    private boolean closed;
     private ElementFinder found;
     /** The sections with room for an outline. */
     private Map<EditScreens.Section, Rect> placed = Collections.emptyMap();
@@ -99,7 +101,14 @@ public final class EditModeWindow extends DialogFragment {
     }
 
     void close() {
+        close(true);
+    }
+
+    /** With {@code resume} what edit mode paused plays on. */
+    void close(boolean resume) {
+        closed = true;
         if (shown.get() == this) shown = new WeakReference<>(null);
+        playback.end(resume);
         dismissAllowingStateLoss();
     }
 
@@ -122,15 +131,14 @@ public final class EditModeWindow extends DialogFragment {
         Dialog dialog = new Dialog(getActivity(), getTheme()) {
             @Override
             public void onBackPressed() {
-                if (sheet == null) super.onBackPressed();
-                else EditMode.guard(sheet::back);
+                EditMode.guard(sheet == null ? EditModeWindow.this::close : sheet::back);
             }
 
-            /** From Android 15 on Escape cancels a dialog, without the question about changes. */
+            /** From Android 15 on a text with the focus keeps Escape, and a dialog cancels on it without asking. */
             @Override
-            public boolean onKeyDown(int code, KeyEvent event) {
-                if (code != KeyEvent.KEYCODE_ESCAPE) return super.onKeyDown(code, event);
-                if (event.getRepeatCount() == 0) onBackPressed();
+            public boolean dispatchKeyEvent(KeyEvent event) {
+                if (event.getKeyCode() != KeyEvent.KEYCODE_ESCAPE) return super.dispatchKeyEvent(event);
+                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) onBackPressed();
                 return true;
             }
         };
@@ -214,12 +222,15 @@ public final class EditModeWindow extends DialogFragment {
         if (layer == null) return;
         layouts.install((ViewGroup) getActivity().getWindow().getDecorView(), this::placeSoon);
         place();
+        if (closed) return;
+        playback.start();
         layer.post(this::readRows);
     }
 
     @Override
     public void onStop() {
         layouts.detach();
+        playback.stop();
         super.onStop();
     }
 
@@ -389,6 +400,7 @@ public final class EditModeWindow extends DialogFragment {
         if (shown.get() == this) shown = new WeakReference<>(null);
         if (moreSettings != null) moreSettings.dismiss();
         if (sheet != null) EditMode.guard(sheet::drop);
+        playback.end(false);
         super.onDestroy();
     }
 }

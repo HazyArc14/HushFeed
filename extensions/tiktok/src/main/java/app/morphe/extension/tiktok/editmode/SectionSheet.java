@@ -475,7 +475,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
             for (Element element : tiles.keySet()) if (element.isNamedBy(row)) about.add(element);
         }
         if (about.isEmpty()) about.addAll(is.keySet());
-        boolean same = !was.isEmpty() && was.keySet().equals(is.keySet());
+        // Nothing of the video itself can be looked at, but it stands still, so nothing new shows on it.
+        boolean same = was.isEmpty() ? section == EditScreens.Section.VIDEO : was.keySet().equals(is.keySet());
         for (Element element : about) {
             if (!same || !is.containsKey(element)) continue;
             same = is.get(element) != null && was.get(element) != null && is.get(element).isLike(was.get(element));
@@ -486,8 +487,12 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     }
 
     @Override
-    public boolean showsLater(Setting<?> setting) {
-        return later.contains(setting);
+    public String showsLater(Setting<?> setting) {
+        if (!later.contains(setting)) return null;
+        for (SettingsPageRows.Row row : settings) {
+            if (row.setting() == setting) return SettingMatch.showsLater(getContext(), row);
+        }
+        return null;
     }
 
     private String saveLabel() {

@@ -5017,6 +5017,8 @@ Search results	Resultados da pesquisa
 Shows after a restart	Aparece após reiniciar
 Hidden when you save	Será escondido ao salvar
 Shows on the next video	Aparece no próximo vídeo
+# context: Under a setting changed while the video on the screen is paused
+Shows when the video plays	Aparece quando o vídeo tocar
 Date	Data
 Country	País
 Caption	Legenda

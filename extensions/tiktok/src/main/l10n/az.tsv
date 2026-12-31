@@ -5017,6 +5017,8 @@ Search results	Axtarış nəticələri
 Shows after a restart	Yenidən başladıqdan sonra görünəcək
 Hidden when you save	Saxladıqda gizlədiləcək
 Shows on the next video	Növbəti videoda görünəcək
+# context: Under a setting changed while the video on the screen is paused
+Shows when the video plays	Video oxudulanda görünəcək
 Date	Tarix
 Country	Ölkə
 Caption	Başlıq

@@ -21,6 +21,8 @@ import app.morphe.extension.tiktok.settings.TikTokActivityHook;
 import app.morphe.extension.tiktok.wellbeing.SessionLockOverlay;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Edit mode: changing Hushfeed's settings on the TikTok screen they belong to. Two fingers held
@@ -33,6 +35,8 @@ public final class EditMode {
     private static WeakReference<Application> followed = new WeakReference<>(null);
     /** The next TikTok screen in front before this opens in edit mode. Uptime clock. */
     private static long openBefore;
+    /** What waits for a lock over TikTok's screen to go. */
+    private static final List<Runnable> owed = new ArrayList<>();
 
     private EditMode() {
     }
@@ -108,10 +112,24 @@ public final class EditMode {
     public static void close() {
         try {
             EditModeWindow window = EditModeWindow.shown();
-            if (window != null) window.close();
+            if (window != null) window.close(false);
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not close edit mode", ex);
         }
+    }
+
+    /** Runs {@code step} now, or as soon as neither the app lock nor the daily panel covers TikTok. */
+    static void whenUncovered(Runnable step) {
+        owed.add(step);
+        uncovered();
+    }
+
+    /** Called as either of them goes. */
+    public static void uncovered() {
+        if (owed.isEmpty() || SessionLockOverlay.isShowing() || AppLock.isLocked()) return;
+        List<Runnable> steps = new ArrayList<>(owed);
+        owed.clear();
+        for (Runnable step : steps) guard(step);
     }
 
     /** Every tap and delayed step runs on TikTok's main thread, where nothing may escape. */
@@ -126,6 +144,8 @@ public final class EditMode {
     static void resetForTests() {
         openBefore = 0;
         close();
+        owed.clear();
+        EditModePlayback.resetForTests();
     }
 
     /** Hushfeed's settings run in one of TikTok's own activities, and aren't a screen to edit. */

@@ -5174,6 +5174,8 @@ Search results	Wyniki wyszukiwania
 Shows after a restart	Widoczne po ponownym uruchomieniu
 Hidden when you save	Zniknie po zapisaniu
 Shows on the next video	Widoczne od następnego filmu
+# context: Under a setting changed while the video on the screen is paused
+Shows when the video plays	Widoczne, gdy film ruszy
 Date	Data
 Country	Kraj
 Caption	Opis

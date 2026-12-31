@@ -89,8 +89,8 @@ public class EditModeRowsTest implements EditModeRows.Host {
         told.add(setting);
     }
 
-    @Override public boolean showsLater(Setting<?> setting) {
-        return later.contains(setting);
+    @Override public String showsLater(Setting<?> setting) {
+        return later.contains(setting) ? "Shows on the next video" : null;
     }
 
     private void startOver() {

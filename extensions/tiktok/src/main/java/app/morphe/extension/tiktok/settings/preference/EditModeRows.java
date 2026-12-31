@@ -55,8 +55,9 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         /** {@code setting} has another value now, saved or waiting. */
         void changed(Setting<?> setting);
 
-        /** Whether the last change to {@code setting} didn't show on the video that's playing. */
-        boolean showsLater(Setting<?> setting);
+        /** When the last change to {@code setting} will show, or null if it does or nothing can say. */
+        @Nullable
+        String showsLater(Setting<?> setting);
     }
 
     public interface Written {
@@ -519,7 +520,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
             if (restarts) return L10n.t(getActivity(), "Shows after a restart");
             if (session.hides(setting)) return L10n.t(getActivity(), "Hidden when you save");
         }
-        return host.showsLater(setting) ? L10n.t(getActivity(), "Shows on the next video") : null;
+        return host.showsLater(setting);
     }
 
     @Nullable

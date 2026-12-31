@@ -5020,6 +5020,8 @@ Search results	Suchergebnisse
 Shows after a restart	Erst nach einem Neustart sichtbar
 Hidden when you save	Wird beim Speichern ausgeblendet
 Shows on the next video	Ab dem nächsten Video sichtbar
+# context: Under a setting changed while the video on the screen is paused
+Shows when the video plays	Sichtbar, sobald das Video läuft
 Date	Datum
 Country	Land
 Caption	Beschreibung

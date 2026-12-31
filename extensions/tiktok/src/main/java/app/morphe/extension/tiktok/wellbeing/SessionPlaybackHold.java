@@ -80,6 +80,12 @@ public final class SessionPlaybackHold {
     private static volatile boolean switchWanted;
     // The app lock's own wish for the same pause, so it and the switches each hand it back alone.
     private static volatile boolean lockWanted;
+    // Edit mode's own, for the same reason.
+    private static volatile boolean editWanted;
+    // The video the person had paused before edit mode opened, which stays so. Main thread.
+    private static Target pausedBeforeEdit;
+    // The held video went out of sight, and TikTok's play on the way back brings its picture back.
+    private static volatile boolean pictureOwed;
     private static final AtomicBoolean switchQueued = new AtomicBoolean();
     // Written on the main thread only, like held. Volatile because TikTok's play and resume, which
     // ask about them, can run on its player's own threads.
@@ -256,7 +262,7 @@ public final class SessionPlaybackHold {
             }
             // TikTok starts the video again by itself, on a return above all, so while a pause
             // switch wants it stopped each report of it playing pauses it again.
-            if ((switchWanted || lockWanted) && switchQueued.compareAndSet(false, true)) {
+            if (pauseWanted() && switchQueued.compareAndSet(false, true)) {
                 MAIN.post(() -> {
                     switchQueued.set(false);
                     if (pauseForSwitchIfPlaying()) log("paused " + awemeId + " after a progress report");
@@ -356,7 +362,9 @@ public final class SessionPlaybackHold {
             Target owner = switchHeld;
             if (owner == null || controller == null || owner.controller.get() != controller
                     || !refusing()) return false;
-            log("blocked TikTok's play of " + Reflect.invoke(aweme, "getAid"), true);
+            Object asked = Reflect.invoke(aweme, "getAid");
+            if (mayStart(!owner.awemeId.equals(asked))) return false;
+            log("blocked TikTok's play of " + asked, true);
             return true;
         } catch (Throwable failure) {
             Logger.printException(() -> "The session hold could not answer TikTok's play", failure);
@@ -374,8 +382,10 @@ public final class SessionPlaybackHold {
      */
     public static boolean refuseResume(Object manager) {
         try {
-            if (manager == null || switchHeld == null || switchManager.get() != manager
+            Target owner = switchHeld;
+            if (manager == null || owner == null || switchManager.get() != manager
                     || !refusing()) return false;
+            if (mayStart(!owner.isCurrentCell(owner.controller.get()))) return false;
             log("blocked TikTok's resume", true);
             return true;
         } catch (Throwable failure) {
@@ -384,9 +394,19 @@ public final class SessionPlaybackHold {
         }
     }
 
+    /** Whether a pause switch, the app lock or edit mode wants the video stopped. */
+    private static boolean pauseWanted() {
+        return switchWanted || lockWanted || editWanted;
+    }
+
+    /** Another video under edit mode starts, and stops at its first frame to play on from there. */
+    private static boolean mayStart(boolean another) {
+        return another && !switchWanted && !lockWanted;
+    }
+
     /** Whether a held pause is still wanted and the call isn't the hold's own. */
     private static boolean refusing() {
-        if (!(switchWanted || lockWanted)) return false;
+        if (!pauseWanted() || pictureOwed) return false;
         return !(ownCommand && Looper.myLooper() == Looper.getMainLooper());
     }
 
@@ -446,7 +466,7 @@ public final class SessionPlaybackHold {
      * @return whether TikTok's player took the command
      */
     public static boolean setCurrentPlaying(boolean play) {
-        if (SessionBudget.isLocked() || switchWanted || lockWanted) return false;
+        if (SessionBudget.isLocked() || pauseWanted()) return false;
         Target target = current;
         if (target == null) return false;
         Object controller = target.controller.get();
@@ -536,7 +556,7 @@ public final class SessionPlaybackHold {
     public static void releaseForSwitch(boolean resume) {
         switchWanted = false;
         // The app lock still covers the screen, so the video stays stopped until it lifts.
-        if (lockWanted) return;
+        if (lockWanted || editWanted) return;
         handBackSwitchPause(resume);
     }
 
@@ -560,8 +580,48 @@ public final class SessionPlaybackHold {
     /** The lock lifted. With {@code resume} the video it stopped plays on. Main thread. */
     public static void releaseForLock(boolean resume) {
         lockWanted = false;
-        if (switchWanted) return;
+        if (switchWanted || editWanted) return;
         handBackSwitchPause(resume);
+    }
+
+    /**
+     * Edit mode is over TikTok's screen: the video on it stops as it does for the switches, and
+     * again on each report of it playing until {@link #releaseForEditMode}. Main thread.
+     */
+    public static void pauseForEditMode() {
+        if (!editWanted) {
+            Target target = current;
+            Object controller = target == null ? null : target.controller.get();
+            // One that a switch paused is that switch's to play on.
+            boolean paused = controller != null && target != switchHeld && target.isCurrentCell(controller)
+                    && Boolean.TRUE.equals(Reflect.invoke(Reflect.invoke(controller, "getPlayerManager"), "isPaused"));
+            pausedBeforeEdit = paused ? target : null;
+        }
+        editWanted = true;
+        if (pauseForSwitchIfPlaying()) log("paused the video for edit mode");
+    }
+
+    /**
+     * Edit mode's screen went behind the settings, or TikTok to the background. The play TikTok
+     * starts on the way back goes through, and is paused again at its first frame. Main thread.
+     */
+    public static void leaveForEditMode() {
+        pictureOwed = true;
+    }
+
+    /**
+     * Edit mode closed. With {@code resume} the video it stopped plays on. One the person had
+     * paused stays paused, even if TikTok started it again meanwhile. Main thread.
+     *
+     * @return false while a pause switch or the app lock still wants the screen quiet
+     */
+    public static boolean releaseForEditMode(boolean resume) {
+        if (switchHeld == pausedBeforeEdit) switchHeld = null;
+        pausedBeforeEdit = null;
+        editWanted = false;
+        if (pauseWanted()) return false;
+        handBackSwitchPause(resume);
+        return true;
     }
 
     private static void handBackSwitchPause(boolean resume) {
@@ -569,6 +629,7 @@ public final class SessionPlaybackHold {
         Object manager = switchManager.get();
         switchHeld = null;
         switchManager.clear();
+        pictureOwed = false;
         if (!resume || owner == null || manager == null || SessionBudget.isLocked()) return;
         Object controller = owner.controller.get();
         if (current != owner || !owner.isCurrentCell(controller)
@@ -580,11 +641,11 @@ public final class SessionPlaybackHold {
         if (control(manager, false)) log("handed " + owner.awemeId + " back");
     }
 
-    /** Pauses the current video for a switch or the lock. Answers whether it paused one. */
+    /** Pauses the current video for a switch, the lock or edit mode. Answers whether it paused one. */
     private static boolean pauseForSwitchIfPlaying() {
-        if (!(switchWanted || lockWanted) || SessionBudget.isLocked()) return false;
+        if (!pauseWanted() || SessionBudget.isLocked()) return false;
         app.morphe.extension.tiktok.playback.PausePlayback.onPlaybackPageChanged();
-        if (!(switchWanted || lockWanted)) return false;
+        if (!pauseWanted()) return false;
         Target target = current;
         if (target == null) return false;
         Object controller = target.controller.get();
@@ -594,6 +655,7 @@ public final class SessionPlaybackHold {
         if (!control(manager, true)) return false;
         switchHeld = target;
         switchManager = new WeakReference<>(manager);
+        pictureOwed = false;
         return true;
     }
 
