@@ -663,8 +663,8 @@ public class SectionSheetTest {
         assertTrue(tile("Everything").isSelected());
         pick("Profile picture");
         assertEquals("with the two the first one needs", List.of("Remove story rings", "Remove the LIVE ring",
-                "Remove rings on profiles", "Hide my profile photo on this phone", "Hide the + on my profile photo",
-                "Default photo in Change photo"), titles());
+                "Remove rings on profiles", "Save a profile picture on a long press", "Show the picture before saving",
+                "Hide my profile photo on this phone", "Hide the + on my profile photo", "Default photo in Change photo"), titles());
         pick("Profile counts");
         assertEquals(List.of("Hide profile counts or tabs", "Yellow counts for private lists", "Local profile counts",
                 "Own profile counts"), titles());
