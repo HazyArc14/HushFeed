@@ -51,8 +51,7 @@ final class SectionOutlines extends FrameLayout {
 
     /**
      * Moves each outline to where its section is now, and takes away those with no place on the screen.
-     *
-     * @param open the section in the sheet, whose outline is the only one then and only marks it
+     * While a sheet is {@code open}, its section has the only outline, and a tap on that does nothing.
      */
     void place(Map<EditScreens.Section, Rect> outlines, @Nullable EditScreens.Section open) {
         for (EditScreens.Section section : EditScreens.Section.values()) {

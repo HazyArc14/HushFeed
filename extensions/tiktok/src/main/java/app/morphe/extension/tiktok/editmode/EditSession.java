@@ -31,10 +31,8 @@ public final class EditSession {
     }
 
     /**
-     * Takes the new value of a row.
-     *
-     * @param hides whether the value takes something off the screen
-     * @return whether the row has to leave it unsaved: it waits for Save, or it's the saved value again
+     * Takes the new value of a row, where {@code hides} means it takes something off the screen.
+     * True when the row has to leave it unsaved: it waits for Save, or it's the saved value again.
      */
     public boolean hold(Setting<?> setting, Object value, boolean hides) {
         held.remove(setting);

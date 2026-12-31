@@ -51,9 +51,8 @@ final class LooseViews {
     }
 
     /**
-     * @param placed the outlines on the screen
-     * @param offered the elements the sheet has settings for
-     * @return the ones that can be tapped first, then in the order they're read
+     * The ones that can be tapped come first, then in the order they're read. The sheet has settings
+     * for the {@code offered} elements, so those are left out.
      */
     static List<LooseElement> find(ElementFinder found, Section section, Map<Section, Rect> placed, Set<Element> offered) {
         boolean takesRest = false;

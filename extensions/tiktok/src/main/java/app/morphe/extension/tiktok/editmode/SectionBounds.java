@@ -40,10 +40,8 @@ final class SectionBounds {
     private final int least;
 
     /**
-     * @param edges sections along the top and bottom of a pane. The bar goes under the top one, so it
-     *              covers none of them.
-     * @param rest  the sections between those
-     * @param least the smallest side an outline may have
+     * The {@code edges} run along the top and bottom of a pane, and the {@code rest} lie between them.
+     * The bar goes under the top edge, so it covers no edge.
      */
     SectionBounds(List<Part> edges, List<Part> rest, int barHeight, int gap, int least) {
         this.gap = gap;

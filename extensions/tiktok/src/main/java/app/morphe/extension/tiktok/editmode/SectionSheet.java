@@ -86,9 +86,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host {
     private boolean busy;
 
     /**
-     * @param placed the outlines on the screen
-     * @param onChange something the screen is marked with is different now
-     * @param onClosed the section's changes are all saved, or all undone
+     * {@code onChange} runs when something the screen is marked with is different, and
+     * {@code onClosed} once the section's changes are all saved or all undone.
      */
     SectionSheet(Activity activity, Context context, EditScreens.Section section, ElementFinder found,
             Map<EditScreens.Section, Rect> placed, TikTokLabels labels, EditModeRows rows, Runnable onChange,
