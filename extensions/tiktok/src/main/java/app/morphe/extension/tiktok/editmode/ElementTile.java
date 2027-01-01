@@ -22,6 +22,7 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.tiktok.settings.L10n;
+import app.morphe.extension.tiktok.settings.preference.AnimatedText;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 
 /** One element in the sheet's strip: its picture off the screen, and its name. */
@@ -116,7 +117,7 @@ final class ElementTile extends LinearLayout {
         setForeground(picked ? withMark(ring) : ring);
         setSelected(picked);
         // A tap can land on one the strip shows half of.
-        if (picked) requestRectangleOnScreen(new Rect(0, 0, getWidth(), getHeight()));
+        if (picked) requestRectangleOnScreen(new Rect(0, 0, getWidth(), getHeight()), !AnimatedText.moving());
     }
 
     private Drawable withMark(Drawable ring) {

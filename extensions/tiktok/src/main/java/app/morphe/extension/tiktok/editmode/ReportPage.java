@@ -50,8 +50,8 @@ final class ReportPage extends LinearLayout {
                 TitleRow.action(context, L10n.t(context, "Back"), false, onBack));
         addView(top);
         String file = ElementReport.fileName(element.englishTitle(context));
-        ViewGroup actions = SettingsUi.actionRow(context);
-        actions.setPaddingRelative(0, 0, SettingsUi.dp(context, 4), 0);
+        ViewGroup actions = SettingsUi.actionRow(context, TitleRow.ACTION_GAP_DP);
+        actions.setPaddingRelative(0, 0, SettingsUi.dp(context, TitleRow.ACTION_SIDE_DP), 0);
         actions.addView(TitleRow.action(context, L10n.t(context, "Save report"), true, () -> ReportFile.save(activity, file, report)));
         actions.addView(TitleRow.action(context, L10n.t(context, "Copy details"), false, () -> copy(report)));
         addView(actions, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
@@ -96,9 +96,7 @@ final class ReportPage extends LinearLayout {
         Context context = getContext();
         add(SettingsUi.sectionTitle(context, L10n.t(context, "Hushfeed may already have this")), LayoutParams.WRAP_CONTENT, side);
         for (SettingsPageRows.Row row : matches.subList(0, Math.min(MOST_ROWS, matches.size()))) {
-            String title = L10n.t(context, row.title);
-            if (row.checklist != null) title = L10n.f(context, "%1$s: %2$s", L10n.t(context, row.checklist), title);
-            TextView link = SettingsUi.text(context, L10n.f(context, "%1$s (%2$s)", title, SettingsPageRows.title(context, row.page)),
+            TextView link = SettingsUi.text(context, L10n.f(context, "%1$s (%2$s)", row.name(context), SettingsPageRows.title(context, row.page)),
                     SettingsUi.TEXT_BODY, SettingsUi.textPrimary(), Typeface.NORMAL);
             link.setMinimumHeight(SettingsUi.dp(context, 48));
             link.setGravity(Gravity.CENTER_VERTICAL);
@@ -122,7 +120,7 @@ final class ReportPage extends LinearLayout {
             Utils.showToastShort(L10n.t(getContext(), "Copied to the clipboard"));
         } catch (RuntimeException refused) {
             Logger.printException(() -> "Could not copy a report", refused);
-            Utils.showToastShort(L10n.t(getContext(), "Couldn't copy the report. Use Save report instead."));
+            Utils.showToastLong(L10n.t(getContext(), "Couldn't copy the report. Use Save report instead."));
         }
     }
 }

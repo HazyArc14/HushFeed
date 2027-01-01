@@ -100,6 +100,10 @@ public class EditModeRowsTest implements EditModeRows.Host {
         return later.contains(setting) ? "Shows on the next video" : null;
     }
 
+    @Override public String hiddenBy(Setting<?> setting) {
+        return null;
+    }
+
     @Override public View picture(Context context) {
         return picture;
     }

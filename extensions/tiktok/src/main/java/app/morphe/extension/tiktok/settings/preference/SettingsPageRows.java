@@ -58,6 +58,12 @@ public final class SettingsPageRows {
             return Setting.getSettingFromPath(box == null ? key : box);
         }
 
+        /** Its title in the user's language, after its checklist's. */
+        public String name(Context context) {
+            String name = L10n.t(context, title);
+            return checklist == null ? name : L10n.f(context, "%1$s: %2$s", L10n.t(context, checklist), name);
+        }
+
         @Override public String searchedText() {
             return SearchText.normalize(title + " " + summary + " " + heading);
         }

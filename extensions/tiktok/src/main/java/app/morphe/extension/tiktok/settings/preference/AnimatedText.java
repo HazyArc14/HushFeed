@@ -195,7 +195,7 @@ public final class AnimatedText implements Choreographer.FrameCallback {
     }
 
     /** Whether Android draws animations at all: Remove animations and a zero animator scale say no. */
-    static boolean moving() {
+    public static boolean moving() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) return ValueAnimator.areAnimatorsEnabled();
         Context context = Utils.getContext();
         if (context == null) return true;

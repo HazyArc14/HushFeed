@@ -66,6 +66,10 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         @Nullable
         String showsLater(Setting<?> setting);
 
+        /** What of the screen {@code setting} hides, by the name it has there, or null when that has none. */
+        @Nullable
+        String hiddenBy(Setting<?> setting);
+
         /** What the settings are about, as the screen has it now, or null when there's no picture of it. */
         @Nullable
         View picture(Context context);
@@ -80,6 +84,8 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     static final int LONG_LIST = 20;
     /** When a screen reader is done with what it was on. */
     private static final int READER_MS = 500;
+    /** One tap can change several settings, a moment apart. */
+    private static final int TOGETHER_MS = 100;
 
     private final Map<TikTokPreferenceFragment.Section, Map<String, Preference>> pages =
             new EnumMap<>(TikTokPreferenceFragment.Section.class);
@@ -103,6 +109,9 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     private SettingsListAdapter styled;
     private EditSession session;
     private Host host;
+    /** What was changed and a screen reader hasn't heard about yet. */
+    private final Set<Setting<?>> untold = new LinkedHashSet<>();
+    private final Runnable tell = () -> EditMode.guard(this::tell);
     /** A row's own listener is running, and may be saving other settings. */
     private boolean asking;
     /** One of the settings pages was opened from here and may have changed anything. */
@@ -167,6 +176,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         this.session = session;
         this.host = host;
         forget();
+        untold.clear();
         listeners.clear();
         opened.clear();
         SettingsPageList.styleList(getActivity(), (ListView) getView());
@@ -269,6 +279,36 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     /** Has the notes under the rows read again. */
     public void refreshNotes() {
         if (styled != null) styled.notifyDataSetChanged();
+        tellSoon();
+    }
+
+    private void tellSoon() {
+        ListView list = (ListView) getView();
+        if (list == null) return;
+        list.removeCallbacks(tell);
+        list.postDelayed(tell, TOGETHER_MS);
+    }
+
+    /** Has a screen reader say when the last change shows, since the note about it is only there to see. */
+    private void tell() {
+        ListView list = (ListView) getView();
+        if (session == null || list == null) return;
+        Map<String, List<String>> names = new LinkedHashMap<>();
+        for (SettingsPageRows.Row row : all()) {
+            Setting<?> setting = row.setting();
+            String note = setting != null && untold.contains(setting) ? noteFor(setting) : null;
+            if (note == null) continue;
+            untold.remove(setting);
+            String hidden = session.hides(setting) && !restarts(setting) ? host.hiddenBy(setting) : null;
+            if (!names.containsKey(note)) names.put(note, new ArrayList<>());
+            names.get(note).add(hidden != null ? hidden : row.name(getActivity()));
+        }
+        List<String> notes = new ArrayList<>();
+        for (Map.Entry<String, List<String>> each : names.entrySet()) {
+            String its = TextUtils.join(", ", each.getValue());
+            notes.add(L10n.f(getActivity(), "%1$s. %2$s", its, each.getKey()));
+        }
+        if (!notes.isEmpty()) list.announceForAccessibility(TextUtils.join(". ", notes));
     }
 
     private int fill() {
@@ -331,6 +371,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     private void changed(Setting<?> setting) {
         host.changed(setting);
         EditMode.guard(() -> markChanges(getPreferenceScreen()));
+        tellSoon();
     }
 
     /** Every row in {@code group} that isn't what it was gets an undo under it, and no other has one. */
@@ -612,6 +653,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     private boolean onBoxesChanged(Map<Setting<?>, Object> changes) {
         if (session == null) return false;
         host.changing();
+        untold.addAll(changes.keySet());
         boolean saved = true;
         for (Map.Entry<Setting<?>, Object> change : changes.entrySet()) {
             BooleanSetting setting = (BooleanSetting) change.getKey();
@@ -631,6 +673,7 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         host.changing();
         if (listeners.containsKey(row) && !ask(row, given)) return false;
         Setting<?> setting = settingOf(row);
+        untold.add(setting);
         Object value = setting.savedFormOf(setting.defaultValue instanceof Integer
                 ? Integer.valueOf(given.toString()) : given);
         boolean hides = row instanceof ChoicePreference ? "hidden".equals(value)
@@ -746,14 +789,18 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     @Nullable
     private String noteFor(Setting<?> setting) {
         if (session.waits(setting)) {
-            boolean restarts = setting.rebootApp;
-            for (Setting<?> parent : setting.getParentSettings()) {
-                restarts = restarts || parent.rebootApp && session.waits(parent);
-            }
-            if (restarts) return L10n.t(getActivity(), "Shows after a restart");
+            if (restarts(setting)) return L10n.t(getActivity(), "Shows after a restart");
             if (session.hides(setting)) return L10n.t(getActivity(), "Hidden when you save");
         }
         return host.showsLater(setting);
+    }
+
+    private boolean restarts(Setting<?> setting) {
+        boolean restarts = setting.rebootApp;
+        for (Setting<?> parent : setting.getParentSettings()) {
+            restarts = restarts || parent.rebootApp && session.waits(parent);
+        }
+        return restarts;
     }
 
     @Nullable

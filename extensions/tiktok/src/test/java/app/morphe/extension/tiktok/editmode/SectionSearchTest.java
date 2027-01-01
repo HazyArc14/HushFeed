@@ -243,6 +243,19 @@ public class SectionSearchTest {
         assertTrue(tile("Everything").isFocused());
     }
 
+    @Test public void aKeyboardStartsThereInTheNextSectionToo() throws Exception {
+        new Instrumentation().setInTouchMode(false);
+        open(Section.VIDEO_ACTIONS);
+        for (int i = 0; i < 12; i++) EditModeTestScreen.press(KeyEvent.KEYCODE_DPAD_DOWN);
+        assertTrue(list().getFirstVisiblePosition() > 0);
+        EditModeTestScreen.press(KeyEvent.KEYCODE_BACK);
+        settle();
+        outline(Section.VIDEO).performClick();
+        EditModeTestScreen.idle(300);
+        assertTrue(tile("Everything").isFocused());
+        assertTrue("and sees the box", at(box()).top >= at(list()).top);
+    }
+
     @Test public void aKeyboardThatLeavesLittleRoomLeavesItToTheBox() {
         open(Section.VIDEO);
         assertTrue(box().requestFocus());

@@ -21,9 +21,13 @@ final class TitleRow extends LinearLayout {
     private static final int HEIGHT_DP = 48;
     /** What {@link #setInstead} leaves of the row's width before the actions go under it. */
     private static final int LEAST_INSTEAD_DP = 96;
+    /** Around an action's word, and the room between two actions in a sheet. */
+    static final int ACTION_SIDE_DP = 8, ACTION_GAP_DP = 8;
 
     final TextView title;
     private final ViewGroup actions;
+    /** The room between two actions. */
+    private final int gap;
     /** Where the title is otherwise. */
     @Nullable private View instead;
     /** The actions don't fit beside something else in the title's place. */
@@ -31,16 +35,16 @@ final class TitleRow extends LinearLayout {
 
     /** On top of the sheet, or of a page in it. */
     static TitleRow inSheet(Context context, String title, TextView... actions) {
-        TitleRow row = new TitleRow(context, SettingsUi.text(context, title,
+        TitleRow row = new TitleRow(context, ACTION_GAP_DP, SettingsUi.text(context, title,
                 SettingsUi.TEXT_TITLE_LARGE, SettingsUi.textPrimary(), Typeface.BOLD), actions);
         int edge = SettingsUi.dp(context, 4);
-        row.setPaddingRelative(SettingsUi.dp(context, 16), edge, edge, edge);
+        row.setPaddingRelative(SettingsUi.dp(context, 16), edge, SettingsUi.dp(context, ACTION_SIDE_DP), edge);
         return row;
     }
 
     static TextView action(Context context, String label, boolean primary, Runnable onTap) {
         TextView action = SettingsUi.text(context, label, SettingsUi.TEXT_BODY, 0, Typeface.NORMAL);
-        int side = SettingsUi.dp(context, 12);
+        int side = SettingsUi.dp(context, ACTION_SIDE_DP);
         action.setPadding(side, 0, side, 0);
         action.setOnClickListener(tapped -> EditMode.guard(onTap));
         SettingsUi.styleTextAction(action, primary);
@@ -48,14 +52,15 @@ final class TitleRow extends LinearLayout {
         return action;
     }
 
-    TitleRow(Context context, TextView title, View... actions) {
+    TitleRow(Context context, int gapDp, TextView title, View... actions) {
         super(context);
+        gap = SettingsUi.dp(context, gapDp);
         this.title = title;
         title.setGravity(Gravity.CENTER_VERTICAL);
         title.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         title.setMinimumHeight(SettingsUi.dp(context, HEIGHT_DP));
         SettingsUi.markHeading(title);
-        this.actions = SettingsUi.actionRow(context);
+        this.actions = SettingsUi.actionRow(context, gapDp);
         for (View action : actions) this.actions.addView(action);
         setGravity(Gravity.CENTER_VERTICAL);
         addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT));
@@ -86,7 +91,7 @@ final class TitleRow extends LinearLayout {
         int any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), row = 0;
         for (int i = 0; i < actions.getChildCount(); i++) {
             actions.getChildAt(i).measure(any, any);
-            row += actions.getChildAt(i).getMeasuredWidth();
+            row += (i > 0 ? gap : 0) + actions.getChildAt(i).getMeasuredWidth();
         }
         return getPaddingLeft() + getPaddingRight() + (beside ? first + row : Math.max(first, row));
     }

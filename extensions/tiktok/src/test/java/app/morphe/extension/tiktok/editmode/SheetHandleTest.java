@@ -151,7 +151,7 @@ public class SheetHandleTest {
         assertEquals(0, sheet().getTranslationY(), 0);
     }
 
-    private static void setAnimations(float scale) {
+    static void setAnimations(float scale) {
         ReflectionHelpers.callStaticMethod(ValueAnimator.class, "setDurationScale", ClassParameter.from(float.class, scale));
     }
 

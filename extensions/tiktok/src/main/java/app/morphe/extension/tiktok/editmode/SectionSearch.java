@@ -7,6 +7,7 @@ package app.morphe.extension.tiktok.editmode;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -40,7 +41,9 @@ final class SectionSearch extends LinearLayout {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         box = new SettingsSearchInputPreference(context, L10n.t(context, "Search this section"),
                 typed -> EditMode.guard(() -> search(typed.trim())));
-        addView(box.getView(null, this));
+        View row = box.getView(null, this);
+        row.findViewWithTag("settings_search_clear").setForeground(SettingsUi.focusRing(context, SettingsUi.RADIUS_FIELD));
+        addView(row);
 
         none = new LinearLayout(context);
         none.setOrientation(VERTICAL);

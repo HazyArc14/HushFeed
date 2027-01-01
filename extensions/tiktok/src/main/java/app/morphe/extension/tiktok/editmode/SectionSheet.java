@@ -57,6 +57,7 @@ import java.util.Set;
 /** The sheet of the section that's open: its elements, and the settings of the one that's picked. */
 final class SectionSheet extends LinearLayout implements EditModeRows.Host, SheetHandle.Sheet {
     private static final float MOST_OF_HEIGHT = 0.6f;
+    private static final int LEAST_SETTINGS_DP = 120;
     /** From this width the sheet stands beside the section, as the settings' two panes do. */
     private static final int WIDE_DP = 600;
     private static final int PANEL_DP = 400;
@@ -196,6 +197,8 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host, Shee
             return;
         }
         pick(start == null ? picked : start.element == null ? null : start.element.known);
+        // The last section may have left it scrolled.
+        toTop();
         loose.lookSoon(0);
         readPicturesSoon(0);
     }
@@ -252,6 +255,13 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host, Shee
         return search != null && !search.isEmpty();
     }
 
+    private void toTop() {
+        ListView list = (ListView) rows.getView();
+        list.setSelection(0);
+        // New rows reach the list a moment later, and it would go back to where it was with them.
+        list.post(() -> list.setSelection(0));
+    }
+
     private final class Finder implements SectionSearch.Settings {
         @Override
         public int find(String query) {
@@ -259,10 +269,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host, Shee
             int found = 0;
             if (isSearching()) found = rows.search(settings, query);
             else rows.show(settingsOf(picked));
-            ListView list = (ListView) rows.getView();
-            list.setSelection(0);
-            // New rows reach the list a moment later, and it would go back to where it was with them.
-            list.post(() -> list.setSelection(0));
+            toTop();
             return found;
         }
 
@@ -525,7 +532,7 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host, Shee
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        int most = MeasureSpec.getSize(heightSpec);
+        int most = MeasureSpec.getSize(heightSpec), room = most;
         // A keyboard lifts the sheet, and only takes from it what the screen hasn't got.
         if (!beside) most = Math.min(most, (int) (windowHeight * MOST_OF_HEIGHT));
         if (handle.isDown()) {
@@ -538,8 +545,14 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host, Shee
             measureChildWithMargins(view, widthSpec, 0, heightSpec, 0);
             above += view.getMeasuredHeight() + ((LayoutParams) view.getLayoutParams()).bottomMargin;
         }
+        // Large text in a split screen would leave them nothing.
+        most = Math.min(room, Math.max(most, above + SettingsUi.dp(getContext(), LEAST_SETTINGS_DP)));
         // The settings keep half of the sheet, and what's above them shares the rest.
         preview.setMost(most / 2 - above);
+        measureChildWithMargins(preview, widthSpec, 0, heightSpec, 0);
+        // With nothing between them, a row's undo would touch Save and Close.
+        ((LayoutParams) rows.getView().getLayoutParams()).topMargin =
+                preview.getMeasuredHeight() == 0 ? SettingsUi.dp(getContext(), TitleRow.ACTION_GAP_DP) : 0;
         if (beside) {
             super.onMeasure(widthSpec, heightSpec);
             return;
@@ -561,7 +574,11 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host, Shee
         if (search == null || !hasTiles || isInTouchMode()) return;
         // At the tiles, with the search in sight over them.
         ListView list = (ListView) rows.getView();
-        list.post(() -> list.setSelectionFromTop(1, search.getHeight()));
+        list.post(() -> {
+            // It has no height yet while the list is still where the last section left it.
+            search.measure(MeasureSpec.makeMeasureSpec(list.getWidth(), MeasureSpec.EXACTLY), MeasureSpec.UNSPECIFIED);
+            list.setSelectionFromTop(1, search.getMeasuredHeight());
+        });
     }
 
     /** TikTok laid its screen out again, maybe for another video. */
@@ -751,6 +768,18 @@ final class SectionSheet extends LinearLayout implements EditModeRows.Host, Shee
         if (!later.contains(setting) || !session.isChanged(setting)) return null;
         for (SettingsPageRows.Row row : settings) {
             if (row.setting() == setting) return SettingMatch.showsLater(getContext(), row);
+        }
+        return null;
+    }
+
+    @Override
+    public String hiddenBy(Setting<?> setting) {
+        for (SettingsPageRows.Row row : settings) {
+            if (row.setting() != setting) continue;
+            if (SettingMatch.isAbout(row, section.names)) return EditScreens.title(getContext(), section);
+            for (Element element : tiles.keySet()) {
+                if (element.isHiddenBy(row)) return SettingMatch.title(getContext(), element);
+            }
         }
         return null;
     }

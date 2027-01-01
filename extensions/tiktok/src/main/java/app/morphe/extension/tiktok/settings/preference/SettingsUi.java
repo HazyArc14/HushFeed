@@ -1778,7 +1778,12 @@ public final class SettingsUi {
      * direction.
      */
     public static ViewGroup actionRow(Context context) {
-        return new ActionFlow(context);
+        return actionRow(context, 0);
+    }
+
+    /** The same with {@code gapDp} of room between the actions, for a finger that lands beside one. */
+    public static ViewGroup actionRow(Context context, int gapDp) {
+        return new ActionFlow(context, dp(context, gapDp));
     }
 
     /**
@@ -2196,8 +2201,11 @@ public final class SettingsUi {
 
     /** Lays its children out in rows, breaking to a new one when the next child will not fit. */
     private static final class ActionFlow extends ViewGroup {
-        ActionFlow(Context context) {
+        private final int gap;
+
+        ActionFlow(Context context, int gap) {
             super(context);
+            this.gap = gap;
         }
 
         @Override
@@ -2215,13 +2223,13 @@ public final class SettingsUi {
                 if (child.getVisibility() == GONE) continue;
                 measureChild(child, childWidthSpec, childHeightSpec);
                 int width = child.getMeasuredWidth();
-                if (lineWidth > 0 && lineWidth + width > available) {
+                if (lineWidth > 0 && lineWidth + gap + width > available) {
                     widest = Math.max(widest, lineWidth);
-                    height += lineHeight;
+                    height += lineHeight + gap;
                     lineWidth = 0;
                     lineHeight = 0;
                 }
-                lineWidth += width;
+                lineWidth += (lineWidth > 0 ? gap : 0) + width;
                 lineHeight = Math.max(lineHeight, child.getMeasuredHeight());
             }
             widest = Math.max(widest, lineWidth);
@@ -2249,8 +2257,8 @@ public final class SettingsUi {
                         continue;
                     }
                     int width = child.getMeasuredWidth();
-                    if (lineWidth > 0 && lineWidth + width > available) break;
-                    lineWidth += width;
+                    if (lineWidth > 0 && lineWidth + gap + width > available) break;
+                    lineWidth += (lineWidth > 0 ? gap : 0) + width;
                     lineHeight = Math.max(lineHeight, child.getMeasuredHeight());
                     taken++;
                 }
@@ -2264,9 +2272,9 @@ public final class SettingsUi {
                     int width = child.getMeasuredWidth();
                     if (rtl) x -= width;
                     child.layout(x, y, x + width, y + child.getMeasuredHeight());
-                    if (!rtl) x += width;
+                    x += rtl ? -gap : width + gap;
                 }
-                y += lineHeight;
+                y += lineHeight + gap;
                 index += taken;
             }
         }

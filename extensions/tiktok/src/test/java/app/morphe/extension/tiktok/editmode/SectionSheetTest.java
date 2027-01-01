@@ -339,15 +339,50 @@ public class SectionSheetTest {
         assertTrue(titles().size() > 5);
     }
 
+    @Test public void aSheetStartsAtTheTopOfItsSettingsWhereverTheLastOneWas() throws Exception {
+        for (boolean touched : new boolean[] {true, false}) {
+            new Instrumentation().setInTouchMode(touched);
+            tikTok.close();
+            tikTok = new FakeTikTok(EditModeTestScreen.show(MainActivity.class).get());
+            open(Section.VIDEO_INFO);
+            assertTrue(scrollDown().getFirstVisiblePosition() > 0);
+            button("Close").performClick();
+            settle();
+            outline(Section.VIDEO_ACTIONS).performClick();
+            EditModeTestScreen.idle(300);
+            ListView list = (ListView) rows().getView();
+            assertEquals(0, list.getFirstVisiblePosition());
+            assertEquals(0, list.getChildAt(0).getTop());
+            assertTrue(tiles().size() > 3);
+            EditMode.close();
+        }
+    }
+
+    private static ElementTile cutOff() {
+        for (ElementTile tile : all(sheet(), ElementTile.class)) {
+            Rect seen = new Rect();
+            if (tile.getGlobalVisibleRect(seen) && seen.width() < tile.getWidth()) return tile;
+        }
+        throw new AssertionError("all of them fit");
+    }
+
+    @Test @Config(sdk = 35) public void withAnimationsOffItDoesntSlideThere() {
+        SheetHandleTest.setAnimations(0);
+        try {
+            new Instrumentation().setInTouchMode(true);
+            open(Section.VIDEO_ACTIONS);
+            ElementTile cut = cutOff();
+            cut.performClick();
+            assertEquals(cut.getWidth(), at(cut).width());
+        } finally {
+            SheetHandleTest.setAnimations(1);
+        }
+    }
+
     @Test public void aTileCutOffAtTheEdgeComesIntoSightWhenItsPicked() {
         new Instrumentation().setInTouchMode(true);
         open(Section.VIDEO_ACTIONS);
-        ElementTile cut = null;
-        for (ElementTile tile : all(sheet(), ElementTile.class)) {
-            Rect seen = new Rect();
-            if (tile.getGlobalVisibleRect(seen) && seen.width() < tile.getWidth()) cut = tile;
-        }
-        assertNotNull(cut);
+        ElementTile cut = cutOff();
         cut.performClick();
         Canvas frame = new Canvas(Bitmap.createBitmap(360, 780, Bitmap.Config.ARGB_8888));
         for (int i = 0; i < 20; i++) {

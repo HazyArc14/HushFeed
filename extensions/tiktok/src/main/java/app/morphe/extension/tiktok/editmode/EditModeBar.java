@@ -48,7 +48,7 @@ final class EditModeBar extends LinearLayout {
         setBackground(SettingsUi.overlayBanner(context));
         setPaddingRelative(SettingsUi.dp(context, 16), 0, SettingsUi.dp(context, 4), 0);
         finger = finger(context, false, first(onPick));
-        row = new TitleRow(context, SettingsUi.text(context, L10n.t(context, "Edit mode"),
+        row = new TitleRow(context, 0, SettingsUi.text(context, L10n.t(context, "Edit mode"),
                 SettingsUi.TEXT_TITLE, SettingsUi.OVERLAY_TEXT, Typeface.BOLD), finger,
                 action(context, L10n.t(context, "More settings"), first(onMore)),
                 action(context, L10n.t(context, "Done"), first(onDone)));

@@ -422,7 +422,7 @@ public class PinnedPreviewTest {
         }
     }
 
-    private static List<CharSequence> heard(AccessibilityManager reader) {
+    static List<CharSequence> heard(AccessibilityManager reader) {
         List<CharSequence> heard = new ArrayList<>();
         for (AccessibilityEvent event : Shadows.shadowOf(reader).getSentAccessibilityEvents()) {
             if (event.getEventType() == AccessibilityEvent.TYPE_ANNOUNCEMENT) heard.addAll(event.getText());
