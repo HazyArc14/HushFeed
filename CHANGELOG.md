@@ -19,7 +19,7 @@ Every Hushfeed release, newest first.
 * `Resume videos after scrolling` works in TikTok Lite now. Scroll back to a video you left halfway and it picks up where you were, in this session. A video you watched to the end starts over. It's on by default, and the switch is in Hushfeed settings > Playback (#860).
 * Find song's YouTube Music button opens Morphe's YouTube Music when Google's app isn't installed. With both installed, Google's still opens (#865).
 * `My profile photo on this phone` takes an animated GIF or WebP now, and it moves on your phone (Android 9 and up, with animations turned on). Like a still one it's never uploaded, so everyone else still sees your real photo (Discussion #816).
-* A new optional patch, `Edit mode`, for changing Hushfeed's settings on the screen they belong to. Hold two fingers on any TikTok screen for a second, tap a part of it, and its settings open beside a live picture of it. What you hide turns gray until you save. The patch isn't picked by default, and its switch is in Hushfeed settings > App.
+* A new optional patch, `Edit mode`, for changing Hushfeed's settings on the screen they belong to. Hold two fingers on any TikTok screen for a second, tap a part of it, and its settings open beside a live picture of it, while the video pauses. What you hide turns gray until you save, and every change has its own Undo. With the finger button in the bar you can point at anything you see, and something Hushfeed has no setting for gets a report you can copy or save. The patch isn't picked by default, and its switch is in Hushfeed settings > App.
 
 ### Bug Fixes
 
