@@ -4983,7 +4983,7 @@
     "auto": true
    }
   ],
-  "notes": "A two-finger hold can't be sent through the probe, so opening it is owed on a phone: hold two still fingers on the feed for a second, tap a section, change a size, then hide a button, see it gray, and Discard. Then tap something under Elements without a setting, save its report and read the file."
+  "notes": "A two-finger hold can't be sent through the probe, so opening it is owed on a phone: hold two still fingers on the feed for a second, tap a section, change a size, then hide a button, see it gray, and Discard. Then tap the finger button, tap the side menu icon, save its report and read the file."
  },
  {
   "name": "Enable creator playlists",
