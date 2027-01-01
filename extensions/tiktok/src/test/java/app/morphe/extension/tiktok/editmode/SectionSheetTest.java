@@ -304,7 +304,7 @@ public class SectionSheetTest {
 
     @Test public void aButtonOfHushfeedsOwnShowsOnTheVideoOnceItsOn() {
         cell = tikTok.feed(360, 780);
-        tikTok.blockButton();
+        tikTok.blockButton(Settings.BLOCK_AUTHOR_BUTTON);
         Settings.BLOCK_AUTHOR_BUTTON.save(false);
         BlockAuthorOverlay.refresh();
         openOver(Section.VIDEO);

@@ -205,7 +205,7 @@ public class PickerTest {
     @Test public void whatLiesOverTheVideoHasItsSettings() throws Exception {
         feed(false);
         tikTok.captions(cell, "Hello", 440);
-        View bar = tikTok.progressBar(714), full = tikTok.fullScreen(cell, 125, 500), block = tikTok.blockButton();
+        View bar = tikTok.progressBar(714), full = tikTok.fullScreen(cell, 125, 500), block = tikTok.blockButton(Settings.BLOCK_AUTHOR_BUTTON);
         openPicker(tikTok);
         tap(160, 456);
         assertEquals(List.of("Captions", "Video"), offered());

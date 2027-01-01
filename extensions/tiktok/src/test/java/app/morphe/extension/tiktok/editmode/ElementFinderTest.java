@@ -118,7 +118,7 @@ public class ElementFinderTest {
             added[0] = tikTok.captions(cell, "Hello", 440);
             added[1] = tikTok.progressBar(714);
             added[2] = tikTok.fullScreen(cell, 125, 500);
-            added[3] = tikTok.blockButton();
+            added[3] = tikTok.blockButton(Settings.BLOCK_AUTHOR_BUTTON);
             added[4] = tikTok.captions(next, "Of the next video", 440);
             added[5] = tikTok.fullScreen(next, 125, 500);
         });

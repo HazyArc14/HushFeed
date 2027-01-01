@@ -17,6 +17,7 @@ import android.widget.TextView;
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.editmode.EditScreens.Section;
 import app.morphe.extension.tiktok.editmode.SettingMatch.Element;
+import app.morphe.extension.tiktok.settings.Settings;
 
 import com.ss.android.ugc.aweme.feed.TagTap;
 import com.ss.android.ugc.aweme.main.MainActivity;
@@ -241,7 +242,7 @@ public class ScreenElementsTest {
 
     @Test public void itGoesAroundAButtonThatOnlyTouchesTheActionsToo() {
         Rect block = new Rect();
-        tikTok.blockButton().getGlobalVisibleRect(block);
+        tikTok.blockButton(Settings.BLOCK_AUTHOR_BUTTON).getGlobalVisibleRect(block);
         for (SectionBounds.Part part : new ElementFinder(tikTok.activity).rest) {
             if (part.section == Section.VIDEO_ACTIONS) assertTrue("the line around them", Rect.intersects(part.wanted, block));
         }

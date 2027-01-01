@@ -18,6 +18,7 @@ import android.widget.TextView;
 
 import app.morphe.extension.shared.ResourceIdCache;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.tiktok.blockauthor.BlockAuthorOverlay;
 import app.morphe.extension.tiktok.blockauthor.BlockAuthorPatch;
 import app.morphe.extension.tiktok.blockauthor.CurrentVideoAuthor;
@@ -35,7 +36,6 @@ import app.morphe.extension.tiktok.live.LiveRecordChip;
 import app.morphe.extension.tiktok.profile.LocalOtherProfiles;
 import app.morphe.extension.tiktok.profile.LocalProfileCounts;
 import app.morphe.extension.tiktok.profile.ProfileTopBar;
-import app.morphe.extension.tiktok.settings.Settings;
 
 import com.ss.android.ugc.aweme.common.widget.ScrollingPage;
 import com.ss.android.ugc.aweme.common.widget.VerticalViewPager;
@@ -65,6 +65,7 @@ final class FakeTikTok implements AutoCloseable {
     private final List<ResourceIdCache> caches = new ArrayList<>();
     final Activity activity;
     final FrameLayout window;
+    private BooleanSetting blockSetting;
 
     FakeTikTok(Activity activity) {
         this.activity = activity;
@@ -112,7 +113,7 @@ final class FakeTikTok implements AutoCloseable {
     @Override public void close() {
         for (ResourceIdCache cache : caches) cache.clear();
         nameAndDate(0, 0);
-        Settings.BLOCK_AUTHOR_BUTTON.resetToDefault();
+        if (blockSetting != null) blockSetting.resetToDefault();
         BlockAuthorOverlay.refresh();
         ReflectionHelpers.callStaticMethod(CurrentVideoAuthor.class, "resetForTests");
     }
@@ -377,10 +378,11 @@ final class FakeTikTok implements AutoCloseable {
         public final String uid = "creator", uniqueId = "creator";
     }
 
-    /** Hushfeed's own button to block the creator, once TikTok says whose video plays. */
-    View blockButton() {
+    /** Hushfeed's own button to block the creator, once TikTok says whose video plays. {@code setting} is its switch. */
+    View blockButton(BooleanSetting setting) {
         Utils.setActivity(activity);
-        Settings.BLOCK_AUTHOR_BUTTON.save(true);
+        setting.save(true);
+        blockSetting = setting;
         BlockAuthorPatch.setCurrentVideoParams(new Params());
         BlockAuthorPatch.setPlayingAweme("clip");
         EditModeTestScreen.idle(50);

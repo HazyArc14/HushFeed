@@ -34,6 +34,7 @@ import androidx.fragment.app.Fragment;
 
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
+import app.morphe.extension.tiktok.settings.Settings;
 
 import com.ss.android.ugc.aweme.detail.ui.DetailActivity;
 import com.ss.android.ugc.aweme.im.sdk.chat.ui.singleactivity.ChatRootFragment;
@@ -164,7 +165,7 @@ public class EverythingCanBePickedTest {
             tikTok.captions(cell, "Hello", 440);
             tikTok.progressBar(714);
             tikTok.fullScreen(cell, 125, 500);
-            tikTok.blockButton();
+            tikTok.blockButton(Settings.BLOCK_AUTHOR_BUTTON);
         });
         everythingCanBePicked("feed with the actions on the left", MainActivity.class, tikTok -> {
             FrameLayout cell = tikTok.feed(360, 780);
