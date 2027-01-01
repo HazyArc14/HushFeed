@@ -113,6 +113,8 @@ public class LaunchCrashCleanupTest {
         // The index, the live file and the copies: INDEX_NAME, Setting.PREFERENCES_NAME and the
         // copies' names, which keepHushfeedFiles reads from the folder since they carry a uid.
         expected.put("shared/settings/AccountProfiles.java", Arrays.asList("name"));
+        // Two of those copies, to leave a change that isn't saved out of them.
+        expected.put("editmode/EditMode.java", Arrays.asList("copy"));
         expected.put("shared/settings/Setting.java", Arrays.asList("PREFERENCES_NAME"));
         expected.put("shared/settings/preference/AbstractPreferenceFragment.java", Arrays.asList("Setting.preferences.name"));
         expected.put("shared/settings/preference/SharedPrefCategory.java", Arrays.asList("name"));
