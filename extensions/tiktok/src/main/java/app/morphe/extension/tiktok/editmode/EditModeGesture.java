@@ -165,6 +165,7 @@ final class EditModeGesture {
         private void held() {
             try {
                 boolean kept = state == State.KEPT;
+                long due = second.getEventTime() + HOLD_MS;
                 // A menu of TikTok's own opened for the first finger.
                 boolean covered = !activity.hasWindowFocus();
                 MotionEvent landed = covered || kept ? null : MotionEvent.obtain(second);
@@ -175,7 +176,7 @@ final class EditModeGesture {
                     cancel(landed);
                     landed.recycle();
                 }
-                if (!covered && EditMode.open(activity)) {
+                if (!covered && EditMode.open(activity, due)) {
                     Haptics.performHapticFeedback(activity.getWindow().getDecorView(), HapticFeedbackConstants.LONG_PRESS);
                 }
             } catch (Throwable ex) {

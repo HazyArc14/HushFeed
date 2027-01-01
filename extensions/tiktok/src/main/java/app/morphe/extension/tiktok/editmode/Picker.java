@@ -65,6 +65,7 @@ final class Picker {
 
     private void turn(boolean on) {
         this.on = on;
+        window.forgetTap();
         window.arrange(false);
         window.moveFocus();
     }
@@ -72,22 +73,30 @@ final class Picker {
     /** A tap that hit no outline, in TikTok's window. */
     void tap(int tapX, int tapY) {
         // The second of two quick taps on the list is no tap on the screen when the list moved away under it.
-        if (SystemClock.uptimeMillis() - movedAt < ViewConfiguration.getDoubleTapTimeout()) return;
+        long since = SystemClock.uptimeMillis();
+        if (since - movedAt < ViewConfiguration.getDoubleTapTimeout()) return;
+        window.whenRead(() -> tap(tapX, tapY, since));
+    }
+
+    private void tap(int tapX, int tapY, long since) {
         window.place();
         ElementFinder found = window.found;
         int x = Math.max(found.area.left, Math.min(found.area.right - 1, tapX));
         int y = Math.max(found.area.top, Math.min(found.area.bottom - 1, tapY));
         found.elements.name(activity, context, labels, () -> {
             if (!window.takesPicks()) return;
-            offer(L10n.t(context, "Under your finger"), at(found, x, y), new Point(x, y));
+            offer(L10n.t(context, "Under your finger"), at(found, x, y), new Point(x, y), since);
         });
     }
 
     void listAll() {
-        window.place();
-        ElementFinder found = window.found;
-        found.elements.name(activity, context, labels, () -> {
-            if (window.takesPicks()) offer(L10n.t(context, "Everything on the screen"), all(found), null);
+        long since = SystemClock.uptimeMillis();
+        window.whenRead(() -> {
+            window.place();
+            ElementFinder found = window.found;
+            found.elements.name(activity, context, labels, () -> {
+                if (window.takesPicks()) offer(L10n.t(context, "Everything on the screen"), all(found), null, since);
+            });
         });
     }
 
@@ -143,19 +152,21 @@ final class Picker {
         return outline == null ? found.panes.get(section) : outline;
     }
 
-    private void offer(String title, List<Pick> picks, @Nullable Point tapped) {
+    private void offer(String title, List<Pick> picks, @Nullable Point tapped, long since) {
         if (picks.isEmpty()) return;
         remove();
         if (picks.size() == 1) {
-            open(picks.get(0));
+            open(picks.get(0), since);
             return;
         }
         SettingsUi.syncDarkMode(activity);
         this.tapped = tapped;
-        list = new PickList(context, title, picks, pick -> fitList(), this::open, this::close);
+        list = new PickList(context, title, picks, pick -> fitList(),
+                pick -> open(pick, SystemClock.uptimeMillis()), this::close);
         ((ViewGroup) window.getView()).addView(list);
         window.arrange(false);
         EditModeWindow.moveFocus(list.row(list.picked()), list.title());
+        EditMode.logTime("Listing what to pick from", since, list);
         PickList shown = list;
         ElementPictures.read(activity, new Rect(window.found.area), screen -> {
             if (screen != null && shown == list) list.show(screen);
@@ -171,10 +182,10 @@ final class Picker {
         window.mark();
     }
 
-    private void open(Pick pick) {
+    private void open(Pick pick, long since) {
         if (list != null && pick.isReport()) pick.picture = list.pictureOf(pick);
         remove();
-        window.open(pick.section, pick);
+        window.open(pick.section, pick, since);
     }
 
     private void close() {

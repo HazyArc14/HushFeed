@@ -12,6 +12,7 @@ import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.preference.SettingsPageRows;
 
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * The elements inside a section, and the words that tell a settings row is about one of them. The
@@ -105,19 +106,22 @@ final class SettingMatch {
         }
     }
 
+    private static final Pattern BETWEEN_WORDS = Pattern.compile("[^a-z0-9]+");
+    private static final Pattern PLACE = Pattern.compile(" (in|on|under|above|below|from|to) ");
+
     private SettingMatch() {
     }
 
     /** Whether an English title has one of {@code phrases} as whole words, whatever its case. */
     static boolean names(String title, String... phrases) {
-        String words = " " + title.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim() + " ";
+        String words = " " + BETWEEN_WORDS.matcher(title.toLowerCase(Locale.ROOT)).replaceAll(" ").trim() + " ";
         for (String phrase : phrases) if (words.contains(" " + phrase + " ")) return true;
         return false;
     }
 
     /** Whether a row is about the named thing itself. "Hide hashtags in captions" leaves the caption. */
     static boolean isAbout(SettingsPageRows.Row row, String... names) {
-        return names(row.title.split(" (in|on|under|above|below|from|to) ")[0], names);
+        return names(PLACE.split(row.title)[0], names);
     }
 
     /** When a change to {@code row} that isn't on the screen yet will be, or null when no video brings it. */

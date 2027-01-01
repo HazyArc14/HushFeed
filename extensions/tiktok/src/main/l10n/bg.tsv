@@ -5009,6 +5009,8 @@ Closes the settings and edits the TikTok screen behind them.	Затваря на
 Turn on Edit mode first	Първо включи Режим на промяна
 More settings	Още настройки
 Nothing here has a Hushfeed setting yet	Нищо тук все още няма настройка в Hushfeed
+# context: Edit mode: stands in its bar after a tap that has to wait until Hushfeed has read its settings
+Loading settings	Зареждат се настройките
 # context: Edit mode: shown once, until the first tap. The finger is a button with a pointing hand on it
 Tap a section, or use the finger to pick anything	Докосни раздел или използвай пръста, за да избереш каквото и да е
 # context: Edit mode: what the empty search box over a long section's settings says

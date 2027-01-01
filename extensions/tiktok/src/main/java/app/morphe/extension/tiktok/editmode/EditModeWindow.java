@@ -15,6 +15,7 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -59,6 +60,8 @@ public final class EditModeWindow extends DialogFragment {
 
     /** By then TalkBack has read what changed, and doesn't look for a place of its own any more. */
     private static final int READER_MS = 500;
+    /** A wait that's over sooner isn't worth telling. */
+    private static final int WAIT_MS = 150;
     private static final String ROWS = "rows";
     static final String HINT_SEEN = "hushfeed_edit_mode_hint_seen";
 
@@ -85,6 +88,12 @@ public final class EditModeWindow extends DialogFragment {
     @Nullable private AlertDialog moreSettings;
     /** Null until the rows are read. */
     @Nullable private SettingCounts counts;
+    /** The rows are read, or can't be. */
+    private boolean read;
+    /** What the last tap asked for, if that needs rows that aren't read yet. */
+    @Nullable private Runnable waiting;
+    /** The longest that one page held up TikTok's main thread. */
+    private long longest;
     /** How much of the window an open keyboard covers. */
     private int keyboard;
 
@@ -213,7 +222,7 @@ public final class EditModeWindow extends DialogFragment {
             tapped();
             picker.tap(x, y);
         });
-        bar = new EditModeBar(context, this::tapped, picker::turnOn, this::showMore, this::close);
+        bar = new EditModeBar(context, this::tapped, picker::turnOn, () -> whenRead(this::showMore), this::close);
         outlines = new SectionOutlines(context, bar, section -> {
             tapped();
             open(section, null);
@@ -287,7 +296,8 @@ public final class EditModeWindow extends DialogFragment {
             boolean nothing = counts != null;
             for (SectionBounds.Part part : found.all()) nothing = nothing && !counts.sections.containsKey(part.section);
             Context context = layer.getContext();
-            bar.showNotice(nothing ? L10n.t(context, "Nothing here has a Hushfeed setting yet")
+            bar.showNotice(waiting != null ? L10n.t(context, "Loading settings")
+                    : nothing ? L10n.t(context, "Nothing here has a Hushfeed setting yet")
                     : isHintSeen() ? null : L10n.t(context, "Tap a section, or use the finger to pick anything"));
             SectionBounds bounds = new SectionBounds(found.edges, found.rest, found.elements.drawn(), outlines,
                     activity.getResources().getDisplayMetrics().density,
@@ -327,9 +337,12 @@ public final class EditModeWindow extends DialogFragment {
 
     /** A page at a time, since all of them take longer than a frame and the outlines don't need them. */
     private void readRows() {
-        if (getActivity() == null) return;
+        if (getActivity() == null || closed) return;
         try {
-            if (rows.readNext()) {
+            long start = SystemClock.uptimeMillis();
+            boolean more = rows.readNext();
+            longest = Math.max(longest, SystemClock.uptimeMillis() - start);
+            if (more) {
                 layer.post(this::readRows);
                 return;
             }
@@ -338,6 +351,49 @@ public final class EditModeWindow extends DialogFragment {
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not read the settings for edit mode", ex);
         }
+        read = true;
+        Runnable asked = waiting;
+        waiting = null;
+        if (asked != null) EditMode.guard(asked);
+        layer.post(this::makeRows);
+    }
+
+    /** Runs {@code step} as soon as the rows are read, which takes a moment the first time. Only the last tap counts. */
+    void whenRead(Runnable step) {
+        if (read) {
+            step.run();
+            return;
+        }
+        waiting = step;
+        layer.postDelayed(() -> {
+            if (waiting != null) arrange(false);
+        }, WAIT_MS);
+    }
+
+    /** The user has gone on to something else. */
+    void forgetTap() {
+        waiting = null;
+    }
+
+    /** Has the rows of the sections on the screen ready before one of them is tapped. Also a page at a time. */
+    private void makeRows() {
+        if (getActivity() == null || closed || sheet != null) return;
+        EditMode.guard(() -> {
+            for (EditScreens.Section section : found.panes.keySet()) {
+                if (!counts().pages.containsKey(section)) continue;
+                for (TikTokPreferenceFragment.Section page : counts().pages.get(section)) {
+                    long start = SystemClock.uptimeMillis();
+                    if (!rows.make(page)) continue;
+                    longest = Math.max(longest, SystemClock.uptimeMillis() - start);
+                    layer.post(this::makeRows);
+                    return;
+                }
+            }
+            if (longest == 0) return;
+            long held = longest;
+            longest = 0;
+            Logger.printDebug(() -> "Reading the settings held up TikTok for " + held + " ms at a time at most");
+        });
     }
 
     private static boolean isHintSeen() {
@@ -346,6 +402,7 @@ public final class EditModeWindow extends DialogFragment {
 
     /** The first tap of all shows that the hint isn't needed any more. */
     private void tapped() {
+        forgetTap();
         if (isHintSeen()) return;
         Setting.preferences.preferences.edit().putBoolean(HINT_SEEN, true).apply();
         placeSoon();
@@ -392,6 +449,11 @@ public final class EditModeWindow extends DialogFragment {
 
     /** All of {@code section}, or what was picked in it. */
     void open(EditScreens.Section section, @Nullable Pick pick) {
+        long since = SystemClock.uptimeMillis();
+        whenRead(() -> open(section, pick, since));
+    }
+
+    void open(EditScreens.Section section, @Nullable Pick pick, long since) {
         Activity activity = getActivity();
         if (activity == null || sheet != null) return;
         try {
@@ -403,6 +465,7 @@ public final class EditModeWindow extends DialogFragment {
             reach(false);
             arrange(false);
             moveFocus(sheet, sheet.title());
+            EditMode.logTime("Opening the sheet for " + section, since, sheet);
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not open " + section + " in edit mode", ex);
             closeSheet();
@@ -421,6 +484,7 @@ public final class EditModeWindow extends DialogFragment {
         reach(true);
         place();
         if (opened != null) moveFocus(opened, opened);
+        layer.post(this::makeRows);
     }
 
     /** Keeps the keyboard and TalkBack out of the outlines while a sheet is over them. */

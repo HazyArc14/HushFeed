@@ -161,6 +161,13 @@ public class EditModeRowsTest implements EditModeRows.Host {
         return Setting.preferences.preferences.contains(setting.key);
     }
 
+    /** Android 6 saves a text when it's shown, if it never was. */
+    @Test public void showingARowChangesNothing() {
+        show(Settings.CUSTOM_SPEEDS, Settings.HOLD_SPEED_CUSTOM, Settings.FEED_AUTHOR_TEXT_SIZE);
+        assertFalse(session.isTouched());
+        assertEquals(List.of(), told);
+    }
+
     @Test public void aSizeIsSavedAtOnce() {
         show(Settings.FEED_AUTHOR_TEXT_SIZE);
         NumberInputPreference row = (NumberInputPreference) row(Settings.FEED_AUTHOR_TEXT_SIZE);
@@ -556,7 +563,8 @@ public class EditModeRowsTest implements EditModeRows.Host {
         settle();
         assertNull("turned off at once", alarms.peekNextScheduledAlarm());
 
-        rows.undo(session, all -> { });
+        // The sheet closes with the answer.
+        rows.undo(session, all -> rows.close());
         settle();
         settle();
         assertTrue(Settings.AUTO_STREAK.savedValue());

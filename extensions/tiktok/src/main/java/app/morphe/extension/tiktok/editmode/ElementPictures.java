@@ -41,10 +41,15 @@ final class ElementPictures {
             return;
         }
         Rect all = new Rect(part);
-        ScreenPicture.copy(activity.getWindow(), all, copy -> EditMode.guard(() -> {
-            Bitmap screen = copy != null ? copy : draw(activity.getWindow().getDecorView(), all);
-            reader.read(screen == null ? null : new ElementPictures(screen, all));
-        }));
+        View window = activity.getWindow().getDecorView();
+        ScreenPicture.copy(activity.getWindow(), all, copy -> {
+            if (copy != null) EditMode.guard(() -> reader.read(new ElementPictures(copy, all)));
+            // That takes longer than a frame, and what the picture is for shows without it.
+            else EditMode.afterFrame(window, () -> {
+                Bitmap drawn = draw(window, all);
+                reader.read(drawn == null ? null : new ElementPictures(drawn, all));
+            });
+        });
     }
 
     /** What was at {@code at}, or null when some of that isn't in here. */

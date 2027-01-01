@@ -12,9 +12,12 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.annotation.Nullable;
+
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.AccountProfiles;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfeedPause;
 import app.morphe.extension.tiktok.cleardisplay.RememberClearDisplayPatch;
 import app.morphe.extension.tiktok.privacy.AppLock;
@@ -100,15 +103,24 @@ public final class EditMode {
         settings.finish();
     }
 
-    /** Opens edit mode over {@code activity}, unless something has to stay in front of it. */
     static boolean open(Activity activity) {
+        return open(activity, SystemClock.uptimeMillis());
+    }
+
+    /**
+     * Opens edit mode over {@code activity}, unless something has to stay in front of it. The user
+     * has been waiting for it {@code since} then, on the uptime clock.
+     */
+    static boolean open(Activity activity, long since) {
         try {
             if (!enabled() || isOpen() || activity.isFinishing() || activity.isDestroyed()) return false;
             View decor = activity.getWindow().getDecorView();
             if (SessionLockOverlay.isShowing() || AppLock.coverIn((ViewGroup) decor) != null) return false;
             // Controls that Clear display hid can't be outlined.
             if (RememberClearDisplayPatch.isClearDisplayNow()) RememberClearDisplayPatch.leaveForHold();
-            return EditModeWindow.show(activity);
+            if (!EditModeWindow.show(activity)) return false;
+            logTime("Opening edit mode", since, EditModeWindow.shown().getView());
+            return true;
         } catch (Throwable ex) {
             couldNotOpen(activity, ex);
             return false;
@@ -152,6 +164,20 @@ public final class EditMode {
         List<Runnable> steps = new ArrayList<>(owed);
         owed.clear();
         for (Runnable step : steps) guard(step);
+    }
+
+    /** Writes how long {@code what} took to the debug log, as soon as {@code view} is drawn with it. */
+    static void logTime(String what, long since, @Nullable View view) {
+        if (view == null || !BaseSettings.DEBUG.get()) return;
+        afterFrame(view, () -> {
+            long took = SystemClock.uptimeMillis() - since;
+            Logger.printDebug(() -> what + " took " + took + " ms");
+        });
+    }
+
+    /** Runs {@code step} right after the next frame {@code view} can be in. */
+    static void afterFrame(View view, Runnable step) {
+        view.postOnAnimation(() -> view.post(() -> guard(step)));
     }
 
     /** Every tap and delayed step runs on TikTok's main thread, where nothing may escape. */

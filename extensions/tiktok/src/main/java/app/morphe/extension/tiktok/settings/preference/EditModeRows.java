@@ -7,6 +7,7 @@ package app.morphe.extension.tiktok.settings.preference;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
+import android.preference.EditTextPreference;
 import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
@@ -116,6 +117,8 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     private boolean asking;
     /** One of the settings pages was opened from here and may have changed anything. */
     private boolean left;
+    /** The theme the rows were made for. */
+    private boolean dark;
 
     @Override
     protected void initialize() {
@@ -142,9 +145,10 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     @Override
     public void onStart() {
         super.onStart();
+        // Whatever was in front may have changed anything.
+        if (left || session == null) forget();
         if (!left) return;
         left = false;
-        forget();
         EditMode.guard(this::fill);
     }
 
@@ -171,28 +175,47 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         return SettingsPageRows.readNext(getPreferenceManager(), getActivity());
     }
 
+    /** Makes the rows of {@code page} before a sheet needs them. False when they're made already. */
+    public boolean make(TikTokPreferenceFragment.Section page) {
+        syncTheme();
+        if (pages.containsKey(page)) return false;
+        page(page);
+        return true;
+    }
+
+    /** TikTok's theme can change under edit mode, and rows keep the colors they were made with. */
+    private void syncTheme() {
+        SettingsUi.syncDarkMode(getActivity());
+        if (dark != SettingsUi.isDarkMode()) forget();
+        dark = SettingsUi.isDarkMode();
+    }
+
     /** Starts over for another section, whose changes go to {@code session}. */
     public void open(EditSession session, Host host) {
+        syncTheme();
         this.session = session;
         this.host = host;
-        forget();
         untold.clear();
-        listeners.clear();
         opened.clear();
         SettingsPageList.styleList(getActivity(), (ListView) getView());
     }
 
+    /** What a row says and offers can depend on other settings, and is read when it's made. */
     private void forget() {
         pages.clear();
         linked.clear();
         index = null;
+        // An open sheet still asks them when it undoes what it changed.
+        if (session == null) listeners.clear();
     }
 
     /** Lets go of the rows, so what another page changes doesn't count as a change made here. */
     public void close() {
+        boolean changed = session != null && session.isTouched();
         session = null;
         host = null;
         fill();
+        if (changed) forget();
     }
 
     public void save(Written then) {
@@ -210,10 +233,11 @@ public final class EditModeRows extends TikTokPreferenceBinding {
     /** Puts back every value {@code session} saved something over. */
     public void undo(EditSession session, Written then) {
         Map<Setting<?>, Object> replaced = session.replaced();
+        Map<Preference, Preference.OnPreferenceChangeListener> own = new HashMap<>(listeners);
         write(session, replaced, all -> {
             then.done(all);
             if (!all) return;
-            for (Map.Entry<Preference, Preference.OnPreferenceChangeListener> each : listeners.entrySet()) {
+            for (Map.Entry<Preference, Preference.OnPreferenceChangeListener> each : own.entrySet()) {
                 Object value = replaced.get(settingOf(each.getKey()));
                 if (value != null) each.getValue().onPreferenceChange(each.getKey(), handedOver(value));
             }
@@ -558,11 +582,11 @@ public final class EditModeRows extends TikTokPreferenceBinding {
         Map<String, Preference> rows = pages.get(page);
         if (rows != null) return rows;
         rows = new HashMap<>();
-        pages.put(page, rows);
         Context context = new RowContext(this);
         PreferenceCategory category = SettingsPageIndex.createCategory(
                 context, getPreferenceManager().createPreferenceScreen(context), page);
         if (category != null) take(category, page, rows);
+        pages.put(page, rows);
         return rows;
     }
 
@@ -723,6 +747,9 @@ public final class EditModeRows extends TikTokPreferenceBinding {
             boolean applySettingToPreference) {
         // A page opened from here saves what's changed on it for good.
         boolean saving = !applySettingToPreference && session != null && !left;
+        // On Android 6, showing a text that was never saved saves the one it has by default.
+        if (saving && pref instanceof EditTextPreference
+                && setting.savedValue().toString().equals(((EditTextPreference) pref).getText())) return;
         // Only a row that skipped its change listener gets here with nothing remembered.
         if (saving && !asking) session.remember(setting, setting.savedValue());
         super.syncSettingWithPreference(pref, setting, applySettingToPreference);

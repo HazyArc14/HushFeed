@@ -67,6 +67,8 @@ public class UnsavedNoticeTest {
         EditModeTestScreen.withEveryPatch();
         size = Settings.FEED_AUTHOR_TEXT_SIZE.savedValue();
         show(start());
+        // It starts listening when it's loaded, which a settings page does, and only one can listen.
+        Class.forName("app.morphe.extension.tiktok.download.MediaJobScheduler");
         Utils.setToastObserver(notices::add);
     }
 
